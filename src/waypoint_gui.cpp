@@ -30,6 +30,19 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - GUI UNIFICADA, CONSTRUCAO EM DUAS FASES DE WIDGETS E CICLO DE VIDA]
+ * Implementa WaypointWindow (heranca publica implicita de Window por usar 'struct'), uma janela
+ * unica que exibe waypoints ferroviarios, rodoviarios e boias adaptando rotulos e listas conforme
+ * o campo VehicleType (vt).
+ * - Inicializacao em duas etapas da arvore de widgets: chama CreateNestedTree(), personaliza
+ *   dinamicamente textos e tooltips com GetWidget<NWidgetCore>(...) conforme o tipo de veiculo e
+ *   so entao conclui o layout com FinishInitNested(window_number).
+ * - Seguranca no fechamento (Close override): fecha janelas dependentes de listas de veiculos,
+ *   desliga o destaque de area de cobertura no viewport e delega para this->Window::Close().
+ * - Interacao assincrona: OnClick suporta Ctrl+clique para abrir um ExtraViewportWindow e abre
+ *   ShowQueryString com flags para renomear ou mover o rotulo do waypoint.
+ */
+
 /** GUI for accessing waypoints and buoys. */
 struct WaypointWindow : Window {
 private:

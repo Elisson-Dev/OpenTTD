@@ -15,6 +15,20 @@
 
 #include "../safeguards.h"
 
+/*
+ * [ESTUDO - TESTES DE SEGURANÇA NUMÉRICA: Aritmética Saturada (`OverflowSafeInt`)]
+ * Em C++, o estouro (*overflow*) de inteiro com sinal (`INT32_MAX * 2`) é
+ * **Undefined Behavior** (comportamento indefinido!). Por isso a economia do
+ * OpenTTD (Etapa 3, `economy_type.h`) usa `OverflowSafeInt`: em vez de dar a
+ * volta para negativo, o resultado "satura" (trava) em `INT32_MAX` ou `INT32_MIN`!
+ *
+ * Observe duas lições excelentes neste teste:
+ * - Valida os limites exatos de todos os tipos (`INT8_MIN..INT32_MAX`) e
+ *   multiplicações que estourariam (`2 * INT32_MAX == INT32_MAX`, `-2 * INT32_MAX == INT32_MIN`);
+ * - Os blocos comentados originalmente documentam **testes negativos de compilação**:
+ *   conversões com perda de precisão (`UINT32_MAX` ou `INT64_MAX` para 32 bits)
+ *   são rejeitadas pelo compilador de propósito!
+ */
 TEST_CASE("OverflowSafeInt tests")
 {
 	/* Various initialisers. */

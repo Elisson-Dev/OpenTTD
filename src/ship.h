@@ -7,6 +7,21 @@
 
 /** @file ship.h Base for ships. */
 
+/*
+ * [ESTUDO - EXEMPLO ENXUTO DE SUBCLASSE DE `Vehicle` (`Ship final`)]
+ * Com apenas 74 linhas, `Ship` é o melhor ponto de partida para iniciantes em
+ * C++ verem na prática o contrato mínimo que toda subclasse concreta de `Vehicle`
+ * (Etapa 3) precisa implementar via `override`:
+ * - Ciclo de simulação: `Tick()`, `OnNewCalendarDay()`, `OnNewEconomyDay()`;
+ * - Renderização e economia: `GetImage()`, `MarkDirty()`, `GetRunningCost()`;
+ * - Navegação: `ShipPathCache path` (cache da rota marítima calculada pelo YAPF
+ *   para não rodar pathfinding em todo tile de oceano aberto!), `IsInDepot()`,
+ *   `GetOrderStationLocation()` e `FindClosestDepot()`.
+ *
+ * Note também o destrutor `~Ship() override { this->PreDestructor(); }`, seguindo
+ * o mesmo padrão seguro das outras classes `final` de veículos.
+ */
+
 #ifndef SHIP_H
 #define SHIP_H
 

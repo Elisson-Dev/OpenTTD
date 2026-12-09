@@ -25,6 +25,21 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - ESPECIFICACOES DE CASAS NEWGRF, NULL OBJECT E DESIGNATED INITIALIZERS (C++20)]
+ * Este arquivo implementa o gerenciamento de casas customizadas (HouseSpec), o mapeamento de
+ * classes locais por GRF, a contagem de edificios por cidade e a resolucao de sprites/callbacks.
+ *
+ * Conceitos de C++17/20 e padroes de projeto em destaque:
+ * 1. Padrao Null Object defensivo em HouseSpec::Get(): retorna um objeto static HouseSpec empty
+ *    quando o indice esta fora do vetor _house_specs (ex.: apos remocao de um NewGRF), evitando
+ *    dereferenciamento de ponteiro nulo sem espalhar checagens pelo codigo cliente.
+ * 2. Aritmetica de ponteiros em HouseSpec::Index(): calcula o indice O(1) subtraindo
+ *    _house_specs.data() de this, aproveitando a contiguidade garantida por std::vector.
+ * 3. Designated initializers (C++20) em AllocateHouseClassID(): {.grfid = grfid, .class_id = ...}
+ *    combinado a std::find_if com lambda de captura explicita torna a inicializacao de structs
+ *    auto-documentada e imune a inversao de ordem dos campos.
+ */
+
 static BuildingCounts<uint32_t> _building_counts{};
 static std::vector<HouseClassMapping> _class_mapping{};
 

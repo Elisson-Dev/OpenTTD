@@ -25,6 +25,22 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - SUBSISTEMA DE LOGGING, CONCORRENCIA E PARSING ATOMICO]
+ * Este arquivo implementa o roteamento de mensagens de depuração do OpenTTD para `stderr`,
+ * arquivos especializados (como `commands-out.log` para rastreio de desyncs) e para o
+ * console interno/admin de rede.
+ * Padrões arquiteturais e recursos de C++17/20 em destaque:
+ * - Concorrência e desempenho: `std::atomic<bool> _debug_remote_console` age como um
+ *   atalho *lock-free* para evitar travar `_debug_remote_console_mutex` quando não há
+ *   consumidores remotos; quando há, `std::lock_guard` (RAII) protege a fila e um vetor
+ *   reserva (`_spare`) viabiliza *double-buffering* via swap rápido.
+ * - Tabelas indexadas por enum (`EnumIndexArray<std::string_view, Facility, Facility::End>`)
+ *   e `std::ranges::find` (C++20) para buscar nomes de subsistemas sem alocações.
+ * - Transacionalidade no parser (`SetDebugString`): usa `StringConsumer` sobre
+ *   `std::string_view` e grava em uma cópia temporária (`new_debug_level`), aplicando
+ *   as mudanças em `_debug_level` apenas se toda a string for válida.
+ */
+
 /** Element in the queue of debug messages that have to be passed to either NetworkAdminConsole or IConsolePrint.*/
 struct QueuedDebugItem {
 	Facility facility; ///< The facility of the message.

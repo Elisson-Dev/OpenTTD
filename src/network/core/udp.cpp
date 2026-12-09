@@ -13,6 +13,17 @@
 
 #include "../../safeguards.h"
 
+/*
+ * [ESTUDO - SOCKETS UDP DUAL-STACK, INVERSAO DE CONTROLE COM std::span E DEFESA]
+ * NetworkUDPSocketHandler encapsula o envio e recebimento de datagramas UDP
+ * sobre IPv4 (AF_INET) e IPv6 (AF_INET6), incluindo suporte a broadcast.
+ * Em vez de expor o buffer bruto de Packet, SendPacket() e ReceivePackets()
+ * usam inversao de controle via lambdas passadas a TransferOut/TransferIn, que
+ * recebem um std::span tipado (C++20) e executam sendto()/recvfrom() preservando
+ * os invariantes do pacote. Em ReceivePackets(), o laco limitado a 1000 iteracoes
+ * evita travamento sob flood (DoS), seguido de validacao rigorosa do tamanho e
+ * do cabecalho antes de despachar o datagrama para HandleUDPPacket().
+ */
 /**
  * Create an UDP socket but don't listen yet.
  * @param bind the addresses to bind to.

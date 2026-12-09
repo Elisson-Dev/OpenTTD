@@ -16,6 +16,19 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - CARREGAMENTO DINAMICO DE DLLS NO WINDOWS]
+ * Implementa a metade especifica do Windows para a classe LibraryLoader (contraparte
+ * do dlopen/dlsym/dlclose em Unix), permitindo carregar bibliotecas opcionais em tempo
+ * de execucao (como drivers ou codecs) sem acoplamento estatico.
+ * - Resolucao de escopo global (::LoadLibraryW, ::FreeLibrary, ::GetProcAddress):
+ *   garante chamada direta a API Win32, evitando colisao com metodos da classe.
+ * - Conversao de tipos e type erasure: a classe guarda um void *handle portavel;
+ *   aqui usa-se static_cast<HMODULE> para o handle e reinterpret_cast<void *> para
+ *   converter o ponteiro de funcao FARPROC retornado por GetProcAddress.
+ * - C++17 e diagnostico: std::size(buffer) calcula o tamanho do array com seguranca,
+ *   enquanto OTTD2FS/FS2OTTD convertem caminhos e mensagens entre UTF-8 e UTF-16.
+ */
+
 static std::string GetLoadError()
 {
 	auto error_code = GetLastError();

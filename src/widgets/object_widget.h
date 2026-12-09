@@ -10,6 +10,20 @@
 #ifndef WIDGETS_OBJECT_WIDGET_H
 #define WIDGETS_OBJECT_WIDGET_H
 
+/* [ESTUDO - CONTRATO DE WIDGETS DE OBJETOS NEWGRF]
+ * Este cabecalho define apenas o contrato de identificadores da janela
+ * BuildObjectWindow, desacoplando o layout da interface de sua logica.
+ * - Enum com tipo subjacente (C++11): `enum BuildObjectWidgets : WidgetID`
+ *   fixa o tipo inteiro usado pelo motor de janelas (WidgetID), garantindo
+ *   tamanho previsivel e compatibilidade direta com tabelas NWidgetPart.
+ * - Header minimalista: nao inclui outros cabecalhos porque serve como lista
+ *   pura de constantes consumida pelos arquivos de janela que ja definem
+ *   WidgetID (reduzindo acoplamento e tempo de compilacao).
+ * - Arquitetura de composicao: BuildObjectWindow combina estes IDs (0..3)
+ *   com os do seletor generico PickerWindow (iniciados em 1 << 16), exibindo
+ *   grade de miniaturas (matriz), sprite de preview, tamanho e dados NewGRF.
+ */
+
 /** Widgets of the #BuildObjectWindow class. */
 enum BuildObjectWidgets : WidgetID {
 	WID_BO_OBJECT_MATRIX,  ///< The matrix with preview sprites.

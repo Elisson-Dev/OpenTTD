@@ -13,6 +13,19 @@
 #include <charconv>
 #include "format.hpp"
 
+/* [ESTUDO - CONTRATO DE API PARA PARSER: PEEK, TRYREAD, READ E SKIP]
+ * StringConsumer e o parser central de texto e buffers binarios do OpenTTD.
+ * Sua interface segue uma taxonomia rigorosa de 4 operacoes para evitar loops
+ * infinitos e travamentos em entradas malformadas:
+ * - Peek: inspeciona sem mover o cursor (retorna std::optional ou par);
+ * - TryRead: avanca o cursor somente se a leitura for valida;
+ * - Read / Skip: avancam o cursor mesmo em caso de erro, garantindo progresso.
+ * Observe o uso idiomatico de C++ moderno: construtores explicit (evitam
+ * conversoes implicitas acidentais a partir de std::string_view, std::string
+ * ou std::span<const char>), [[nodiscard]] (impede ignorar valores lidos) e
+ * noexcept nos getters de estado.
+ */
+
 /**
  * Parse data from a string / buffer.
  *
@@ -973,6 +986,16 @@ public:
 	 */
 	void SkipIntegerBase(int base);
 };
+
+/* [ESTUDO - CONVERSAO NUMERICA SEM LOCALE COM STD::FROM_CHARS E CLAMPING]
+ * ParseIntegerBase<T> (acima) utiliza std::from_chars (<charconv>, C++17):
+ * diferente de atoi/strtol/std::stoi, ele nao aloca memoria, nao lanca excecoes
+ * e ignora o locale do sistema, sendo rapido e deterministico em qualquer OS.
+ * Quando clamp == true, estouros de faixa (std::errc::result_out_of_range) sao
+ * saturados para std::numeric_limits<T>::lowest() ou max(). Ja a funcao livre
+ * template ParseInteger<T = uint32_t> abaixo compoe StringConsumer para pular
+ * espacos nas bordas e rejeitar lixo residual via AnyBytesLeft().
+ */
 
 /**
  * Change a string into its number representation.

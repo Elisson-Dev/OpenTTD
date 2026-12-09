@@ -7,6 +7,15 @@
 
 /** @file station_base.h Base classes/functions for stations. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO]
+ * Modela uma estação completa (`Station`), conectando veículos, cidades, indústrias e distribuição
+ * de cargas (CargoDist). Destaques técnicos neste arquivo:
+ * 1. `FlowStat`: amostragem aleatória ponderada em O(log N) com somas acumuladas + `std::map::upper_bound`.
+ * 2. `GoodsEntry`: padrão **Lazy Allocation** com `std::unique_ptr` para economizar RAM nas 64 cargas.
+ * 3. `Airport`: rotação geométrica de layouts em 90° (`GetRotatedTileFromOffset`).
+ * 4. `struct Station final`: uso de `final` (C++11) proibindo sub-herança e ajudando o compilador a otimizar.
+ */
 #ifndef STATION_BASE_H
 #define STATION_BASE_H
 
@@ -24,6 +33,16 @@
 static const uint8_t INITIAL_STATION_RATING = 175;
 static const uint8_t MAX_STATION_RATING = 255;
 
+/*
+ * [ESTUDO - SORTEIO PONDERADO EM O(log N) COM SOMAS ACUMULADAS (`FlowStat`)]
+ * Como sortear o próximo destino de um passageiro quando 70% devem ir para a Estação A e 30% para B?
+ * Em vez de criar um vetor com 70 cópias de A e 30 de B, `shares` (`std::map<uint32_t, StationID>`)
+ * guarda as **somas acumuladas**: `{ 70 -> A, 100 -> B }`.
+ * Em `GetVia()`: sorteamos `r = RandomRange(100)` e chamamos `shares.upper_bound(r)->second`!
+ * - `r` em `0..69` -> primeira chave estritamente maior é `70` -> devolve A (70% de chance).
+ * - `r` em `70..99` -> primeira chave estritamente maior é `100` -> devolve B (30% de chance).
+ * Algoritmo clássico de probabilidade discreta em árvore balanceada (O(log K))!
+ */
 /**
  * Flow statistics telling how much flow should be sent along a link. This is
  * done by creating "flow shares" and using std::map's upper_bound() method to
@@ -322,6 +341,15 @@ struct GoodsEntry {
 		return flow_it != this->GetData().flows.end() ? flow_it->second.GetVia(excluded, excluded2) : StationID::Invalid();
 	}
 
+	/*
+	 * [ESTUDO - ALOCAÇÃO PREGUIÇOSA (LAZY ALLOCATION) COM `std::unique_ptr`]
+	 * Cada estação possui `std::array<GoodsEntry, NUM_CARGO>` (64 tipos de carga!). Porém, uma estação
+	 * típica só movimenta 2 ou 3 cargas — alocar listas de pacotes, mapas de fluxo e histórico para todas
+	 * as 64 desperdiçaria muita RAM.
+	 * Solução: `data` e `stats` (no bloco `private:` abaixo) começam como `nullptr` (apenas 8 bytes cada)
+	 * e só são alocados via `std::make_unique` na primeira vez que `GetOrCreateData()` / `GetOrCreateHistory()`
+	 * for chamado!
+	 */
 	/**
 	 * Test if this goods entry has optional cargo packet/flow data.
 	 * @returns true iff optional data is present.
@@ -584,6 +612,15 @@ struct IndustryCompare {
 typedef std::set<IndustryListEntry, IndustryCompare> IndustryList;
 struct RoadVehicle;
 
+/*
+ * [ESTUDO - PALAVRA-CHAVE `final` (C++11) E COMPOSIÇÃO DE TERMINAIS]
+ * `struct Station final : SpecializedStation<Station, false>`:
+ * - `final` garante que nenhuma outra classe herdará de `Station`. Além de deixar a intenção clara,
+ *   permite ao compilador otimizar chamadas virtuais em ponteiros `Station *` direto (sem vtable)!
+ * - Repare como uma `Station` agrega todas as modalidades: `train_station` (herdado de `BaseStation`),
+ *   `bus_stops`/`truck_stops`, `airport`, `ship_station`, `catchment_tiles` (bitmap exato dos tiles cobertos)
+ *   e `goods[NUM_CARGO]`.
+ */
 /** Station data structure */
 struct Station final : SpecializedStation<Station, false> {
 public:

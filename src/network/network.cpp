@@ -44,6 +44,20 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - NUCLEO DE REDE, SINCRONIZACAO LOCKSTEP E POOLS]
+ * Centraliza o estado global e funcoes base do modo multijogador do OpenTTD, que
+ * opera em arquitetura lockstep deterministica (todos os clientes simulam os mesmos
+ * frames _frame_counter sob as mesmas sementes _sync_seed_1 para detectar desyncs).
+ * - static_assert em tempo de compilacao: garante que NetworkClientInfoPool e
+ *   NetworkClientSocketPool tenham o mesmo MAX_SIZE antes mesmo de gerar o binario.
+ * - Padrao Object Pool (INSTANTIATE_POOL_METHODS): gerencia metadados de clientes
+ *   (_networkclientinfo_pool) com iteracao segura via range-for sobre ::Iterate().
+ * - Desacoplamento entre Rede e GUI: o destrutor ~NetworkClientInfo() notifica a
+ *   interface com InvalidateWindowData() para fechar janelas de chat do cliente.
+ * - Controle de acesso: CanJoinCompany() valida a chave publica (public_key) na
+ *   allow_list da empresa, integrando seguranca criptografica as regras do jogo.
+ */
+
 #ifdef DEBUG_DUMP_COMMANDS
 /** Helper variable to make the dedicated server go fast until the (first) join.
  * Used to load the desync debug logs, i.e. for reproducing a desync.

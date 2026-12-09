@@ -13,6 +13,17 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - BACKEND NULO (NULL OBJECT / STUB) E SELEÇÃO EM TEMPO DE LINK]
+ * Implementação stub da interface `NetworkHTTPSocketHandler` compilada quando o sistema de
+ * build não dispõe de nenhum backend HTTP real (como libcurl, WinHTTP ou NSURLSession).
+ * - Polimorfismo em tempo de ligação (Link-time): fornece as mesmas definições de símbolos
+ *   declaradas em `http.h`, permitindo que todo o restante do jogo chame a API HTTP sem
+ *   espalhar diretivas `#ifdef` pelo código.
+ * - Falha limpa (Fail-fast): `Connect()` notifica imediatamente `callback->OnFailure()` para
+ *   que o chamador (ex.: BaNaNaS ou pesquisa) trate a indisponibilidade de forma graciosa,
+ *   omitindo nomes de parâmetros não utilizados para manter compilação limpa sem avisos.
+ */
+
 /* static */ void NetworkHTTPSocketHandler::Connect(std::string_view, HTTPCallback *callback, std::string&&)
 {
 	/* No valid HTTP backend was compiled in, so we fail all HTTP requests. */

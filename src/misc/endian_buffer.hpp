@@ -14,6 +14,20 @@
 #include "../core/bitmath_func.hpp"
 #include "../strings_type.h"
 
+/* [ESTUDO - SERIALIZACAO LITTLE-ENDIAN, CONCEPTS C++20, FOLD EXPRESSIONS E IF CONSTEXPR]
+ * Em jogos multiplayer multiplataforma como o OpenTTD, maquinas com arquiteturas distintas
+ * (little-endian vs big-endian) precisam trocar comandos e pacotes com representacao binaria
+ * identica. EndianBufferWriter serializa qualquer dado sempre em ordem little-endian (byte
+ * menos significativo primeiro), usando sobrecarga do operador << como streams do C++.
+ * - Variadic templates (typename... Targs) + Fold Expression (C++17) em WriteTuple:
+ *   ((*this << std::get<Tindices>(values)), ...) expande a escrita de todos os campos de
+ *   uma std::tuple em tempo de compilacao usando std::index_sequence_for.
+ * - if constexpr (C++17) em Write() e WriteVariant(): elimina ramos inuteis durante a
+ *   compilacao (ex.: nao gera codigo de 64 bits para um uint16_t) e percorre os tipos de
+ *   uma std::variant recursivamente sem custo de polimorfismo dinamico.
+ * - Concepts e clausula requires (C++20): ConvertibleThroughBase auto e requires (!std::is_class_v<T>)
+ *   selecionam a sobrecarga exata para tipos fortes, enums e inteiros primitivos.
+ */
 /**
  * Endian-aware buffer adapter that always writes values in little endian order.
  * @note This class uses operator overloading (<<, just like streams) for writing
@@ -145,6 +159,16 @@ private:
 	}
 };
 
+/* [ESTUDO - DESSERIALIZACAO SEGURA COM STD::SPAN E TRAITS DE TIPO]
+ * EndianBufferReader e a contraparte simetrica de leitura (operador >>) sobre um
+ * std::span<const uint8_t> — uma visao somente-leitura do buffer sem copiar bytes.
+ * - static_assert(!std::is_const_v<T>) e sizeof(T) <= 8 garantem pre-condicoes ainda
+ *   na compilacao. Em execucao, (read_pos + sizeof(T) > buffer.size()) previne leituras
+ *   fora dos limites caso chegue um pacote truncado ou corrompido.
+ * - std::underlying_type_t<T> descobre o tipo inteiro base de um enum, e
+ *   std::variant_alternative_t<I, T> obtem o I-esimo tipo de uma std::variant para
+ *   reconstruir o valor original exatamente na mesma ordem little-endian gravada.
+ */
 /**
  * Endian-aware buffer adapter that always reads values in little endian order.
  * @note This class uses operator overloading (>>, just like streams) for reading

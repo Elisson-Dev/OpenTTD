@@ -13,6 +13,21 @@
 #include "script_vehicle.hpp"
 #include "../../group_type.h"
 
+/*
+ * [ESTUDO - INTERFACE ESTATICA DA API DE GRUPOS E CONSTEXPR]
+ * Este header declara a classe `ScriptGroup` (herdando de `ScriptObject`), que
+ * define o contrato publico da API de grupos de veiculos para AI e GameScript.
+ * Conceitos de C++17 e arquitetura em destaque:
+ * 1) Constantes de compilacao (`static constexpr`): `GROUP_ALL`, `GROUP_DEFAULT`
+ *    e `GROUP_INVALID` reexpoem identificadores internos (`::ALL_GROUP`, etc.)
+ *    sem custo em tempo de execucao e com seguranca de tipos (`GroupID`).
+ * 2) Design por Contrato via Doxygen: anotacoes `@api`, `@pre`, `@game` e
+ *    `@exception` documentam pre-condicoes e alimentam o gerador automatico dos
+ *    bindings Squirrel (`.sq.hpp`) e da documentacao oficial da API.
+ * 3) Retorno opcional moderno: `std::optional<std::string>` em `GetName` sinaliza
+ *    explicitamente na assinatura que a consulta pode nao retornar um texto valido.
+ */
+
 /**
  * Class that handles all group related functions.
  * @api ai game

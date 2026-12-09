@@ -13,6 +13,17 @@
 #include "script_list.hpp"
 #include "script_company.hpp"
 
+/* [ESTUDO - LISTA DE ENTIDADES POR ESCOPO DE COMPANHIA]
+ * ScriptStoryPageList herda de ScriptList e expoe a Game Scripts (@api game)
+ * as paginas do Story Book visiveis para uma determinada companhia.
+ * Em termos de arquitetura, o cabecalho mantem a interface minima (apenas um
+ * construtor publico) e depende so dos tipos de API (script_list.hpp e
+ * script_company.hpp), isolando completamente os detalhes do pool StoryPage.
+ * Passar ScriptCompany::COMPANY_INVALID atua como valor sentinela para listar
+ * somente paginas globais, enquanto qualquer companhia valida recebe as suas
+ * proprias somadas as globais.
+ */
+
 /**
  * Create a list of all story pages.
  * @api game

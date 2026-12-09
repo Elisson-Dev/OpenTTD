@@ -16,6 +16,20 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - ACTION 0x12: GLIFOS UNICODE DE FONTES E REGISTRO DE SPRITES]
+ * A Action 0x12 permite que um NewGRF forneca glifos graficos personalizados
+ * para intervalos contiguos de caracteres Unicode em diferentes tamanhos de
+ * fonte (FontSize: normal, small, large, mono).
+ * - Padrao Skip vs. Activation: assim como na Action 0x01, os 5 primeiros
+ *   estagios de GrfActionHandler<0x12> chamam SkipAct12() para somar a contagem
+ *   de sprites em _cur_gps.skip_sprites sem decodificar imagens.
+ * - Carregamento na ativacao: LoadFontGlyph() percorre cada definicao, valida
+ *   `size < FontSize::End`, associa cada codigo Unicode (base_char + c) ao
+ *   sprite atual via SetUnicodeGlyph() e consome o sprite seguinte do arquivo
+ *   com LoadNextSprite() para manter o cursor do leitor sincronizado mesmo se o
+ *   tamanho de fonte for invalido.
+ */
+
 /**
  * Action 0x12 - Define fonts.
  * @param buf Reader of the NewGRF.

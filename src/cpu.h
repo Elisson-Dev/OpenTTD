@@ -10,6 +10,16 @@
 #ifndef CPU_H
 #define CPU_H
 
+/*
+ * [ESTUDO - DETECCAO DE RECURSOS DA CPU EM TEMPO DE EXECUCAO (CPUID / SIMD)]
+ * Processadores x86/x64 modernos suportam conjuntos de instrucoes vetoriais
+ * (SSE2, SSSE3, SSE4.1, AVX) que aceleram drasticamente os blitters graficos,
+ * mas maquinas mais antigas nao possuem essas instrucoes.
+ * `HasCPUIDFlag` consulta a instrucao de hardware `CPUID` em tempo de execucao
+ * para que um unico executavel do OpenTTD escolha automaticamente o blitter
+ * SIMD mais rapido suportado pela CPU do jogador, sem travar com "Illegal
+ * Instruction" em CPUs antigas.
+ */
 /**
  * Check whether the current CPU has the given flag.
  * @param type  The type to be passing to cpuid (usually 1).

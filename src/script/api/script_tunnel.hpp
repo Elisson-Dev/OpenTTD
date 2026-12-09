@@ -12,6 +12,20 @@
 
 #include "script_vehicle.hpp"
 
+/* [ESTUDO - NAMESPACES DE ERRO POR BITSHIFT E CONTROLE DE VISIBILIDADE]
+ * Declara a fachada estatica ScriptTunnel para consultar, construir e remover
+ * tuneis ferroviarios e rodoviarios via scripts Squirrel.
+ * - Categorizacao de erros com deslocamento de bits: ERR_TUNNEL_BASE desloca
+ *   ScriptError::ERR_CAT_TUNNEL por ERR_CAT_BIT_SIZE, criando uma faixa unica
+ *   de codigos de erro sem colisao com outras classes da API. As marcacoes
+ *   [STR_ERROR_...] nos comentarios sao lidas por geradores de codigo para
+ *   mapear strings de erro internas do motor aos enums de script.
+ * - Ocultacao seletiva (@api -all): _BuildTunnelRoad1 e _BuildTunnelRoad2 sao
+ *   metodos publicos em C++ para serem invocados pelos callbacks de comando,
+ *   mas a tag @api -all impede que o exportador os exponha ao codigo Squirrel.
+ * - Contratos explicitos: pre-condicoes (@pre), excecoes e diferencas entre IA
+ *   e Game Script (@game) documentam regras como modo TestMode e modo Deity.
+ */
 /**
  * Class that handles all tunnel related functions.
  * @api ai game

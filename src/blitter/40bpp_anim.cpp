@@ -19,6 +19,24 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - BLITTER 40BPP (32BPP RGBA + 8BPP ANIMAÇÃO NA GPU/OPENGL)]
+ * Este arquivo implementa `Blitter_40bppAnim`, projetado para drivers de vídeo acelerados
+ * (como OpenGL) que mantêm dois buffers sincronizados: 32 bits de cor RGBA + 8 bits por
+ * pixel de índice de paleta (`uint8_t` via `VideoDriver::GetInstance()->GetAnimBuffer()`),
+ * somando 40 bits por pixel.
+ *
+ * Recursos de C++ e arquitetura em destaque:
+ * 1. Divisão de trabalho CPU + GPU: em vez de a CPU varrer o buffer inteiro a cada quadro
+ *    para animar água e luzes (como faz `32bpp_anim`), a CPU apenas escreve o índice de
+ *    paleta `colour.p` no buffer de animação e delega a composição final à GPU (shader).
+ * 2. Fallback condicional (`_screen_disable_anim`): quando o desenho não vai para a tela
+ *    (ex.: capturas de tela ou texturas auxiliares), delega para a classe base
+ *    `Blitter_32bppOptimized::SetPixel / DrawRect / DrawLine`.
+ * 3. Resolução de escopo global (`::ScreenToAnimationBuffer`): o helper `static inline`
+ *    chama a função livre homônima usando o operador `::` para evitar recursão infinita.
+ * 4. Prevenção de overflow de endereço: usa `static_cast<size_t>(y) * _screen.pitch` para
+ *    evitar estouro de inteiro `int` em resoluções muito altas.
+ */
 
 /** Instantiation of the 40bpp with animation blitter factory. */
 static FBlitter_40bppAnim iFBlitter_40bppAnim;

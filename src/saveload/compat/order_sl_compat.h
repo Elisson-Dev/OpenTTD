@@ -12,6 +12,19 @@
 
 #include "../saveload.h"
 
+/*
+ * [ESTUDO - LISTAS ENCADEADAS EM POOL E PADRAO MEMENTO EM ORDENS DE VEICULOS]
+ * Este arquivo preserva a ordem binaria legada de tres chunks do sistema de rotas:
+ * 1. `_order_sl_compat` e `_orderlist_sl_compat`: modelam ordens compartilhadas entre varios
+ *    veiculos como uma lista encadeada armazenada em pools (`OrderList::first` -> `Order::next`).
+ *    No carregamento em duas passagens, esses campos comecam como indices inteiros e depois
+ *    sao convertidos em ponteiros reais por `FixPointers()`. Os `SLC_NULL` descartam bytes
+ *    obsoletos de versoes antigas de ordens de reequipamento (`RefitOrders`).
+ * 2. `_order_backup_sl_compat`: aplica o padrao **Memento** — quando um jogador vende um
+ *    veiculo em um deposito, um snapshot de suas ordens, grupo, atraso (`lateness_counter`) e
+ *    horarios (`timetable_start`) fica salvo para restaurar a rota se outro veiculo for comprado
+ *    no mesmo deposito, sobrevivendo inclusive a salvar e recarregar o jogo.
+ */
 /** Original field order for _order_desc. */
 const SaveLoadCompat _order_sl_compat[] = {
 	SLC_VAR("type"),

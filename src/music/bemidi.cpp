@@ -15,6 +15,19 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - DRIVER BEMIDI: CICLO DE VIDA DEFENSIVO E SINCRONIZACAO DE ESTADO]
+ * Papel arquitetural: implementa a reproducao MIDI nativa para BeOS/Haiku
+ * usando a classe `BMidiSynthFile` do kit de midia do sistema operacional.
+ * - Destruicao defensiva: em `StopSong()`, o objeto `BMidiSynthFile` e sempre
+ *   deletado (`delete` + `nullptr`) e recriado em `PlaySong()` com `new`, pois
+ *   reutilizar a mesma instancia pode deixar notas presas ao trocar de faixa.
+ * - Maquina de estado contra condicao de corrida: logo apos `Start()`, a API
+ *   ainda pode reportar `IsFinished() == true` antes de comecar a tocar; a flag
+ *   `just_started` absorve esse atraso inicial para evitar pular musicas.
+ * - Adaptacao de escala: `SetVolume` converte `uint8_t` (0..127) para `double`
+ *   (`vol / 128.0`) e persiste `current_volume` para reaplicar na proxima faixa.
+ */
+
 /** Factory for BeOS' midi player. */
 static FMusicDriver_BeMidi iFMusicDriver_BeMidi;
 

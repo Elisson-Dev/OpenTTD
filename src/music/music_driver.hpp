@@ -7,6 +7,21 @@
 
 /** @file music_driver.hpp Base for all music playback. */
 
+/*
+ * [ESTUDO - ARQUITETURA: Polimorfismo Puro para Backends de Música (`MusicDriver`)]
+ * Enquanto efeitos sonoros sempre passam pelo mixer PCM (`mixer.cpp`), a música
+ * de fundo do OpenTTD é historicamente em formato **MIDI** (partituras digitais),
+ * que pode ser tocada de formas muito diferentes dependendo do sistema:
+ * - Sintetizador por software (ex: FluidSynth) -> renderiza PCM e injeta direto
+ *   no mixer via `MxSetMusicSource(...)`;
+ * - Sintetizador MIDI nativo do SO (ALSA/Timidity no Linux, Win32, CoreAudio);
+ * - Driver nulo (`null`) para servidores dedicados.
+ *
+ * `MusicDriver` define um contrato enxuto de apenas 4 funções virtuais puras
+ * (`= 0`): `PlaySong`, `StopSong`, `IsSongPlaying` e `SetVolume`. Qualquer
+ * backend novo só precisa implementar essas 4 operações!
+ */
+
 #ifndef MUSIC_MUSIC_DRIVER_HPP
 #define MUSIC_MUSIC_DRIVER_HPP
 

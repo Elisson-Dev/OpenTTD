@@ -10,6 +10,17 @@
 #ifndef ANIMATED_TILE_FUNC_H
 #define ANIMATED_TILE_FUNC_H
 
+/*
+ * [ESTUDO - LISTA ESPARSA DE TILES ANIMADOS E REMOCAO DIFERIDA (`immediate = false`)]
+ * Um mapa grande do OpenTTD tem milhoes de tiles, mas apenas uma pequena fracao
+ * possui animacoes ativas (semaforos, chamines de industria, fontes, radar de
+ * aeroporto). Em vez de varrer o mapa inteiro a cada tick, o jogo mantem uma
+ * lista esparsa gerenciada por `AddAnimatedTile` e `AnimateAnimatedTiles()`.
+ *
+ * Note o parametro `bool immediate = false` em `DeleteAnimatedTile`: remover
+ * itens de um vetor enquanto `AnimateAnimatedTiles()` o percorre invalidaria
+ * iteradores; por padrao a remocao e adiada com seguranca para depois do laco.
+ */
 #include "tile_type.h"
 
 void AddAnimatedTile(TileIndex tile, bool mark_dirty = true);

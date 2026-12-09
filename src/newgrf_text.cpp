@@ -35,6 +35,20 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - ACTION 04, CONTAINERS DE INDICE TIPADO E STRING_VIEW/BUILDER]
+ * Este arquivo implementa o repositorio e conversor de strings NewGRF (Action 04),
+ * traduzindo idiomas, generos, casos gramaticais e plurais do formato NFO para
+ * o sistema interno de localizacao do OpenTTD:
+ * - _grf_text usa TypedIndexContainer<std::vector<GRFTextEntry>, StringIndexInTab>,
+ *   um wrapper de seguranca que exige indices do tipo forte StringIndexInTab,
+ *   impedindo trocas acidentais por inteiros comuns ou outros IDs.
+ * - OldGRFLanguages aplica EnumBitSet<GRFLanguage, uint8_t> sobre o bitmask
+ *   legado de idiomas dos NewGRFs antigos.
+ * - UnmappedChoiceList::Flush() demonstra serializacao de codigos de controle
+ *   UTF-8/binarios (SCC_SWITCH_CASE, SCC_PLURAL_LIST) usando std::map,
+ *   StringBuilder, uma lambda com std::string_view (sem copias) e PutUint16LE.
+ */
+
 /** The bitmask of the old GRF languages, which are conveniently the same as the first few GRFLanguages. */
 using OldGRFLanguages = EnumBitSet<GRFLanguage, uint8_t>;
 

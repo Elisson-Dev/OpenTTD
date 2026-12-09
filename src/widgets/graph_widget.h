@@ -13,6 +13,23 @@
 #include "../economy_type.h"
 #include "../company_type.h"
 
+/* [ESTUDO - RESERVA DE FAIXAS DE IDs E to_underlying EM TEMPO DE COMPILACAO]
+ * Este header define os widgets da legenda de graficos (`GraphLegendWindow`),
+ * da hierarquia de graficos (`BaseGraphWindow` e subclasses) e da tabela
+ * detalhada de avaliacao de desempenho (`PerformanceRatingDetailWindow`).
+ *
+ * Destaque de C++ e design de interface:
+ * 1) Faixas contiguas de IDs em enums: em `GraphLegendWidgets` e
+ *    `PerformanceRatingDetailsWidgets`, o compilador reserva um intervalo inteiro
+ *    usando aritmetica de constantes (`WID_GL_LAST_COMPANY = WID_GL_FIRST_COMPANY
+ *    + MAX_COMPANIES - 1`). Assim, a janela identifica qual empresa ou metrica
+ *    foi clicada simplesmente fazendo `widget - WID_GL_FIRST_COMPANY` em O(1).
+ * 2) `to_underlying(ScoreID::End)`: converte um `enum class` fortemente tipado
+ *    para seu inteiro subjacente em tempo de compilacao (`constexpr`), evitando
+ *    `static_cast<int>` verboso e mantendo seguranca de tipos (padrao C++23
+ *    `std::to_underlying` adotado pelo core do OpenTTD).
+ */
+
 /** Widgets of the #GraphLegendWindow class. */
 enum GraphLegendWidgets : WidgetID {
 	WID_GL_BACKGROUND,    ///< Background of the window.

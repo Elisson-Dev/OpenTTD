@@ -7,6 +7,17 @@
 
 /** @file command_func.h Functions related to commands. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO]
+ * Aqui está o motor de despacho (dispatch) de comandos do OpenTTD: `Command<Commands::...>::Post(...)`
+ * e `Command<Commands::...>::Do(...)`.
+ *
+ * Diferença fundamental que todo desenvolvedor OpenTTD precisa saber:
+ * - `Command<...>::Post(...)`: chamado pela interface (cliques do jogador), IAs e GameScripts.
+ *   Valida pausa, trata estimativa de custo (tecla Shift), envia pela rede no multiplayer e chama callbacks.
+ * - `Command<...>::Do(...)`: chamado INTERNAMENTE dentro de `StateGameLoop()` ou dentro de outro comando
+ *   (ex.: construir estação chamando `LandscapeClear` para limpar o terreno).
+ */
 #ifndef COMMAND_FUNC_H
 #define COMMAND_FUNC_H
 
@@ -55,6 +66,16 @@ static constexpr DoCommandFlags CommandFlagsToDCFlags(CommandFlags cmd_flags)
 	return flags;
 }
 
+/*
+ * [ESTUDO - RAII EM 15 LINHAS: RecursiveCommandCounter]
+ * Este é um dos exemplos mais didáticos de RAII em C++!
+ * Um comando pode chamar outro comando internamente (ex.: construir ponte chama limpar terreno).
+ * Como saber se estamos no comando mais externo ("top-level", o único que deve descontar dinheiro)?
+ * - Ao criar `RecursiveCommandCounter counter{};` no início da função, o construtor soma 1 em `_counter`.
+ * - Quando a função terminar (seja no final ou em qualquer `return` antecipado!), o destrutor
+ *   `~RecursiveCommandCounter()` é chamado AUTOMATICAMENTE pelo C++ e subtrai 1 de `_counter`!
+ * Assim é impossível esquecer de decrementar o contador.
+ */
 /** Helper class to keep track of command nesting level. */
 struct RecursiveCommandCounter {
 	/** Increment the recursion counter. */
@@ -100,6 +121,14 @@ protected:
 	static void LogCommandExecution(Commands cmd, StringID err_message, const CommandDataBuffer &args, bool failed);
 };
 
+/*
+ * [ESTUDO - if constexpr (C++17): DECISÃO EM TEMPO DE COMPILAÇÃO]
+ * Alguns comandos retornam apenas `CommandCost`; outros retornam uma tupla como
+ * `std::tuple<CommandCost, VehicleID>` (custo + ID do veículo criado).
+ * Com `if constexpr (std::is_same_v<Tret, CommandCost>)`, o compilador avalia a condição durante a
+ * compilação e descarta o ramo falso completamente — sem isso, `std::get<0>(ret)` daria erro de
+ * compilação quando `ret` fosse apenas um `CommandCost` (que não é uma tupla)!
+ */
 /**
  * Extract the \c CommandCost from a command proc result.
  * @tparam Tret Return type of the command.
@@ -152,6 +181,15 @@ private:
 	}
 
 public:
+	/*
+	 * [ESTUDO - FLUXO EM DUAS FASES DE Command::Do()]
+	 * Repare no padrão clássico do OpenTTD abaixo:
+	 * 1. Se estamos no topo (`IsTopLevel()`) ou não pedimos execução (`!Execute`), rodamos primeiro uma
+	 *    CHAMADA DE TESTE com `DoCommandFlags{flags}.Reset(DoCommandFlag::Execute)` (desliga `Execute`).
+	 * 2. Se o teste falhou (sem dinheiro, terreno bloqueado) ou se queríamos só testar, retornamos `res`
+	 *    sem jamais ter modificado o mapa!
+	 * 3. Só se o teste passou e `Execute` está ligado é que chamamos `proc(flags, args...)` de verdade.
+	 */
 	/**
 	 * This function executes a given command.
 	 * Depending on the flags parameter it executes or tests a command.
@@ -277,6 +315,14 @@ public:
 	}
 
 protected:
+	/*
+	 * [ESTUDO - FOLD EXPRESSIONS E std::apply (C++17)]
+	 * - Em `SetClientIds`: `((SetClientIdHelper(std::get<Tindices>(values))), ...);` é uma
+	 *   **fold expression** (expressão de dobra) — chama `SetClientIdHelper` para cada elemento `0, 1, 2...`
+	 *   da tupla `values` sem precisar escrever um laço em tempo de execução!
+	 * - Em `RemoveFirstTupleElement`: `std::apply(lambda, tuple)` desempacota os elementos de uma
+	 *   `std::tuple` e os passa como argumentos separados para a função lambda.
+	 */
 	/**
 	 * Helper to process a single ClientID argument.
 	 * @param data The data to process.
@@ -399,6 +445,19 @@ protected:
 		}
 	}
 
+	/*
+	 * [ESTUDO - PIPELINE COMPLETO DE EXECUÇÃO: CommandHelper::Execute()]
+	 * Acompanhe os 5 passos que garantem segurança e sincronia no multiplayer:
+	 * 1. Garante não-recursão (`RecursiveCommandCounter`) e faz backup de `_current_company` via `Backup<CompanyID>`.
+	 * 2. Roda a fase de TESTE chamando `CommandTraits<Tcmd>::proc` sem `DoCommandFlag::Execute`.
+	 * 3. Valida o teste (`InternalExecuteValidateTestAndPrepExec`): se falhou, falta dinheiro ou é só
+	 *    estimativa (tecla Shift), restaura `_current_company` e sai sem alterar nada.
+	 * 4. Se estamos no multiplayer e o comando nasceu localmente (`send_net`), serializa os argumentos
+	 *    (`EndianBufferWriter`) e envia ao servidor via `NetworkSendCommand`, abortando a execução local
+	 *    (ele só será executado de fato quando voltar sincronizado do servidor!).
+	 * 5. Caso contrário (singleplayer ou comando já vindo da rede), executa com `flags | DoCommandFlag::Execute`
+	 *    e finaliza em `InternalExecuteProcessResult` (verificando consistência e cobrando o dinheiro).
+	 */
 	static Tret Execute(StringID err_message, CommandCallback *callback, bool, bool estimate_only, bool network_command, TileIndex tile, std::tuple<Targs...> args)
 	{
 		/* Prevent recursion; it gives a mess over the network */
@@ -464,6 +523,15 @@ protected:
 	}
 };
 
+/*
+ * [ESTUDO - FORÇANDO REGRAS EM TEMPO DE COMPILAÇÃO COM = delete]
+ * Alguns comandos (como pausar ou dar dinheiro) não recebem um `TileIndex` como parâmetro próprio,
+ * mas precisam de uma coordenada na tela para mostrar animações de custo ou mensagens de erro.
+ * Quando o comando tem `CommandFlag::Location`, esta especialização marca os `Post(...)` sem `location`
+ * como `= delete` (proibidos!) e exige que o programador passe um `TileIndex location` explícito.
+ * Logo abaixo, `using Command = CommandHelper<...>` esconde toda essa complexidade atrás de uma sintaxe limpa:
+ * `Command<Commands::Pause>::Post(PauseMode::Normal, true);`!
+ */
 /**
  * Overload for #CommandHelper that exposes additional \c Post variants
  * for commands that don't take a TileIndex themselves.

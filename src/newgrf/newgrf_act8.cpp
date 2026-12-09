@@ -18,6 +18,22 @@
 
 #include "../safeguards.h"
 
+/*
+ * [ESTUDO - ACTION 0x08 (IDENTIFICAÇÃO DO NEWGRF) E CICLO DE VIDA POR ESTÁGIOS]
+ * A Action 0x08 define a identidade obrigatória de um NewGRF: versão da especificação
+ * (2..8), GRFID único de 4 bytes, nome e texto informativo. Todo NewGRF precisa dela
+ * para ser reconhecido no FileScan e ativado nos estágios Init, Reserve e Activation.
+ *
+ * Conceitos de C++ e decisões arquiteturais neste arquivo:
+ * - Separação de responsabilidades por estágio via especializações de GrfActionHandler<0x08>:
+ *   FileScan chama ScanInfo() (coleta metadados e define skip_sprites = -1 para encerrar a
+ *   varredura rapidamente), enquanto Init/Reserve/Activation chamam GRFInfo();
+ * - Leitura tipada com método template buf.ReadLabel<GrfID>() e fatias std::string_view
+ *   para ler strings terminadas em zero sem alocações temporárias desnecessárias;
+ * - Validação de integridade: marca GRFConfigFlag::Invalid fora das versões 2..8, identifica
+ *   GRFs de sistema (grfid[0] == 0xFF) e desabilita o GRF se houver Action 0x08 duplicada.
+ */
+
 /* Action 0x08 (GrfLoadingStage::FileScan) */
 static void ScanInfo(ByteReader &buf)
 {

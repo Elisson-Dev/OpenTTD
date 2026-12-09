@@ -10,6 +10,17 @@
 #ifndef TREE_MAP_H
 #define TREE_MAP_H
 
+/*
+ * [ESTUDO - COMPACTACAO DE ARVORES EM BITS E CODIFICACAO `0..3 -> 1..4`]
+ * Cada tile de arvore armazena especie, tipo de solo, densidade de neve/deserto,
+ * quantidade de arvores e estagio de crescimento dentro dos campos `m2`, `m3` e `m5`:
+ * - Truque de economia de bits em `GetTreeCount`: um tile `TileType::Trees`
+ *   sempre tem pelo menos 1 arvore (e no maximo 4). Armazenando `(count - 1)`
+ *   nos bits 6..7 de `m5`, os 4 valores `1..4` cabem perfeitamente em 2 bits
+ *   (`00`=1, `01`=2, `10`=3, `11`=4) sem desperdiçar o zero!
+ * - `AddTreeCount` soma `c << 6` direto em `t.m5()`, alterando os bits 6..7
+ *   em uma unica operacao sem mexer nos bits 0..2 (`TreeGrowthStage`).
+ */
 #include "tile_map.h"
 #include "water_map.h"
 

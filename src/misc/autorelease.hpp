@@ -7,6 +7,19 @@
 
 /** @file autorelease.hpp Helper for std::unique_ptr to use an arbitrary function as the deleter. */
 
+/*
+ * [ESTUDO - C++17 `template <auto Tfunc>` + ZERO OVERHEAD (`AutoRelease`)]
+ * Como dar RAII automático (via `std::unique_ptr`) a recursos de bibliotecas C
+ * que NÃO são liberados com `delete`, mas sim com funções como `fclose(FILE *)`
+ * (visto em `FileHandle`, Etapa 16) ou `SDL_DestroyWindow(...)`?
+ *
+ * `DeleterFromFunc<Tfunc>` usa um **parâmetro de template não-tipo `auto`**
+ * (C++17) para gravar a função `Tfunc` diretamente no TIPO do deleter:
+ * como a struct não tem nenhum campo em memória, o compilador aplica a
+ * *Empty Base Optimization (EBO)* e `sizeof(AutoRelease<FILE, fclose>)` é
+ * exatamente igual ao tamanho de um simples `FILE *` — **ZERO bytes extras**!
+ */
+
 #ifndef AUTORELEASE_HPP
 #define AUTORELEASE_HPP
 

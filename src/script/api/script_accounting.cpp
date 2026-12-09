@@ -12,6 +12,19 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - PADRAO RAII (SCOPE GUARD) EXPOSTO PARA SCRIPTS]
+ * `ScriptAccounting` e um exemplo cristalino e minimalista do idioma RAII
+ * (Resource Acquisition Is Initialization) aplicado como Scope Guard: ao criar
+ * uma instancia no script, o construtor salva o acumulador atual de custos de
+ * comandos em `this->last_costs` e zera o contador do `ScriptObject`.
+ *
+ * Quando o objeto sai de escopo (ou e coletado pelo Squirrel), o destrutor
+ * `~ScriptAccounting()` restaura automaticamente `this->last_costs`. Isso
+ * permite que IAs e Game Scripts aninhem blocos de medicao ou estimativa de
+ * custos de construcao de forma deterministica, sem risco de esquecer de
+ * restaurar o estado anterior mesmo em retornos antecipados.
+ */
+
 Money ScriptAccounting::GetCosts() const
 {
 	return this->GetDoCommandCosts();

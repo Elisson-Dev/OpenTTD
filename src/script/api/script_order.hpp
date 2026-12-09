@@ -13,6 +13,18 @@
 #include "script_vehicle.hpp"
 #include "../../order_type.h"
 
+/* [ESTUDO - ENUMERACOES, BITMASKS E TO_UNDERLYING NA FRONTEIRA DA API]
+ * ScriptOrder agrupa constantes e operacoes de roteamento de veiculos para Squirrel.
+ * Note tres padroes importantes de C++ moderno e engenharia de API neste cabecalho:
+ * 1) Particionamento de codigos de erro via deslocamento de bits (ERR_CAT_ORDER <<
+ *    ERR_CAT_BIT_SIZE) e flags combinaveis por bitmask (1 << n e operador |).
+ * 2) Conversao explicita de enum classes fortemente tipadas do nucleo do jogo via
+ *    to_underlying(::OrderConditionVariable::...) para enums inteiros compativeis
+ *    com a VM Squirrel, mantendo sincronia de valores sem numeros magicos.
+ * 3) Sentinela de API (ORDER_CURRENT = 0xFF, ORDER_INVALID = -1) para abstrair
+ *    ordens automaticas/implicitas e simplificar o contrato dos scripts.
+ */
+
 /**
  * Class that handles all order related functions.
  * @api ai game

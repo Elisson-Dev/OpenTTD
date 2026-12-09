@@ -13,6 +13,26 @@
 #include "../fontcache.h"
 #include "../string_func.h"
 
+/* [ESTUDO - MOCK OBJECT PARA TESTES UNITARIOS SEM INTERFACE GRAFICA]
+ * Em testes automatizados (rodando em servidores de CI ou terminais sem GPU,
+ * sem arquivos graficos e sem fontes do sistema), ainda precisamos testar codigo
+ * de formatacao de strings, quebra de linha e layout de janelas que consulta
+ * metricas de fonte. `MockFontCache` resolve isso implementando um "Mock"
+ * (objeto simulado) da interface `FontCache`.
+ *
+ * Recursos de C++ e boas praticas de testes:
+ * - Metodos deterministicos e ultraleves: `GetGlyphWidth` retorna sempre metade
+ *   da altura padrao (`this->height / 2`) e `MapCharToGlyph` retorna o proprio
+ *   codigo `key`, garantindo resultados previsiveis nos testes sem depender de
+ *   fontes instaladas na maquina.
+ * - `static void InitializeFontCaches()`: metodo estatico utilitario que percorre
+ *   todos os valores de `FontSize` com `EnumRange(FontSize::End)` e registra um
+ *   `std::make_unique<MockFontCache>(fs)` apenas onde ainda nao houver fonte
+ *   carregada (`FontCache::Get(fs) != nullptr`), mantendo a operacao idempotente.
+ * - `[[maybe_unused]]` (C++17): silencia avisos do compilador sobre parametros
+ *   exigidos pela assinatura virtual mas desnecessarios na versao mock.
+ */
+
 /** Font cache for mocking basic use of fonts. */
 class MockFontCache : public FontCache {
 public:

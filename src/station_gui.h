@@ -15,6 +15,19 @@
 #include "window_type.h"
 #include "station_type.h"
 
+/* [ESTUDO - INTERFACE PÚBLICA DA GUI DE ESTAÇÕES E CALLBACKS]
+ * Este cabeçalho expõe o contrato mínimo necessário para ferramentas de construção
+ * (ferrovias, rodovias, aeroportos e docas) integrarem a pré-visualização da área
+ * de cobertura e o diálogo de escolha de estação a unir (distant join).
+ * Conceitos de C++ em destaque:
+ * 1. `enum StationCoverageType : uint8_t`: especifica explicitamente o tipo inteiro
+ *    subjacente de 1 byte para economizar memória e tornar o tamanho previsível.
+ * 2. `using StationPickerCmdProc = std::function<bool(bool test, StationID to_join)>`:
+ *    aplica type erasure funcional para desacoplar a janela seletora (`ShowSelect*`)
+ *    do comando real de construção. Cada ferramenta passa uma lambda que sabe
+ *    testar ou executar seu próprio comando `DoCommand` ao escolher `to_join`.
+ */
+
 
 /** Types of cargo to display for station coverage. */
 enum StationCoverageType : uint8_t {

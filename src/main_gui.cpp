@@ -45,6 +45,20 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - VIEWPORT PRINCIPAL E CONTROLE DE ZOOM NA GUI]
+ * Este arquivo implementa a janela raiz (MainWindow) que abriga o viewport
+ * principal do mundo e fornece utilitarios compartilhados pela interface:
+ * 1. Botoes de ferramenta (HandlePlacePushButton): encapsula o ciclo padrao de
+ *    selecao de cursor e destaque de tiles (HighLightStyle), alternando o estado
+ *    pressionado (LowerWidget) e disparando feedback sonoro (SndClickBeep).
+ * 2. Zoom em potencias de 2 (DoZoomInOutWindow): ajusta a dimensao virtual do
+ *    viewport usando deslocamentos bit a bit (>>= 1 para aproximar, <<= 1 para
+ *    afastar) e recalcula scrollpos_x/y para manter o ponto central estavel.
+ * 3. Integracao com comandos e invalidacao: callbacks como CcPlaySound_EXPLOSION
+ *    reagem ao retorno de CommandCost, enquanto w->InvalidateData() propaga a
+ *    atualizacao de estado (como desabilitar botoes nos limites de zoom).
+ */
+
 /**
  * This code is shared for the majority of the pushbuttons.
  * Handles e.g. the pressing of a button (to build things), playing of click sound and sets certain parameters

@@ -14,6 +14,18 @@
 #include "script_object.hpp"
 #include <utility>
 
+/* [ESTUDO - MIN-HEAP, ALOCADOR CUSTOMIZADO E CONDICIONAL DOXYGEN_API]
+ * ScriptPriorityQueue oferece uma fila de prioridade nativa em C++ para algoritmos
+ * de busca (como A* em AIs) rodarem muito mais rapido do que em Squirrel puro.
+ * - PriorityComparator e um objeto funcao (functor) com operator() const noexcept
+ *   que retorna lhs.first > rhs.first: como std::push_heap/pop_heap formam um
+ *   max-heap por padrao, inverter o sinal transforma a estrutura em um min-heap.
+ * - O vetor usa ScriptStdAllocator<PriorityItem>, um alocador STL customizado que
+ *   contabiliza e limita a memoria gasta pelo script.
+ * - O bloco #ifdef DOXYGEN_API documenta assinaturas amigaveis para Squirrel,
+ *   enquanto a compilacao real expoe metodos nativos recebendo HSQUIRRELVM vm.
+ */
+
 /**
  * Class that creates a queue which keeps its items ordered by an item priority.
  * @api ai game

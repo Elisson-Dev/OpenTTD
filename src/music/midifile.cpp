@@ -27,6 +27,23 @@
 
 /* SMF reader based on description at: http://www.somascape.org/midi/tech/mfile.html */
 
+/* [ESTUDO - PARSER BINARIO SMF, RAII E CODIFICACAO VLQ]
+ * Este arquivo implementa o leitor de arquivos Standard MIDI File (SMF),
+ * decodificando cabecalhos (MThd), trilhas (MTrk), eventos de canal, meta-eventos
+ * e mensagens SysEx em estruturas de dados consumidas pelos drivers de musica.
+ *
+ * Pontos-chave de C++ e arquitetura:
+ * - Classe interna ByteBuffer com RAII: encapsula um std::vector<uint8_t> lido de
+ *   FileHandle e um cursor pos, liberando memoria automaticamente em caso de erro
+ *   e prevenindo leituras fora dos limites via verificacoes em ReadByte/ReadBuffer.
+ * - Operacoes bit a bit (VLQ - Variable-Length Quantity): ReadVariableLength()
+ *   decodifica inteiros de tamanho variavel do MIDI extraindo 7 bits por byte
+ *   (b & 0x7F), deslocando o acumulador (res << 7) enquanto o bit de continuacao
+ *   (b & 0x80) estiver ativo.
+ * - Armazenamento estatico: MidiGetStandardSysexMessage() retorna arrays static
+ *   de duracao estatica (sem alocacao no heap), usando NOT_REACHED() como guarda
+ *   defensiva contra enumeradores invalidos.
+ */
 
 static MidiFile *_midifile_instance = nullptr;
 

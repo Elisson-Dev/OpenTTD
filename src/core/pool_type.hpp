@@ -7,6 +7,17 @@
 
 /** @file pool_type.hpp Definition of Pool, structure used to access PoolItems, and PoolItem, base structure for Vehicle, Town, and other indexed items. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO]
+ * Como o OpenTTD gerencia milhares de entidades dinâmicas (veículos, cidades, estações, indústrias,
+ * empresas, ordens, etc.)? Com um sistema genérico chamado **Pool** (piscina de objetos)!
+ *
+ * Por que usar Pools em vez de `new`/`delete` soltos ou ponteiros espalhados pelo jogo?
+ * 1. Cada entidade recebe um ID numérico estável (`VehicleID`, `TownID`, etc.) usado como índice no array.
+ * 2. Salvar e carregar o jogo (save/load) fica simples: gravamos IDs numéricos em vez de endereços de RAM.
+ * 3. Iterar por todas as entidades ativas é determinístico (sempre na ordem dos índices — vital no multiplayer!).
+ * 4. Permite limitar a quantidade máxima de entidades e reutilizar memória rapidamente (`Tcache`).
+ */
 #ifndef POOL_TYPE_HPP
 #define POOL_TYPE_HPP
 
@@ -34,6 +45,17 @@ using AllocationResult = std::pair<void *, Tindex>;
 /** Non-templated base for #PoolID for use with type trait queries. */
 struct PoolIDBase {};
 
+/*
+ * [ESTUDO - TEMPLATES, CONSTRUTORES = default E SEMÂNTICA DE MOVIMENTAÇÃO (&&)]
+ * `PoolID` é uma classe genérica (template) que cria IDs fortemente tipados para cada pool
+ * (ex.: `VehicleID`, `TownID`, `StationID`), evitando confundir um ID de trem com um ID de cidade.
+ * - `TBaseType`: tipo numérico interno (ex: `uint16_t` ou `uint32_t`).
+ * - `TTag`: uma struct vazia única só para diferenciar dois `PoolID` que usam o mesmo `TBaseType`.
+ * - `= default`: pede ao compilador para gerar automaticamente o construtor padrão, de cópia (`const PoolID &`)
+ *   e de movimentação (`PoolID &&`, onde `&&` é uma referência rvalue para transferir recursos sem copiar).
+ * - `explicit constexpr PoolID(...)`: impede que um inteiro comum vire `PoolID` silenciosamente sem conversão explícita.
+ * - `const std::integral auto &val` (C++20): aceita apenas tipos inteiros (`int`, `size_t`, etc.) graças ao concept `std::integral`.
+ */
 /**
  * Templated helper to make a PoolID a single POD value.
  *
@@ -81,11 +103,30 @@ private:
 	TBaseType value{TInvalid};
 };
 
+/*
+ * [ESTUDO - CONCEPTS E CLÁUSULA requires (C++20)]
+ * `requires std::is_base_of_v<PoolIDBase, T>` restringe este template para que ele só exista
+ * quando o tipo `T` herda de `PoolIDBase`. Se alguém tentar usar com outro tipo, o compilador
+ * ignora esta sobrecarga (ou dá uma mensagem de erro muito mais clara).
+ */
 template <typename T> requires std::is_base_of_v<PoolIDBase, T>
 constexpr auto operator+(const std::integral auto &val, const T &pool_id) { return pool_id + val; }
 template <typename Te, typename Tp> requires std::is_enum_v<Te> && std::is_base_of_v<PoolIDBase, Tp>
 constexpr auto operator+(const Te &val, const Tp &pool_id) { return pool_id + to_underlying(val); }
 
+/*
+ * [ESTUDO - CLASSE BASE ABSTRATA, POLIMORFISMO E MÉTODOS VIRTUAIS]
+ * Todos os pools do jogo (de veículos, cidades, estações...) herdam de `PoolBase`.
+ * Isso permite guardar um ponteiro `PoolBase *` para CADA pool em um único vetor global (`GetPools()`)
+ * e limpar todos eles com uma única chamada: `PoolBase::Clean(PT_ALL)`!
+ *
+ * Conceitos fundamentais de Orientação a Objetos em C++ presentes aqui:
+ * 1. `virtual ~PoolBase();`: REGRA DE OURO em C++ — toda classe usada como base polimórfica deve ter
+ *    destrutor `virtual`, para garantir que o destrutor da classe filha também seja chamado ao deletar.
+ * 2. `virtual void CleanPool() = 0;`: o `= 0` cria um **método virtual puro**, tornando `PoolBase` uma
+ *    classe abstrata (não pode ser instanciada diretamente; toda subclasse é obrigada a implementar `CleanPool`).
+ * 3. `PoolBase(const PoolBase &other);` na seção `private:`: impede copiar um pool por acidente.
+ */
 /** Base class for base of all pools. */
 struct PoolBase {
 	const PoolType type; ///< Type of this pool.
@@ -128,6 +169,15 @@ private:
 	PoolBase(const PoolBase &other);
 };
 
+/*
+ * [ESTUDO - ESTRUTURA INTERNA DO POOL (data + used_bitmap)]
+ * - `std::vector<Titem *> data`: vetor de ponteiros para os itens. Um slot vazio contém `nullptr`.
+ * - `std::vector<BitmapStorage> used_bitmap`: um **mapa de bits** (cada `size_t` tem 64 bits em CPUs 64-bit).
+ *   Cada bit vale `1` se o índice correspondente está ocupado e `0` se está livre!
+ *   Isso permite achar índices livres muito mais rápido do que percorrer `data` um por um.
+ * - `first_free` e `first_unused`: dois marcadores para acelerar buscas e iterações:
+ *   nada abaixo de `first_free` está livre, e tudo de `first_unused` em diante nunca foi ocupado.
+ */
 /**
  * Base class for all pools.
  * @tparam Titem        Type of the class/struct that is going to be pooled
@@ -199,6 +249,13 @@ public:
 		return ret;
 	}
 
+	/*
+	 * [ESTUDO - ITERADOR QUE PULA SLOTS VAZIOS (nullptr)]
+	 * Quando o código do jogo escreve `for (Industry *i : Industry::Iterate())`,
+	 * este `PoolIterator` percorre `data` de 0 até `GetPoolSize()`, mas o método `ValidateIndex()`
+	 * pula automaticamente qualquer índice que esteja vazio (`nullptr`), entregando apenas entidades vivas!
+	 * Logo abaixo, `PoolIteratorFiltered` faz o mesmo, mas aceitando também um filtro (`F filter`, ex: uma lambda).
+	 */
 	/**
 	 * Iterator to iterate all valid T of a pool
 	 * @tparam T Type of the class/struct that is going to be iterated
@@ -287,6 +344,21 @@ public:
 		bool empty() { return this->begin() == this->end(); }
 	};
 
+	/*
+	 * [ESTUDO - GERENCIAMENTO CUSTOMIZADO DE MEMÓRIA: operator delete, = delete E PLACEMENT NEW]
+	 * Toda entidade do OpenTTD herda de `PoolItem` (ex.: `struct Town : TownPool::PoolItem<&_town_pool>`).
+	 * Repare nos truques avançados (e muito importantes!) de C++ usados aqui:
+	 * 1. `operator new(...) = delete;`: PROÍBE criar entidades com `new Town(...)` diretamente,
+	 *    evitando que alguém aloque um objeto fora do pool!
+	 * 2. `Create(...)` e `CreateAtIndex(...)`: usam **variadic templates** (`typename... Targs` — aceita
+	 *    qualquer número de argumentos) e **perfect forwarding** (`std::forward`) para repassar os argumentos
+	 *    ao construtor da entidade.
+	 * 3. `::new (data) T(index, ...)`: chamado de **placement new**! Em vez de pedir memória nova ao SO,
+	 *    ele constrói o objeto `T` diretamente no endereço de memória `data` que o pool acabou de reservar.
+	 * 4. `operator delete(void *p, size_t size)`: quando o jogo faz `delete entidade;`, o C++ executa o
+	 *    destrutor da entidade e depois chama ESTE `operator delete` customizado, que avisa o pool (`FreeItem`)
+	 *    para liberar o índice e o bloco de memória.
+	 */
 	/**
 	 * Base class for all PoolItems
 	 * @tparam Tpool The pool this item is going to be part of
@@ -447,6 +519,13 @@ public:
 private:
 	static const size_t NO_FREE_ITEM = std::numeric_limits<size_t>::max(); ///< Constant to indicate we can't allocate any more items
 
+	/*
+	 * [ESTUDO - FREE LIST INTRUSIVA (AllocCache)]
+	 * Quando `Tcache == true` (usado para pools com muitos objetos do mesmo tamanho que são criados e
+	 * destruídos o tempo todo), liberar e alocar memória no SO toda hora seria lento.
+	 * Em vez de devolver o bloco ao SO, o pool reutiliza os primeiros bytes do próprio bloco livre para
+	 * guardar um ponteiro (`AllocCache *next`) formando uma lista encadeada de blocos prontos para reuso!
+	 */
 	/**
 	 * Helper struct to cache 'freed' PoolItems so we
 	 * do not need to allocate them again.

@@ -13,6 +13,16 @@
 #include "station_base.h"
 #include "tilearea_orthogonal.h"
 
+/* [ESTUDO - ITERADOR FILTRANTE COMPATIVEL COM STL E SENTINELA C++20]
+ * AirportTileIterator implementa um iterador personalizado (padrao Iterator +
+ * Decorator) sobre o retangulo delimitador de um aeroporto (st->airport). Como
+ * aeroportos podem ter formatos irregulares ou compartilhar area retangular com
+ * outros tiles, tanto o construtor quanto operator++ avancam o iterador interno
+ * OrthogonalTileArea::iterator ate o proximo tile que realmente pertence ao
+ * aeroporto (TileBelongsToAirport). Ele define os aliases de traits da STL
+ * (value_type, difference_type, std::forward_iterator_tag) e suporta comparacao
+ * com std::default_sentinel_t (C++20), evitando criar um iterador end pesado.
+ */
 /** Iterator to iterate over all tiles belonging to an airport. */
 class AirportTileIterator {
 private:

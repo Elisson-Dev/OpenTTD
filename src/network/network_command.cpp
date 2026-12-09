@@ -7,6 +7,19 @@
 
 /** @file network_command.cpp Command handling over network connections. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO: O CORAÇÃO DO MULTIPLAYER LOCKSTEP]
+ * Este arquivo conecta o Sistema de Comandos (Etapa 2) à Rede TCP (Etapa 8).
+ * Quando um jogador clica em "Construir Trilho" no multiplayer:
+ * 1. `Command<...>::Execute` serializa os argumentos em bytes e chama `NetworkSendCommand()`.
+ * 2. O cliente envia o `CommandPacket` ao servidor (`ClientCommand`).
+ * 3. O servidor valida o pacote (`ReceiveCommand`), limita taxa por tick (`DistributeQueue`),
+ *    carimba um número de frame futuro (`cp.frame = _frame_counter_max + 1`) e distribui o comando
+ *    para TODOS os clientes (`DistributeCommandPacket`).
+ * 4. Quando o relógio de frames (`_frame_counter`) de cada jogador atinge exatamente `cp.frame`,
+ *    `NetworkExecuteLocalCommandQueue()` desserializa os argumentos e executa `Command<Tcmd>::PostFromNet()`!
+ */
+
 #include "../stdafx.h"
 #include "network_admin.h"
 #include "network_client.h"
@@ -55,6 +68,15 @@
 
 #include "../safeguards.h"
 
+/*
+ * [ESTUDO - POR QUE NÃO ENVIAMOS PONTEIROS DE FUNÇÃO PELA REDE (`_callback_tuple`)]
+ * Endereços de funções na RAM (como `&CcBuildAirport`) variam entre Windows/Linux/macOS e mudam
+ * a cada execução (por segurança ASLR). Portanto, NUNCA se envia um ponteiro pela rede!
+ * Solução: todos os callbacks permitidos ficam nesta tupla constante (`_callback_tuple`), e pela rede
+ * trafega apenas seu **índice de 1 byte** (`0..27`).
+ * Logo abaixo, `MakeDispatchTable()` gera em **tempo de compilação** a tabela `_cmd_dispatch[cmd].Unpack[cb]`,
+ * preenchendo com `nullptr` qualquer combinação `(comando, callback)` cujos tipos não sejam compatíveis!
+ */
 /** Typed list of all possible callbacks. */
 static constexpr auto _callback_tuple = std::make_tuple(
 	(CommandCallback *)nullptr, // Make sure this is actually a pointer-to-function.
@@ -251,6 +273,14 @@ void NetworkSyncCommandQueue(NetworkClientSocket *cs)
 	}
 }
 
+/*
+ * [ESTUDO - EXECUÇÃO SINCRONIZADA POR FRAME (`NetworkExecuteLocalCommandQueue`)]
+ * A cada frame no multiplayer, esta função percorre a fila de comandos (sempre ordenada por `cp->frame`):
+ * - Se `_frame_counter < cp->frame`: ainda não chegou o frame agendado; para o laço (`break`).
+ * - Se `_frame_counter == cp->frame`: ajusta `_current_company = cp->company` e despacha via
+ *   `_cmd_dispatch[cp->cmd].Unpack[cb_index](*cp)`, que reconstrói a tupla de argumentos e chama `PostFromNet`.
+ * - Ao final, `queue.erase(queue.begin(), cp)` remove em bloco todos os comandos já executados!
+ */
 /**
  * Execute all commands on the local command queue that ought to be executed this frame.
  */
@@ -366,6 +396,16 @@ void NetworkDistributeCommands()
 	}
 }
 
+/*
+ * [ESTUDO - SEGURANÇA DE REDE: NUNCA CONFIE NO CLIENTE (`ReceiveCommand` / `SanitizeCmdStrings`)]
+ * Todo pacote recebido da rede passa por validações rigorosas antes de entrar na fila:
+ * 1. Rejeita comandos inexistentes (`!IsValidCommand`) ou exclusivos singleplayer (`CommandFlag::Offline`, como cheats).
+ * 2. Sanitiza TODAS as `std::string` embutidas nos argumentos (`SanitizeCmdStrings`) para evitar códigos
+ *    de controle/UTF-8 maliciosos.
+ * 3. Valida que o índice de callback existe E é compatível com aquele comando (`Unpack[callback] != nullptr`).
+ * 4. Em `NetworkReplaceCommandClientId`, o servidor sobrescreve qualquer `ClientID` no pacote pelo ID
+ *    real do socket remetente, impedindo spoofing (um jogador fingir ser outro!).
+ */
 /**
  * Receives a command from the network.
  * @param p the packet to read from.

@@ -36,6 +36,19 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - GUI DE CONTEUDO ONLINE: WIDGETS DECLARATIVOS E OBSERVER]
+ * Implementa as janelas de navegacao, visualizacao de arquivos de texto (README/licenca)
+ * e progresso de download do servico de conteudo online (BaNaNaS).
+ * - Construcao declarativa de UI: static constexpr std::initializer_list<NWidgetPart>
+ *   descreve a arvore de widgets (NWidget, SetPIP, SetFill, EndContainer) em tempo de
+ *   compilacao, instanciada via WindowDesc com flag WindowDefaultFlag::Modal.
+ * - Padrao Observer (AddCallback / RemoveCallback): a janela de progresso registra-se
+ *   no _network_content_client no construtor e remove o registro em Close(), evitando
+ *   notificacoes para uma janela ja destruida (dangling observer).
+ * - C++17 [[maybe_unused]]: documenta explicitamente parametros nao usados nas
+ *   sobrescritas de metodos virtuais da classe base Window sem gerar avisos.
+ */
+
 
 /** Whether the user accepted to enter external websites during this session. */
 static bool _accepted_external_search = false;

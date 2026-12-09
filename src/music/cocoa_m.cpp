@@ -23,6 +23,20 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - AUDIOTOOLBOX NO MACOS: AUGRAPH, RAII COREFOUNDATION E TIMESTAMPS]
+ * Papel arquitetural: reproduz trilhas MIDI no macOS atraves das APIs
+ * AudioToolbox/CoreAudio (`MusicPlayer`, `MusicSequence` e `AUGraph`).
+ * - Inspecao de grafo de audio: `DoSetVolume()` percorre os nos do `AUGraph`
+ *   ate localizar o no de saida (`kAudioUnitType_Output`) e aplica o volume
+ *   normalizado (`_volume / 127.0f`) em `kHALOutputParam_Volume`.
+ * - RAII sobre API C da Apple: em `PlaySong()`, `CFAutoRelease<CFURLRef>`
+ *   envolve o ponteiro CoreFoundation criado por `CFURLCreateFromFileSystemRepresentation`,
+ *   liberando-o automaticamente ao sair do escopo mesmo em retornos de erro.
+ * - Deteccao de fim de faixa: calcula `_seq_length` como a maior duracao entre
+ *   todas as `MusicTrack` mais 8 batidas para cauda de reverberacao, permitindo
+ *   que `IsSongPlaying()` compare o relogio atual (`MusicPlayerGetTime`) com o total.
+ */
+
 static FMusicDriver_Cocoa iFMusicDriver_Cocoa;
 
 

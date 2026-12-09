@@ -16,6 +16,18 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - SERIALIZAÇÃO DE MAPAS ASSOCIATIVOS E BIT-PACKING]
+ * Este arquivo persiste os mapas de monitoramento de entregas (_cargo_deliveries,
+ * chunk "CMDL") e coletas (_cargo_pickups, chunk "CMPU"), usados por Game Scripts.
+ * - Adaptador temporário (TempStorage): como SlObject opera sobre structs de layout
+ *   fixo e não diretamente sobre nós de std::map, cada par (chave, valor) é copiado
+ *   para TempStorage ao salvar e reinserido via emplace() ao carregar.
+ * - Migração em nível de bits (FixupCargoMonitor): quando o suporte a cargas passou
+ *   de 32 para 64 tipos, o layout de bits de CargoMonitorID mudou; as funções GB/SB
+ *   (Get/Set Bits) e ClrBit reposicionam os campos de companhia e carga sem quebrar
+ *   savegames antigos.
+ */
+
 /** Temporary storage of cargo monitoring data for loading or saving it. */
 struct TempStorage {
 	CargoMonitorID number;

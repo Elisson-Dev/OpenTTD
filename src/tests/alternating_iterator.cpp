@@ -15,6 +15,24 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - TESTES UNITARIOS CATCH2, std::span E SENTINELAS ANTI-UB]
+ * Este teste valida o `AlternatingView`, uma view customizada que percorre um
+ * intervalo expandindo-se alternadamente a partir de um ponto inicial (esquerda,
+ * direita, esquerda, direita...) — util para buscas por proximidade em sequencias.
+ *
+ * Recursos modernos de C++ e boas praticas de teste demonstrados aqui:
+ * 1) Framework Catch2 (`TEST_CASE`, `CHECK`): ao contrario de `REQUIRE`, `CHECK`
+ *    registra falhas mas continua executando as demais assercoes do caso de teste.
+ * 2) Lambda generica (C++14) + `std::ranges::equal` (C++20): compara diretamente
+ *    a sequencia produzida pelo `AlternatingView` com a `std::initializer_list`
+ *    esperada, verificando compatibilidade com os conceitos de Ranges do C++20.
+ * 3) Sentinelas de fronteira (`INT_MAX` nas extremidades) combinadas com
+ *    `std::span`: o `span` expoe apenas o miolo valido `[begin + 1, end - 1)`.
+ *    Se o iterador ler 1 elemento fora dos limites por erro de off-by-one, ele
+ *    lê `INT_MAX` em memoria valida (falhando o teste de forma deterministica),
+ *    em vez de causar Undefined Behavior (UB) silencioso.
+ */
+
 TEST_CASE("AlternatingIterator tests")
 {
 	auto test_case = [&](auto input, std::initializer_list<int> expected) {

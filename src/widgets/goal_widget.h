@@ -11,6 +11,22 @@
 #ifndef WIDGETS_GOAL_WIDGET_H
 #define WIDGETS_GOAL_WIDGET_H
 
+/* [ESTUDO - CONTRATOS DE METAS E DIALOGOS DINAMICOS DE GAME SCRIPTS]
+ * Este cabeçalho concentra os IDs das duas janelas do subsistema de metas
+ * criadas por Game Scripts: `GoalListWindow` (lista de objetivos globais e
+ * por empresa) e `GoalQuestionWindow` (perguntas interativas ao jogador).
+ *
+ * Ambos os enums usam tipo subjacente fixo (`: WidgetID`) e convenção estrita
+ * de prefixos (`WID_GOAL_*` e `WID_GQ_*`), prática essencial em `enum` não
+ * escopados de C++ para prevenir colisão de identificadores mantendo conversão
+ * implícita para `WidgetID`.
+ *
+ * Destaca-se o padrão de composição dinâmica via widgets seletores:
+ * `WID_GOAL_SELECT_BUTTONS` alterna os botões de filtro na barra de título,
+ * enquanto `WID_GQ_BUTTONS` escolhe em tempo de execução entre layouts com
+ * 1, 2 ou 3 botões (`WID_GQ_BUTTON_1`..`3`) conforme a resposta pedida pelo script.
+ */
+
 /** Widgets of the #GoalListWindow class. */
 enum GoalListWidgets : WidgetID {
 	WID_GOAL_CAPTION,         ///< Caption of the window.

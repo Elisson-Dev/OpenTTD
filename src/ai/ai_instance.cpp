@@ -34,6 +34,20 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - INSTANCIA DE SCRIPT EM EXECUCAO E CALLBACKS ASSINCRONOS DE COMANDOS]
+ * `AIInstance` especializa `ScriptInstance` para rodar uma IA individual em sua
+ * máquina virtual Squirrel isolada, conectando a API de script ao núcleo do jogo.
+ * - Registro de API e retrocompatibilidade: `RegisterAPI` registra todas as classes
+ *   geradas (`SQAI_RegisterAll`) e carrega scripts de compatibilidade (`Subdirectory::Ai`)
+ *   para que IAs escritas para versões antigas continuem funcionando.
+ * - Execução assíncrona via callback (`CcAI`): comandos do jogo (como construir trilhos)
+ *   podem atravessar a rede no multiplayer; quando concluem, o motor invoca `CcAI`, que
+ *   verifica se a empresa ainda existe (`Company::GetIfValid`), entrega o resultado com
+ *   `std::move(result_data)` e retoma a corrotina da IA via `Continue()`.
+ * - RAII e tratamento de falhas: `LoadDummyScript` protege alocações da VM com
+ *   `ScriptAllocatorScope`, e `Died()` abre a janela de depuração fora do menu/savegame.
+ */
+
 AIInstance::AIInstance() :
 	ScriptInstance("AI")
 {}

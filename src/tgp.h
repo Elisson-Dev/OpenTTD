@@ -7,6 +7,21 @@
 
 /** @file tgp.h Functions for the Perlin noise enhanced map generator. */
 
+/*
+ * [ESTUDO - ARQUITETURA: Encapsulamento via Header Minimalista]
+ * Compare o tamanho deste header (apenas 2 funções declaradas!) com o tamanho
+ * da implementação em `src/tgp.cpp` (mais de 1.000 linhas de matemática,
+ * tabelas de amplitudes, histogramas, ondas senoidais e ruído de Perlin).
+ *
+ * Isso é uma excelente prática de engenharia em C++:
+ * - O arquivo `.h` (interface pública) expõe SOMENTE o que outros módulos
+ *   precisam chamar: gerar o terreno (`GenerateTerrainPerlin`) e estimar a
+ *   altura máxima esperada (`GetEstimationTGPMapHeight`).
+ * - Todos os detalhes internos ficam escondidos como `static` dentro de
+ *   `src/tgp.cpp`, impedindo que o resto do projeto dependa de detalhes que
+ *   podem mudar no futuro.
+ */
+
 #ifndef TGP_H
 #define TGP_H
 

@@ -20,6 +20,22 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - SERIALIZAÇÃO E MIGRAÇÃO HISTÓRICA DE ORDENS DE VEÍCULOS]
+ * Este arquivo implementa a carga/gravação e a migração retrocompatível de ordens
+ * (`Order` e `OrderList`), ilustrando como o OpenTTD preserva savegames desde 1995:
+ * - `ConvertFromOldSavegame()` remapeia bits legados (`old_flags & 1/2/4/8`) para
+ *   enumerações fortemente tipadas (`OrderLoadType`, `OrderUnloadType`, `OrderNonStopFlags`),
+ *   isolando a complexidade histórica da representação moderna em tempo de execução.
+ * - `UnpackVersion4Order()` e `UnpackOldOrder()` extraem campos empacotados em um
+ *   `uint16_t` via `GB()` (Get Bits), sanitizando ordens inválidas vindas do TTD.
+ * - `GetOrderDescription()` usa descritores `SaveLoad::Variable<VarFileType::...>`
+ *   com faixas de `SaveLoadVersion` para campos que mudaram de largura (`U16` -> `U32`)
+ *   ou surgiram em versões posteriores (ex.: horários `Timetables`, `OrderMaxSpeed`).
+ * - `ORDRChunkHandler` (`ChunkType::ReadOnly`) carrega o formato antigo em um pool
+ *   temporário (`OldOrderPool`), usando `SlCompatTableHeader` e o `for` baseado em
+ *   faixa com inicializador do C++20 (`for (uint32_t num = 1; const auto &item : ...)`).
+ */
+
 /**
  * Converts this order from an old savegame's version;
  * it moves all bits to the new location.

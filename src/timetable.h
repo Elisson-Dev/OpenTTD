@@ -10,6 +10,19 @@
 #ifndef TIMETABLE_H
 #define TIMETABLE_H
 
+/*
+ * [ESTUDO - TABELAS DE HORARIOS (TIMETABLES), TIPOS DE TEMPO E `std::pair`]
+ * O sistema de horarios mede atrasos e tempos de viagem internamente em ticks
+ * do jogo (`TimerGameTick`), mas permite ao jogador visualizar tudo em dias,
+ * segundos reais ou ticks (`enum class TimetableMode`).
+ *
+ * Observe a seguranca de tipos (Type Safety):
+ * - `GetStartTickFromDate` e `GetDateFromStartTick` convertem explicitamente
+ *   entre `TimerGameEconomy::Date` (relogio da economia) e `TickCounter`, sem
+ *   nunca confundir com `TimerGameCalendar` (datas visuais).
+ * - `GetTimetableParameters` retorna `std::pair<StringParameter, StringParameter>`
+ *   para devolver dois valores tipados de uma vez sem usar ponteiros de saida.
+ */
 #include "strings_type.h"
 #include "timer/timer_game_tick.h"
 #include "timer/timer_game_economy.h"

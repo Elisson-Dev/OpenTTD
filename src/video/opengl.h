@@ -15,6 +15,19 @@
 #include "../spriteloader/spriteloader.hpp"
 #include "../misc/lrucache.hpp"
 
+/* [ESTUDO - BACKEND OPENGL, SINGLETON, PONTEIROS DE FUNCAO E CACHE LRU]
+ * OpenGLBackend abstrai toda a renderizacao acelerada por GPU (OpenGL) de forma independente
+ * do sistema de janelas (usado por SDL3, Win32, Cocoa, etc.).
+ * - Ponteiros de funcao C (OGLProc e GetOGLProcAddressProc): permitem carregar funcoes
+ *   modernas da API OpenGL dinamicamente do driver da placa de video em tempo de execucao.
+ * - Padrao Singleton: construtor e destrutor sao privados; o ciclo de vida e controlado por
+ *   Create(), Destroy() e acesso global via Get(). O retorno std::optional<std::string_view>
+ *   em Create()/Init() comunica mensagens de erro (ou std::nullopt em sucesso) sem excecoes.
+ * - Pipeline GPU: usa PBOs (Pixel Buffer Objects) com mapeamento persistente e cercas GLsync
+ *   para enviar o framebuffer e o buffer de animacao a placa de video sem travar a CPU, alem
+ *   de shaders GLSL dedicados para paleta/remap e um LRUCache<SpriteID, unique_ptr<OpenGLSprite>>
+ *   para manter os sprites do cursor em VRAM.
+ */
 typedef void (*OGLProc)();
 typedef OGLProc (*GetOGLProcAddressProc)(const char *proc);
 
@@ -116,6 +129,15 @@ public:
 };
 
 
+/* [ESTUDO - RAII PARA RECURSOS DE GPU E REGRA DOS CINCO (= DELETE)]
+ * OpenGLSprite encapsula os identificadores (GLuint) de texturas na memoria da GPU (parte
+ * RGBA e mapa de remapeamento de cores), indexados de forma segura por EnumIndexArray com
+ * enum class Texture : uint8_t.
+ * - Regra dos Cinco (Rule of Five) defensiva: o destrutor ~OpenGLSprite() libera as texturas
+ *   na GPU. Por isso, copia e movimentacao sao explicitamente proibidas com '= delete' nos
+ *   quatro metodos especiais, evitando que duas instancias apontem para o mesmo handle GLuint
+ *   e causem liberacao duplicada (double-free) ou uso apos destruicao na placa de video.
+ */
 /** Class that encapsulates a RGBA texture together with a paletted remap texture. */
 class OpenGLSprite {
 private:

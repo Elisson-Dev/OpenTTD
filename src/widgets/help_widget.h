@@ -10,6 +10,19 @@
 #ifndef WIDGETS_HELP_WIDGET_H
 #define WIDGETS_HELP_WIDGET_H
 
+/* [ESTUDO - ENUMERADORES DENSOS E DESPACHO DE ACOES NA JANELA DE AJUDA]
+ * `HelpWindowWidgets` define o contrato puramente declarativo da janela de
+ * ajuda (`HelpWindow`), mapeando cada botão de documentação local (README,
+ * changelog, bugs conhecidos, licença e fontes) e links externos (site, wiki,
+ * bugtracker e comunidade) para um `WidgetID` único.
+ *
+ * Em C++, enumeradores sequenciais e densos (0, 1, 2, ..., N) com tipo base
+ * fixo (`: WidgetID`) favorecem o otimizador do compilador: instruções `switch`
+ * no handler `OnClick(Point, WidgetID)` podem ser compiladas como tabelas de
+ * salto (jump tables) com despacho em tempo constante O(1), mantendo o código
+ * de eventos legível e livre de literais numéricos mágicos.
+ */
+
 /** Widgets of the #HelpWindow class. */
 enum HelpWindowWidgets : WidgetID {
 	WID_HW_README,

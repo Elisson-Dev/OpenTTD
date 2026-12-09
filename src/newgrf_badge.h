@@ -10,6 +10,20 @@
 #ifndef NEWGRF_BADGE_H
 #define NEWGRF_BADGE_H
 
+/*
+ * [ESTUDO - SISTEMA DE BADGES (TAGS) DO NewGRF, `std::span` E `FlatSet`]
+ * Badges sao etiquetas estruturadas (ex.: pais, operador ferroviario, sistema
+ * de tracao, categoria de estacao) que mods NewGRF anexam a veiculos, casas,
+ * industrias ou estacoes para filtragem e icones na interface.
+ *
+ * Boas praticas de C++ moderno neste cabecalho:
+ * - Encapsulamento somente-leitura com `std::span<const BadgeClassID>` em
+ *   `UsedBadgeClasses::Classes()` e `std::span<const Badge>` em `GetBadges()`:
+ *   expoe os dados internos sem permitir mutacao nem copiar o `std::vector`.
+ * - `BadgeTextFilter`: pre-calcula os badges que combinam com o texto digitado
+ *   e guarda seus IDs em um `FlatSet<BadgeID>` (vetor ordenado amigo do cache
+ *   da CPU) para filtrar centenas de veiculos rapidamente.
+ */
 #include "core/flatset_type.hpp"
 #include "newgrf.h"
 #include "newgrf_badge_type.h"

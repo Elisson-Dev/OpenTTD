@@ -7,6 +7,18 @@
 
 /** @file sound_type.h Types related to sounds. */
 
+/*
+ * [ESTUDO - ARQUITETURA DE ÁUDIO: Catálogo de Efeitos Sonoros (`SoundEntry`)]
+ * Enquanto `mixer.cpp` cuida de misturar ondas sonoras em tempo real, este
+ * arquivo define COMO cada efeito sonoro é catalogado na memória:
+ * - `SoundSource`: de onde veio o som (formato clássico do TTD, formato novo
+ *   com arquivos WAV/Opus ou embutido dentro de um mod NewGRF);
+ * - `SoundEntry`: guarda os metadados do arquivo (`file_offset`, `rate`,
+ *   `bits_per_sample`, `channels`) e o buffer decodificado em
+ *   `std::shared_ptr<std::vector<std::byte>> data` — carregado sob demanda e
+ *   compartilhado com o mixer com contagem de referências segura entre threads!
+ */
+
 #ifndef SOUND_TYPE_H
 #define SOUND_TYPE_H
 
@@ -30,6 +42,14 @@ struct SoundEntry {
 	uint8_t grf_container_ver; ///< NewGRF container version if the sound is from a NewGRF.
 };
 
+/*
+ * [ESTUDO - ENGENHARIA DE LEGADO: Compatibilidade Histórica em `SoundFx`]
+ * Repare no comentário original bem-humorado ("For hysterical raisins", um
+ * trocadilho clássico de programadores para "historical reasons"): a ordem dos
+ * 73 sons no arquivo original de 1995 (`sample.cat`) não batia com os índices
+ * internos do código. Manter essa numeração exata garante que saves, pacotes
+ * de som originais e NewGRFs continuem tocando o apito certo no momento certo!
+ */
 /**
  * Sound effects from baseset.
  *

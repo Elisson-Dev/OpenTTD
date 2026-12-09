@@ -23,6 +23,20 @@
 
 #include "safeguards.h"
 
+/*
+ * [ESTUDO - CRUD COMPLETO COM POOL, `std::tuple` E CICLO DE REDE (`signs_cmd.cpp`)]
+ * Este arquivo reúne todas as operações CRUD (Criar, Renomear, Mover, Apagar)
+ * das placas de texto do mapa, ligando vários subsistemas que já estudamos:
+ * - **Alocação segura em Pool (Etapa 1)**: `Sign::CanAllocateItem()` testa se há
+ *   espaço no pool ANTES de alocar via `Sign::Create(...)`;
+ * - **Retorno múltiplo via `std::tuple<CommandCost, SignID>`**: `CmdPlaceSign`
+ *   devolve o custo E o ID da nova placa criada (`return { CommandCost(), si->index }`),
+ *   que o sistema de comandos repassa automaticamente para o callback `CcPlaceSign`!
+ * - **Manutenção do Índice Espacial (Etapa 19)**: ao apagar uma placa (quando o
+ *   usuário a renomeia para texto vazio `""`), remove-se a entrada de
+ *   `_viewport_sign_kdtree` ANTES de `delete si`!
+ */
+
 /**
  * Place a sign at the given coordinates. Ownership of sign has
  * no effect whatsoever except for the colour the sign gets for easy recognition,
@@ -127,6 +141,15 @@ CommandCost CmdMoveSign(DoCommandFlags flags, SignID sign_id, TileIndex tile)
 	return CommandCost();
 }
 
+/*
+ * [ESTUDO - CICLO COMPLETO DE UM CLIQUE NO MULTIPLAYER (`PlaceProc_Sign` -> `CcPlaceSign`)]
+ * Acompanhe a viagem de um clique do jogador ao colocar uma placa no mapa:
+ *   1. O clique chama `PlaceProc_Sign(tile)` -> dispara `Command<Commands::PlaceSign>::Post(...)`;
+ *   2. No singleplayer executa já; no multiplayer o pacote viaja até o servidor
+ *      e volta para TODOS os clientes no mesmo frame (Etapa 8, Lockstep);
+ *   3. Quando `CmdPlaceSign` conclui, apenas o cliente que clicou recebe o
+ *      callback `CcPlaceSign(..., new_sign)`, que abre a janelinha de digitação!
+ */
 /**
  * Callback function that is called after a sign is placed
  * @param result of the operation

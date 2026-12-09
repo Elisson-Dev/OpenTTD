@@ -19,6 +19,22 @@
 
 #include "../safeguards.h"
 
+/*
+ * [ESTUDO - ACTION 0x05 (SUBSTITUIÇÃO DE SPRITES DO MOTOR) COM std::to_array E std::span]
+ * A Action 0x05 (GraphicsNew) permite substituir blocos pré-definidos de sprites do
+ * próprio OpenTTD (sinais, catenárias, fundações, canais, bondes, costa, pontes, GUI
+ * e paletas), mapeando cada código de tipo para um SpriteID base e seus limites.
+ *
+ * Recursos de C++20 e boas práticas ilustrados aqui:
+ * - Tabela estática em tempo de compilação com std::to_array<Action5Type>({...}) (C++20),
+ *   que deduz o tamanho do std::array automaticamente sem precisar contar entradas;
+ * - Exposição segura e sem cópia via std::span<const Action5Type> em GetAction5Types(),
+ *   desacoplando quem consulta a tabela do tipo concreto de contêiner interno;
+ * - Sanitização defensiva em SanitizeSpriteOffset usando referência mutável (uint16_t &num)
+ *   para truncar estouros e retornar quantos sprites sobressalentes devem ser pulados;
+ * - Extração da flag de offset no bit 7 de type com HasBit/ClrBit e validação via std::size.
+ */
+
 /**
  * Sanitize incoming sprite offsets for Action 5 graphics replacements.
  * @param num         The number of sprites to load.

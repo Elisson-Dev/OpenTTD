@@ -7,6 +7,17 @@
 
 /** @file driver.h Base for all drivers (video, sound, music, etc). */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO: PADRÃO ABSTRACT FACTORY + AUTO-REGISTRO]
+ * Como o OpenTTD roda no Linux (SDL2/OpenGL), Windows (Win32/Direct2D), macOS (Cocoa), navegadores
+ * (Emscripten) e servidores sem monitor (`dedicated`/`null`) sem espalhar `#ifdef` pelo código do jogo?
+ *
+ * Usando duas classes abstratas:
+ * 1. `Driver`: interface polimórfica comum a qualquer driver de Vídeo, Som ou Música (`Start`, `Stop`, `GetName`).
+ * 2. `DriverFactoryBase`: cada backend cria uma fábrica que herda desta classe e implementa `CreateInstance()`.
+ *    Ao iniciar o programa, cada fábrica se registra sozinha no mapa global `GetDrivers()`, e
+ *    `SelectDriver()` escolhe automaticamente a de maior prioridade (`priority`) que funcionar!
+ */
 #ifndef DRIVER_H
 #define DRIVER_H
 
@@ -65,6 +76,14 @@ private:
 
 	typedef std::map<std::string, DriverFactoryBase *> Drivers; ///< Type for a map of drivers.
 
+	/*
+	 * [ESTUDO - POSSE EXCLUSIVA DO DRIVER ATIVO E CONSTRUCT-ON-FIRST-USE]
+	 * - `GetDrivers()` usa o truque `static Drivers &s_drivers = *new Drivers();` ("Construct On First Use")
+	 *   para evitar o famoso bug do C++ chamado **Static Initialization Order Fiasco** (quando objetos
+	 *   globais em arquivos `.cpp` diferentes são inicializados em ordem indefinida antes do `main`).
+	 * - `GetActiveDriver(type)` guarda os 3 drivers ativos (música, som, vídeo) em um
+	 *   `EnumIndexArray<std::unique_ptr<Driver>, ...>`: apenas 1 driver de cada tipo fica ativo por vez.
+	 */
 	/**
 	 * Get the map with drivers.
 	 * @return A reference to the drivers.

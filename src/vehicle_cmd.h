@@ -17,6 +17,21 @@
 #include "vehiclelist_cmd.h"
 #include "cargo_type.h"
 
+/* [ESTUDO - CONTRATO DE COMANDOS DE FROTA, TRAITS E SERIALIZACAO DE REDE]
+ * Declara os comandos publicos do subsistema de veiculos, seus metadados de despacho
+ * (DEF_CMD_TRAIT), callbacks de cliente (CcBuildPrimaryVehicle, CcStartStopVehicle) e
+ * operadores de serializacao binaria para tipos compostos trafegados em comandos.
+ * Recursos de C++ e arquitetura de rede visiveis neste cabecalho:
+ * - Retornos com std::tuple para comandos que produzem dados alem de CommandCost (ex.:
+ *   VehicleID ao comprar/clonar, capacidades ao fazer refit).
+ * - Flags semanticas em DEF_CMD_TRAIT: CommandFlag::NoTest em CloneVehicle avisa que o
+ *   comando nao pode ser apenas estimado em dry-run devido a callbacks de NewGRF;
+ *   CommandFlag::ClientID identifica o cliente solicitante em multiplayer.
+ * - Sobrecarga de operadores template (operator<< para EndianBufferWriter e operator>>
+ *   para EndianBufferReader) serializa CargoArray elemento a elemento com range-for,
+ *   garantindo ordem de bytes independente de arquitetura (endianness).
+ */
+
 std::tuple<CommandCost, VehicleID, uint, uint16_t, CargoArray> CmdBuildVehicle(DoCommandFlags flags, TileIndex tile, EngineID eid, bool use_free_vehicles, CargoType cargo, ClientID client_id);
 CommandCost CmdSellVehicle(DoCommandFlags flags, VehicleID v_id, bool sell_chain, bool backup_order, ClientID client_id);
 std::tuple<CommandCost, uint, uint16_t, CargoArray> CmdRefitVehicle(DoCommandFlags flags, VehicleID veh_id, CargoType new_cargo_type, uint8_t new_subtype, bool auto_refit, bool only_this, uint8_t num_vehicles);

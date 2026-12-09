@@ -41,6 +41,20 @@
 #import <sys/param.h> /* for MAXPATHLEN */
 #import <sys/time.h> /* gettimeofday */
 
+/* [ESTUDO - CICLO DE VIDA DA APLICACAO COCOA E INTEGRACAO COM NSApp]
+ * Implementa a base VideoDriver_Cocoa em Objective-C++ (.mm), conectando o ciclo
+ * de vida do VideoDriver C++ ao modelo orientado a eventos do AppKit no macOS.
+ * Pontos didaticos importantes:
+ * - Convivencia de idiomas: ponteiros Objective-C (window, cocoaview, delegate)
+ *   sao inicializados com nil e liberados via envio de mensagens ([... release]),
+ *   enquanto recursos Core Foundation/C (CGColorSpaceRef) usam nullptr e
+ *   CGColorSpaceRelease(), e a logica do jogo usa C++ moderno (std::optional, std::min).
+ * - Inversao de controle no MainLoop(): em vez de um loop while proprio, posta a
+ *   notificacao OTTDMainLaunchGameEngine no NSNotificationCenter e entrega o
+ *   controle da thread principal ao [NSApp run], como exige o macOS.
+ * - Acumulacao de regioes sujas: MakeDirty() combina retangulos com BoundingRect().
+ */
+
 bool _cocoa_video_started = false; ///< Is the Cocoa video driver running.
 static Palette _local_palette; ///< Current palette to use for drawing.
 extern bool _tab_is_down; ///< Is tab button pressed.

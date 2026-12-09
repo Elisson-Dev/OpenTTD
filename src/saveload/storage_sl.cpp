@@ -16,6 +16,19 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - ARRAYS DE TAMANHO FIXO VERSIONADOS E REGISTRADORES NEWGRF (CHUNK PSAC)]
+ * NewGRFs (mods de indústrias, cidades e objetos) podem manter registradores persistentes
+ * entre execuções da partida através da classe de pool `PersistentStorage`.
+ * - `_storage_desc` demonstra `SaveLoad::Variable<VarFileType::Label>` (identificador
+ *   `GrfID` de 4 bytes) e `SaveLoad::Array<VarFileType::U32, N>`, ilustrando como um
+ *   array de tamanho fixo cresce de 16 para 256 elementos em `ExtendPersistentStorage`
+ *   usando parâmetros de template não-tipo (`16` vs `256`) e faixas de versão.
+ * - `PSACChunkHandler` (`ChunkType::Table`) instancia slots preservando índices via
+ *   `PersistentStorage::CreateAtIndex(...)` e `SlCompatTableHeader`.
+ * - Em `Save()`, chama `ps->ClearChanges()` antes de serializar, descartando o estado
+ *   temporário de rollback/diff de transações NewGRF para persistir apenas o valor consolidado.
+ */
+
 /** Description of the data to save and load in #PersistentStorage. */
 static const SaveLoad _storage_desc[] = {
 	SaveLoad::Variable<VarFileType::Label>("grfid", SLE_OBJECT_ADDRESS(PersistentStorage, grfid), SaveLoadVersion::MultipleRoadStops),

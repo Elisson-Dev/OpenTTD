@@ -12,6 +12,15 @@
 
 #include "script_list.hpp"
 
+/* [ESTUDO - CONSTRUTOR VARIADICO EM SQUIRREL VIA HSQUIRRELVM E DOXYGEN_API]
+ * Este cabecalho ilustra como o OpenTTD expoe construtores variadicos para Squirrel:
+ * - No ramo #ifdef DOXYGEN_API (usado para gerar a documentacao da API), aparecem
+ *   duas sobrecargas amigaveis: ScriptSignList() e ScriptSignList(filter_function, ...).
+ * - Na compilacao C++ real (#else), existe apenas ScriptSignList(HSQUIRRELVM), que
+ *   recebe o ponteiro da VM para inspecionar dinamicamente a pilha de argumentos e
+ *   executar o callback de filtragem durante a construcao da lista.
+ */
+
 /**
  * Create a list of signs your company has created.
  * @api ai game

@@ -12,6 +12,18 @@
 
 #include "../textfile_type.h"
 
+/* [ESTUDO - CONTRATO DE WIDGETS, TIPO SUBJACENTE WIDGETID E FAIXA RESERVADA]
+ * Na arquitetura de interface do OpenTTD, cabecalhos em src/widgets/ isolam os
+ * identificadores simbolicos de cada janela (aqui, #AIConfigWindow) da sua
+ * implementacao, reduzindo acoplamento e tempo de compilacao.
+ * Note dois idiomas importantes de C++ moderno neste enum:
+ * - enum AIConfigWidgets : WidgetID fixa o tipo subjacente como WidgetID,
+ *   garantindo compatibilidade direta com os vetores de layout e callbacks de GUI.
+ * - WID_AIC_CONTENT_DOWNLOAD = WID_AIC_TEXTFILE + to_underlying(TextfileType::ContentEnd)
+ *   reserva dinamicamente um bloco contiguo de IDs para os botoes de readme,
+ *   changelog e licenca sem usar numeros magicos sujeitos a dessincronizacao.
+ */
+
 /** Widgets of the #AIConfigWindow class. */
 enum AIConfigWidgets : WidgetID {
 	WID_AIC_BACKGROUND,       ///< Window background.

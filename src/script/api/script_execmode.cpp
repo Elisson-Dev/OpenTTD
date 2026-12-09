@@ -14,6 +14,18 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - RAII, PILHA IMPLICITA E CONTROLE DE EXCECOES EM MODO DE EXECUCAO]
+ * Este arquivo implementa ScriptExecMode usando o padrao RAII (Scope Guard):
+ * ao construir o objeto, o modo anterior (ponteiro de funcao last_mode e
+ * last_instance) e salvo e substituido por &ScriptExecMode::ModeProc.
+ * ModeProc() retorna true, instruindo o subsistema DoCommand a executar a acao
+ * de fato no mapa (diferente do modo de teste, que apenas simula custos).
+ * No destrutor (~ScriptExecMode), o estado anterior e restaurado automaticamente.
+ * Repare na separacao arquitetural de FinalRelease(): validar a ordem LIFO
+ * (pilha) e lancar Script_FatalError ocorre antes do destrutor, pois lancar
+ * excecoes dentro de um destrutor em C++ e perigoso (pode acionar std::terminate).
+ */
+
 bool ScriptExecMode::ModeProc()
 {
 	/* In execution mode we only return 'true', telling the DoCommand it

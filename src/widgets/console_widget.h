@@ -10,6 +10,16 @@
 #ifndef WIDGETS_CONSOLE_WIDGET_H
 #define WIDGETS_CONSOLE_WIDGET_H
 
+/* [ESTUDO - PADRONIZACAO DE CONTRATO EM JANELA DE CANVAS UNICO]
+ * ConsoleWidgets contem um unico identificador (WID_C_BACKGROUND) para a classe
+ * #IConsoleWindow, que implementa o console interativo de comandos do OpenTTD.
+ * Mesmo quando uma janela nao possui botoes nem menus tradicionais, manter um
+ * enum dedicado em src/widgets/ com tipo subjacente WidgetID preserva a
+ * uniformidade do motor de janelas: esse widget unico fornece o retangulo de
+ * recorte (clipping), redimensionamento e disparo de redesenho (DrawWidget),
+ * enquanto o historico de linhas e o cursor sao renderizados diretamente no canvas.
+ */
+
 /** Widgets of the #IConsoleWindow class. */
 enum ConsoleWidgets : WidgetID {
 	WID_C_BACKGROUND, ///< Background of the console.

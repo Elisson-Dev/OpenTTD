@@ -10,6 +10,17 @@
 #ifndef STRINGFILTER_TYPE_H
 #define STRINGFILTER_TYPE_H
 
+/*
+ * [ESTUDO - FILTRO DE BUSCA INCREMENTAL E `= delete` CONTRA `nullptr` EM `string_view`]
+ * `StringFilter` divide um termo de busca em palavras (`word_index`) e permite
+ * filtrar qualquer item da GUI em 3 passos (`ResetState()`, varias chamadas a
+ * `AddLine()`, e `GetState()` checando se `word_matches == word_index.size()`).
+ *
+ * Atencao ao truque defensivo na linha `void AddLine(const char *) = delete;`:
+ * construir `std::string_view` a partir de um ponteiro `const char *` que seja
+ * `nullptr` causa comportamento indefinido (Undefined Behavior)! Deletar essa
+ * sobrecarga bloqueia o erro em tempo de compilacao, exigindo `std::string_view`.
+ */
 /**
  * String filter and state.
  *

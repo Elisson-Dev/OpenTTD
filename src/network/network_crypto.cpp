@@ -19,6 +19,19 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - CRIPTOGRAFIA DE REDE (X25519 + AEAD) E RAII PARA LIMPEZA SEGURA]
+ * Implementa troca de chaves X25519, derivacao BLAKE2b e criptografia autenticada
+ * (XChaCha20-Poly1305 via Monocypher) para proteger autenticacao e trafego de rede.
+ * - RAII de seguranca (crypto_wipe): os destrutores ~X25519Key, ~X25519DerivedKeys
+ *   e ~X25519EncryptionHandler sobrescrevem a memoria com zeros de forma nao-otimizavel
+ *   pelo compilador, evitando vazamento de chaves na RAM apos o uso.
+ * - C++20 std::span: fatia o buffer unico de 64 bytes em duas chaves de 32 bytes
+ *   (ClientToServer e ServerToClient) e passa buffers/MACs sem copias nem ponteiros crus.
+ * - Defesa criptografica: std::all_of com lambda rejeita segredos compartilhados
+ *   nulos (ataque de subgrupo pequeno), e X25519EncryptionHandler implementa a
+ *   interface polimorfica NetworkEncryptionHandler (Encrypt/Decrypt).
+ */
+
 /**
  * Call \c crypto_wipe for all the data in the given span.
  * @param span The span to cryptographically wipe.

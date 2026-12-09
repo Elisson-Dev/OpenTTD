@@ -27,6 +27,20 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - DETERMINISMO DA SIMULAÇÃO, TIMERS E ESTADO DE CÂMERA (VIEWPORT)]
+ * Este arquivo persiste variáveis globais centrais do motor ("DATE" e "VIEW"):
+ * calendário, economia, ticks, gerador pseudoaleatório e posição da câmera.
+ * - Determinismo (multiplayer e replays): salvar _random.state[0..1], os contadores
+ *   de TimerGameCalendar / TimerGameEconomy / TimerGameTick e o TimeoutTimer de novos
+ *   competidores garante que a simulação retome exatamente do mesmo estado lógico.
+ * - Reutilização entre Load() e LoadCheck(): ambos delegam para LoadCommon(), mas
+ *   LoadCheck() usa o descritor enxuto _date_check_desc para extrair só a data na
+ *   pré-visualização do arquivo de save (ajustando a data-base de saves pré-BigDates).
+ * - Separação simulação vs interface: SaveViewportBeforeSaveGame() e
+ *   ResetViewportAfterLoadGame() protegem contra janela ausente (INT_MAX) e aplicam
+ *   os limites de zoom do cliente atual (_settings_client.gui.zoom_min/max).
+ */
+
 extern TileIndex _cur_tileloop_tile;
 extern uint16_t _disaster_delay;
 extern uint8_t _trees_tick_ctr;

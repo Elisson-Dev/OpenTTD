@@ -10,6 +10,18 @@
 #ifndef WIDGETS_SUBSIDY_WIDGET_H
 #define WIDGETS_SUBSIDY_WIDGET_H
 
+/* [ESTUDO - PADRAO MINIMO PAINEL + SCROLLBAR EM LISTAS DO OPENTTD]
+ * Contrato da janela SubsidyListWindow, que exibe ofertas de subsidios e
+ * contratos ja concedidos no jogo.
+ * - Arquitetura enxuta de lista desenhada sob demanda: apenas dois IDs sao
+ *   necessarios (`WID_SUL_PANEL` e `WID_SUL_SCROLLBAR`), pois o motor de GUI
+ *   do OpenTTD nao cria um widget filho por linha da lista; em vez disso, o
+ *   painel calcula quantas linhas cabem na altura visivel e desenha apenas a
+ *   janela de itens indicada pela barra de rolagem (virtualizacao leve).
+ * - Convencao de prefixo em enum sem escopo: usa `WID_SUL_` em vez de
+ *   `WID_SL_` para evitar conflito de nomes globais com `SaveLoadWidgets`.
+ */
+
 /** Widgets of the #SubsidyListWindow class. */
 enum SubsidyListWidgets : WidgetID {
 	/* Name starts with SU instead of S, because of collision with SaveLoadWidgets. */

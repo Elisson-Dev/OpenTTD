@@ -14,6 +14,17 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - PADRAO RAII (SCOPE GUARD), CALLBACK E DISCIPLINA LIFO]
+ * ScriptTestMode aplica o padrao RAII (Resource Acquisition Is Initialization)
+ * para alternar comandos para "modo teste" (dry-run: valida e calcula custo sem
+ * alterar o mapa). O construtor salva o estado anterior (last_mode, last_instance)
+ * e instala o ponteiro de funcao &ScriptTestMode::ModeProc, que retorna false
+ * para interromper o DoCommand apos a fase de teste; o destrutor restaura o estado.
+ * FinalRelease() garante disciplina de pilha (LIFO): se o objeto for destruido
+ * fora de ordem enquanto o script esta ativo (IsAlive()), lanca Script_FatalError,
+ * prevenindo que modos aninhados (ExecMode/TestMode) fiquem inconsistentes.
+ */
+
 bool ScriptTestMode::ModeProc()
 {
 	/* In test mode we only return 'false', telling the DoCommand it

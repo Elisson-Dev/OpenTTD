@@ -10,6 +10,20 @@
 #ifndef SOCIAL_INTEGRATION_H
 #define SOCIAL_INTEGRATION_H
 
+/*
+ * [ESTUDO - DESACOPLAMENTO POR PLUGINS DINAMICOS E PADRAO FACADE]
+ * O OpenTTD e codigo aberto (GPLv2) e nao vincula diretamente SDKs proprietarios
+ * de plataformas como Steam, Discord ou GOG. Em vez disso, carrega plugins
+ * dinamicos (bibliotecas `.so`/`.dll`/`.dylib`) em tempo de execucao.
+ *
+ * Arquitetura limpa em duas classes:
+ * - `SocialIntegrationPlugin`: guarda metadados e o estado do ciclo de vida
+ *   (`RUNNING`, `PLATFORM_NOT_RUNNING`, `UNSUPPORTED_API`, `INVALID_SIGNATURE`),
+ *   permitindo diagnosticar falhas de compatibilidade sem travar o jogo.
+ * - `SocialIntegration`: atua como uma Fachada (Facade) puramente estatica que
+ *   recebe eventos de alto nivel do jogo (`EventEnterMainMenu`,
+ *   `EventEnterMultiplayer`, etc.) e os repassa a todos os plugins ativos.
+ */
 class SocialIntegrationPlugin {
 public:
 	enum State : uint8_t {

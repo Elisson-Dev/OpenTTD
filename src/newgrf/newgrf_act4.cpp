@@ -27,6 +27,23 @@
 
 #include "../safeguards.h"
 
+/*
+ * [ESTUDO - ACTION 0x04 (STRINGS LOCALIZADAS E NOMES PERSONALIZADOS DE ENTIDADES)]
+ * A Action 0x04 (FeatureNewName) permite que um NewGRF defina ou sobrescreva textos
+ * traduzidos por idioma para veículos, badges, estações, tiles de aeroporto, casas e
+ * strings genéricas (faixas 0xD000..0xD3FF e 0xD800..0xFFFF).
+ *
+ * Recursos de C++ e técnicas de engenharia demonstradas:
+ * - Decodificação binária dependente de contexto via ByteReader (ReadByte, ReadWord,
+ *   ReadExtendedByte e ReadString retornando std::string_view sem cópia);
+ * - Empacotamento de namespace de strings com deslocamento de bits: feature_overlay usa
+ *   to_underlying(feature) (C++23/helper tipado para enum class) deslocado 16 bits para
+ *   evitar colisões entre IDs de features distintas;
+ * - Extração de flags e bytes altos/baixos com HasBit, ClrBit e GB(id, 8, 8);
+ * - Busca segura em mapa associativo (badge_map.find(...) comparado com std::end(...))
+ *   e verificação de intervalos com IsInsideMM antes de registrar traduções em AddGRFString.
+ */
+
 /* Action 0x04 */
 static void FeatureNewName(ByteReader &buf)
 {

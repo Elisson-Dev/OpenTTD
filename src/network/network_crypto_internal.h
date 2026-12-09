@@ -12,6 +12,19 @@
 
 #include "network_crypto.h"
 
+/* [ESTUDO - TIPAGEM FORTE DE CHAVES CRIPTOGRAFICAS E HERANCA PROTECTED]
+ * Define os tipos internos e a hierarquia de autenticacao X25519 usados por clientes,
+ * servidores e protocolo admin, aplicando recursos de C++ para prevenir erros de uso.
+ * - Constantes constexpr e tipagem forte: X25519PublicKey e X25519SecretKey herdam
+ *   de X25519Key (std::array<uint8_t, 32> com destrutor crypto_wipe), impedindo em
+ *   tempo de compilacao trocar acidentalmente uma chave publica por uma secreta.
+ * - enum class X25519KeyExchangeSide : uint8_t: garante ordenacao deterministica
+ *   dos hashes entre cliente e servidor com escopo fechado e tamanho de 1 byte.
+ * - Heranca protected + heranca publica de interface: subclasses herdam a mecanica
+ *   interna de X25519AuthenticationHandler como 'protected' (reuso sem expor API) e
+ *   a interface publica NetworkAuthenticationClientHandler/ServerHandler como 'public'.
+ */
+
 /** The number of bytes the public and secret keys are in X25519. */
 constexpr size_t X25519_KEY_SIZE = 32;
 /** The number of bytes the nonces are in X25519. */

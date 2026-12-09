@@ -10,6 +10,20 @@
 #ifndef CRASHLOG_H
 #define CRASHLOG_H
 
+/*
+ * [ESTUDO - CRASH HANDLER, NVI E ABSTRACAO DE SISTEMA OPERACIONAL]
+ * Quando um programa C++ trava (ex.: acesso invalido de memoria / SIGSEGV ou
+ * erro fatal), o sistema operacional normalmente o encerra na hora. A classe
+ * abstrata `CrashLog` intercepta essa falha para salvar evidencias preciosas:
+ * log textual/JSON, crash dump, savegame de emergencia e screenshot.
+ *
+ * Padrao NVI (Non-Virtual Interface) / Template Method:
+ * - Os metodos publicos (`FillCrashLog`, `MakeCrashLog`, `WriteCrashLog`) sao
+ *   comuns a todos os sistemas operacionais e coordenam o fluxo passo a passo.
+ * - Os metodos privados virtuais puros (`= 0`) sao implementados por subclasses
+ *   especificas de cada SO (Windows, Unix/Linux, macOS) para obter stacktrace
+ *   e capturar sinais/excecoes nativos.
+ */
 #include "3rdparty/nlohmann/json.hpp"
 
 /**
@@ -43,12 +57,31 @@ private:
 	 * @param func The function to call.
 	 * @return true iff the function returned true.
 	 */
+	/*
+	 * [ESTUDO - METODOS VIRTUAIS PUROS (= 0) E std::function COMO CALLBACK]
+	 * `= 0` torna `CrashLog` uma classe abstrata: ela nao pode ser instanciada
+	 * diretamente, exigindo que cada SO forneca sua subclasse concreta.
+	 * Em `TryExecute`, `std::function<bool()> &&func` recebe uma funcao/lambda
+	 * por referencia rvalue (`&&`, sem copia desnecessaria) e a executa dentro
+	 * de uma protecao contra travamentos secundarios: se salvar o screenshot
+	 * tambem travar, o jogo nao entra em loop infinito de crash e segue para a
+	 * proxima secao do relatorio.
+	 */
 	virtual bool TryExecute(std::string_view section_name, std::function<bool()> &&func) = 0;
 
 protected:
 	std::string CreateFileName(std::string_view ext, bool with_dir = true) const;
 
 public:
+	/*
+	 * [ESTUDO - DESTRUTOR VIRTUAL E METODOS STATIC DE INICIALIZACAO]
+	 * `virtual ~CrashLog() = default;` e obrigatorio em classes base polimorficas
+	 * para garantir que o destrutor da subclasse concreta seja chamado ao deletar
+	 * via ponteiro de `CrashLog`. Ja `static` em `InitialiseCrashLog()` e
+	 * `InitThread()` permite configurar os tratadores globais do processo e de
+	 * cada nova thread sem precisar instanciar um objeto `CrashLog` antes de
+	 * ocorrer um travamento real.
+	 */
 	/** Ensure the destructor of the sub classes are called as well. */
 	virtual ~CrashLog() = default;
 

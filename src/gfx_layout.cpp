@@ -32,6 +32,23 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - LAYOUT DE TEXTO, TEMPLATES DE POLICY E DELETER TYPE-ERASED]
+ * Este arquivo implementa `Layouter`, o gerenciador de quebra de linhas e cache
+ * de parágrafos (`LineCache`), tentando em cascata backends de shaping de texto
+ * (ICU+HarfBuzz, Uniscribe no Windows, CoreText no macOS e Fallback).
+ *
+ * - Polimorfismo estático via template (`template <typename T> GetLayouter`):
+ *   usa traits e métodos estáticos da fábrica (`typename T::CharType`,
+ *   `T::SUPPORTS_RTL`, `T::AppendToBuffer`, `T::GetParagraphLayout`) sem custo
+ *   de despacho virtual durante a varredura UTF-8 (`Utf8View(str)`).
+ * - Deleter customizado type-erased com lambda: `LineCacheItem::Buffer` guarda
+ *   um ponteiro genérico com `[](void *p) { delete[] reinterpret_cast<T::CharType *>(p); }`,
+ *   permitindo armazenar buffers de tipos de caractere distintos no mesmo cache
+ *   com desalocação segura por RAII.
+ * - Cache em dois níveis: reaproveita tanto o parágrafo decodificado quanto as
+ *   linhas quebradas (`cached_layout`) enquanto `maxw` não mudar.
+ */
+
 
 /** Cache of ParagraphLayout lines. */
 std::unique_ptr<Layouter::LineCache> Layouter::linecache;

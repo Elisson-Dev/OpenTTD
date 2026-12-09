@@ -17,6 +17,21 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - CHAIN OF RESPONSIBILITY EM CALLBACKS GENERICOS E ORDEM LIFO EM std::list]
+ * Este arquivo implementa callbacks NewGRF genericos (nao vinculados a uma unica instancia
+ * de entidade), usados por eventos de compra de IA e sons ambientes de tiles vazios.
+ *
+ * Conceitos de C++ e padroes de projeto em destaque:
+ * 1. Padrao Chain of Responsibility (Cadeia de Responsabilidade): cada feature possui uma
+ *    lista de callbacks registrados (_gcl[feature]), avaliada em sequencia ate que o primeiro
+ *    NewGRF retorne uma resposta valida.
+ * 2. Insercao na cabeca com std::list::push_front(): a especificacao NewGRF exige que o
+ *    ultimo grupo registrado seja avaliado primeiro (ordem LIFO/reversa). Inserir no inicio
+ *    de std::list garante custo O(1) e permite iteracao natural do inicio ao fim.
+ * 3. EnumIndexArray<GenericCallbackList, GrfSpecFeature, GrfSpecFeature::End>: indexa as
+ *    listas diretamente pelo enum de feature com verificacao de limites via to_underlying().
+ */
+
 /** Scope resolver for generic objects and properties. */
 struct GenericScopeResolver : public ScopeResolver {
 	CargoType cargo_type;

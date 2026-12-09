@@ -49,6 +49,20 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - UNIFICACAO RODOVIA/BONDE, BITSETS PARTICIONADOS E C++20 RANGES]
+ * Nucleo do subsistema rodoviario: administra o registro global de RoadTypeInfo,
+ * alocacao de tipos NewGRF, construcao/remocao de estradas e trilhos de bonde,
+ * depositos, conversao de tipos e renderizacao dos tiles rodoviarios.
+ * - Unificacao de dominio por mascaras: estradas e bondes compartilham o mesmo
+ *   array _roadtypes[ROADTYPE_END], particionados em tempo real pelos bitsets
+ *   _roadtypes_road e _roadtypes_tram; CompareRoadTypes() ordena todas as
+ *   estradas antes dos bondes e, dentro de cada grupo, pelo sorting_order.
+ * - C++ moderno e seguranca estatica: static_assert(std::size(...) <= ...) valida
+ *   capacidades em compilacao; AllocateRoadType() usa std::ranges::find (C++20)
+ *   com projecao &RoadTypeInfo::label e espacamento (rt << 2 | 7) para insercao
+ *   flexivel de tipos customizados por NewGRFs.
+ */
+
 /** Helper type for lists/vectors of road vehicles */
 typedef std::vector<RoadVehicle *> RoadVehicleList;
 

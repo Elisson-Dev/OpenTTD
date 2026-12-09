@@ -12,6 +12,15 @@
 
 #include "window_type.h"
 
+/* [ESTUDO - FACHADA DE HEADER MINIMALISTA PARA BARRAS DE GUI]
+ * Este cabecalho atua como fachada leve para abrir as barras de terraformacao,
+ * incluindo apenas window_type.h (declaracoes antecipadas) em vez do pesado
+ * window_gui.h, o que reduz drasticamente dependencias de compilacao.
+ * ShowTerraformToolbar aceita um parametro padrao (Window *link = nullptr) que
+ * permite vincular a barra de terraformacao a outra janela de construcao (como
+ * ferrovias ou estradas), enquanto ShowEditorTerraformToolbar expoe a variante
+ * especifica do Editor de Cenarios.
+ */
 Window *ShowTerraformToolbar(Window *link = nullptr);
 Window *ShowEditorTerraformToolbar();
 

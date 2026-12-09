@@ -10,6 +10,23 @@
 #ifndef CARGOTYPE_H
 #define CARGOTYPE_H
 
+/*
+ * [ESTUDO - ESPECIFICACAO DE CARGAS (CargoSpec), PONTEIROS E ITERADOR CUSTOMIZADO]
+ * Cada tipo de carga do jogo (passageiros, carvao, correio, petroleo ou cargas
+ * de NewGRF) e descrito por um `CargoSpec` guardado em um array estatico fixo
+ * (`CargoSpec::array[NUM_CARGO]`).
+ *
+ * Conceitos C++ essenciais presentes neste arquivo:
+ * - Aritmetica de ponteiros em `Index()`: `this - CargoSpec::array` calcula em
+ *   O(1) o indice do elemento subtraindo seu endereco de memoria do inicio do
+ *   array, sem precisar gastar um campo extra na struct!
+ * - `static inline` (C++17): permite inicializar membros estaticos (`label_map`,
+ *   `town_production_cargoes`) diretamente no `.h`, sem declara-los fora no `.cpp`.
+ * - Declaracoes `friend`: concedem acesso aos campos `private` apenas as funcoes
+ *   de inicializacao confiaveis, preservando o encapsulamento para o resto do jogo.
+ * - Functor `CargoTypeComparator` (`operator()`): objeto-funcao para ordenar
+ *   cargas na interface segundo a ordem definida em `_sorted_cargo_types`.
+ */
 #include "economy_type.h"
 #include "cargo_type.h"
 #include "gfx_type.h"
@@ -157,6 +174,15 @@ struct CargoSpec {
 
 	uint64_t WeightOfNUnitsInTrain(uint32_t n) const;
 
+	/*
+	 * [ESTUDO - ITERADOR FILTRADO COMPATIVEL COM RANGE-BASED FOR E STL]
+	 * Nem todos os slots de `CargoSpec::array` estao ativos em um clima.
+	 * `CargoSpec::Iterator` implementa a interface padrao de um Forward Iterator
+	 * (`std::forward_iterator_tag`, `operator==`, `operator*`, `operator++`) e
+	 * chama `ValidateIndex()` para pular automaticamente slots invalidos.
+	 * Combinado com `IterateWrapper` (`begin()`/`end()`), permite escrever
+	 * simplesmente: `for (const CargoSpec *cs : CargoSpec::Iterate())`.
+	 */
 	/**
 	 * Iterator to iterate all valid CargoSpec
 	 */

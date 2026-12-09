@@ -7,6 +7,12 @@
 
 /** @file yapf_costbase.hpp Handling of cost determination. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO]
+ * Política auxiliar compartilhada para detectar se um veículo está subindo uma inclinação (terreno
+ * ou rampa de ponte). Subir ladeiras desacelera trens e caminhões, então o pathfinder soma uma
+ * penalidade extra para preferir rotas planas — enquanto descidas e túneis não sofrem penalidade.
+ */
 #ifndef YAPF_COSTBASE_HPP
 #define YAPF_COSTBASE_HPP
 

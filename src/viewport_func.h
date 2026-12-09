@@ -7,6 +7,23 @@
 
 /** @file viewport_func.h Functions related to (drawing on) viewports. */
 
+/*
+ * [ESTUDO - RENDERIZAÇÃO 2.5D: Algoritmo do Pintor (Painter's Algorithm)]
+ * Como o OpenTTD desenha trens passando por trás de prédios, por baixo de pontes
+ * e na frente de árvores sem usar um Z-Buffer de GPU 3D?
+ *
+ * Ele usa o clássico **Algoritmo do Pintor** em duas camadas durante `ViewportDoDraw`:
+ * 1. Primeiro desenha o terreno plano/inclinado (`DrawGroundSprite`);
+ * 2. Depois coleta todos os objetos 3D (trens, árvores, edifícios, pontes) via
+ *    `AddSortableSpriteToDraw(..., x, y, z, bounds)`, ordena-os topologicamente
+ *    do fundo para a frente usando suas *Bounding Boxes* 3D (`SpriteBounds`) e
+ *    pinta cada sprite sobre o anterior!
+ *
+ * Repare também no uso de `std::variant<TileIndex, VehicleID> focus` em
+ * `InitializeWindowViewport`: uma viewport nasce focada OU em um tile fixo OU
+ * acompanhando um veículo em movimento — modelado de forma segura por tipo!
+ */
+
 #ifndef VIEWPORT_FUNC_H
 #define VIEWPORT_FUNC_H
 
@@ -110,6 +127,14 @@ void SetViewportWaypointRect(const Waypoint *wp, bool sel);
 void SetViewportCatchmentTown(const Town *t, bool sel);
 void MarkCatchmentTilesDirty();
 
+/*
+ * [ESTUDO - C++: Especialização Explícita de Template (`template <>`)]
+ * Quando temos um código genérico parametrizado por `T` (que pode ser `Station`
+ * ou `Waypoint`), `SetViewportCatchmentSpecializedStation<T>` declara o template
+ * genérico e fornece **duas especializações explícitas** (`template <>`) — uma
+ * para `const Station *` e outra para `const Waypoint *` — despachando em tempo
+ * de compilação para a função correta sem nenhum `if` ou custo virtual!
+ */
 template <class T>
 void SetViewportCatchmentSpecializedStation(const T *st, bool sel);
 

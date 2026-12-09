@@ -51,6 +51,17 @@ enum class RoadSpriteType : uint8_t {
 	End, ///< End marker.
 };
 
+/* [ESTUDO - ARQUITETURA UNIFICADA DE ESTRADAS E BONDES (ROADTYPEINFO)]
+ * Historicamente o OpenTTD tratava estradas e bondes separadamente, mas hoje
+ * ambos compartilham a mesma estrutura orientada a dados RoadTypeInfo (espelho
+ * de RailTypeInfo em rail.h), diferenciados pelo enum RoadTramType (Road/Tram):
+ *
+ * - RoadTypeFlags usa EnumBitSet<RoadTypeFlag, uint8_t> para flags compactas
+ *   (catenaria, sem passagem de nivel, sem casas, permitido para cidades).
+ * - EnumIndexArray indexa arrays de strings e SpriteGroups diretamente por
+ *   RoadStopType (onibus/caminhao) e RoadSpriteType, evitando indices fora da
+ *   faixa ou trocas acidentais de parametros.
+ */
 class RoadTypeInfo {
 public:
 	/**
@@ -177,6 +188,15 @@ public:
 	RoadType Index() const;
 };
 
+/* [ESTUDO - DECLARACOES EXTERN LOCAIS E REGRAS DE CUSTO ROAD VS TRAM]
+ * Funcoes inline em cabecalhos podem declarar variaveis globais com "extern"
+ * dentro do proprio corpo (como _roadtypes_road, _roadtypes_tram e _roadtypes)
+ * para evitar expor esses simbolos no escopo global de todos os arquivos que
+ * incluem road.h.
+ * Em RoadClearCost, a distincao RoadTypeIsRoad vs bonde aplica taxas diferentes
+ * (taxa fixa para demolir estrada; devolucao parcial controlada para trilhos de
+ * bonde, impedindo lucro infinito ao construir e demolir).
+ */
 /**
  * Get the mask for road types of the given RoadTramType.
  * @param rtt RoadTramType.

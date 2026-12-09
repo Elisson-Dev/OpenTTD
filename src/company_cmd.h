@@ -14,6 +14,19 @@
 #include "company_type.h"
 #include "livery.h"
 
+/* [ESTUDO - FORWARD DECLARATION DE ENUM CLASS E COMMAND TRAITS]
+ * Este header declara os comandos de rede/simulacao relacionados a empresas e conecta
+ * cada identificador `Commands::*` a sua funcao `Cmd*` via macro `DEF_CMD_TRAIT`.
+ *
+ * Recursos de C++ e arquitetura em destaque:
+ * - `enum class ClientID : uint32_t;` e `enum class Colours : uint8_t;` sao forward
+ *   declarations de enums com tipo subjacente fixo (C++11): o compilador ja conhece o
+ *   tamanho exato do tipo sem precisar incluir os headers completos onde estao definidos.
+ * - `DEF_CMD_TRAIT` gera especializacoes de template (type traits) que associam cada
+ *   comando a assinatura de argumentos, `CommandFlags` (ex.: `Spectator`, `NoEst`) e
+ *   categoria (`CommandType`), garantindo despacho e serializacao multiplayer tipados.
+ */
+
 enum class ClientID : uint32_t;
 enum class Colours : uint8_t;
 

@@ -7,6 +7,20 @@
 
 /** @file pbs.h PBS support routines. */
 
+/*
+ * [ESTUDO - ALGORITMOS & CONCORRÊNCIA DE RECURSOS: PBS (Path-Based Signalling)]
+ * Pense no sistema **PBS (Sinalização Baseada em Caminho)** como um mecanismo de
+ * **travas granulares** (parecido com bancos de dados!):
+ * - Com sinais de bloco antigos, um entroncamento inteiro é "travado" por 1 trem;
+ * - Com PBS, quando um trem se aproxima de um sinal de caminho, o pathfinder
+ *   (YAPF, Etapa 4) procura uma rota livre até uma **posição segura de espera**
+ *   (`IsSafeWaitingPosition`: atrás de outro sinal, num depósito ou fim de linha)
+ *   e reserva APENAS os `TrackBits` exatos da sua trajetória (`TryReserveRailTrack`)!
+ * - Conforme o último vagão passa por cada tile, o trem libera (`UnreserveRailTrack`).
+ *   Assim, dois trens podem cruzar a mesma estação/junção simultaneamente em
+ *   trilhos que não se intersectam (`HasReservedTracks` testa interseção de bits)!
+ */
+
 #ifndef PBS_H
 #define PBS_H
 
@@ -22,6 +36,17 @@ void SetRailStationPlatformReservation(TileIndex start, DiagDirection dir, bool 
 bool TryReserveRailTrack(TileIndex tile, Track t, bool trigger_stations = true);
 void UnreserveRailTrack(TileIndex tile, Track t);
 
+/*
+ * [ESTUDO - C++: Struct de Retorno Composto e Parâmetro Opcional `Vehicle **`]
+ * Em vez de retornar apenas um `TileIndex`, `FollowTrainReservation` devolve um
+ * `PBSTileInfo` contendo o tile final, a direção (`Trackdir`) e se o ponto é
+ * seguro para parar (`okay`).
+ *
+ * Repare também no parâmetro `Vehicle **train_on_res = nullptr`: um ponteiro
+ * para ponteiro (`**`) opcional! Se o chamador passar `&trem_conflitante`, a
+ * função grava ali o endereço de outro trem que esteja bloqueando a reserva; se
+ * não passar nada, usa o padrão `nullptr` e ignora.
+ */
 /** This struct contains information about the end of a reserved path. */
 struct PBSTileInfo {
 	TileIndex tile;      ///< Tile the path ends, INVALID_TILE if no valid path was found.

@@ -18,6 +18,20 @@
 #include "newgrf_sound.h"
 #include "tile_map.h"
 
+/* [ESTUDO - MOTOR GENERICO DE ANIMACAO NEWGRF COM CRTP E POLICIES]
+ * Este arquivo e incluido apenas por .cpp (sem include guard) e centraliza a
+ * logica de animacao compartilhada por estacoes, industrias, casas e aeroportos:
+ * 1. Parametrizacao por CRTP, Policy e ponteiro de funcao em template:
+ *    AnimationBase recebe Tbase (constantes de callback via CRTP), Tframehelper
+ *    (policy para ler/gravar o quadro atual do tile) e um ponteiro de funcao
+ *    GetCallback como parametro nao-tipo de template, permitindo inlining total.
+ * 2. Temporizacao em potencias de 2: (TimerGameTick::counter % (1ULL << speed))
+ *    agenda mudancas de quadro com custo minimo (de 1 tick ate 2^16 ticks).
+ * 3. Protocolo de retorno de callbacks: o byte baixo seleciona quadro ou comandos
+ *    especiais (0xFD manter, 0xFE iniciar/padrao, 0xFF parar), enquanto bits
+ *    superiores extraidos via GB(callback, 8, 7) disparam efeitos sonoros locais.
+ */
+
 template <typename Tobj>
 struct TileAnimationFrameAnimationHelper {
 	static uint8_t Get(Tobj *, TileIndex tile) { return GetAnimationFrame(tile); }

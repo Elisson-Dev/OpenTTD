@@ -14,6 +14,16 @@
 #include "company_type.h"
 #include "object_type.h"
 
+/* [ESTUDO - INTERFACE PUBLICA DO SUBSISTEMA DE OBJETOS]
+ * Reúne os pontos de entrada públicos para objetos do mapa (sedes de empresa/HQ,
+ * faróis, transmissores e objetos personalizados por NewGRFs): evolução da HQ por
+ * pontuação, criação direta de um objeto no mapa e abertura da janela seletora.
+ * Recursos de C++ voltados a baixo acoplamento neste cabeçalho:
+ * - Inclui apenas cabeçalhos *_type.h e usa forward declaration inline (struct Town *)
+ *   para evitar arrastar a definição completa de Town ou Window para quem o inclui.
+ * - BuildObject emprega argumentos padrão (owner, town e view) para simplificar
+ *   chamadas comuns (como geração de mapa) sem precisar de múltiplas sobrecargas.
+ */
 void UpdateCompanyHQ(TileIndex tile, uint score);
 
 void BuildObject(ObjectType type, TileIndex tile, CompanyID owner = OWNER_NONE, struct Town *town = nullptr, uint8_t view = 0);

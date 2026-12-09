@@ -7,6 +7,16 @@
 
 /** @file subsidy_base.h %Subsidy base class. */
 
+/*
+ * [ESTUDO - MODELAGEM ENXUTA EM POOL: `struct Subsidy`]
+ * `Subsidy` é um ótimo exemplo de entidade simples gerenciada por `Pool`:
+ * - Guarda origem (`Source src` — pode ser cidade ou indústria!), destino
+ *   (`Source dst`), tipo de carga (`cargo_type`), meses restantes (`remaining`)
+ *   e empresa vencedora (`awarded`, ou `CompanyID::Invalid()` enquanto aberto);
+ * - As constantes `SUBSIDY_*` no final centralizam todas as regras de
+ *   balanceamento (distância máxima de 70 tiles, população mínima, duração de 12 meses).
+ */
+
 #ifndef SUBSIDY_BASE_H
 #define SUBSIDY_BASE_H
 

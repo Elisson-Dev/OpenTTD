@@ -10,6 +10,18 @@
 #ifndef REV_H
 #define REV_H
 
+/* [ESTUDO - METADADOS GERADOS NO BUILD, EXTERN CONST E STD::STRING_VIEW]
+ * Expoe as constantes de versao, hash Git, data de compilacao e compatibilidade
+ * NewGRF do binario do OpenTTD sem acoplar o projeto ao sistema de build.
+ * - Isolamento de recompilacao: os valores reais sao gerados automaticamente
+ *   em rev.cpp durante o build; manter apenas declaracoes extern const aqui
+ *   evita recompilar centenas de arquivos a cada novo commit (apenas rev.cpp e
+ *   recompilado e religado).
+ * - Eficiencia com std::string_view (C++17): metadados estaticos como hash, ano
+ *   e data sao expostos como visoes somente-leitura sem alocacao dinamica,
+ *   usados em relatorios de crash, protocolo multiplayer e validacao de NewGRFs.
+ */
+
 extern const std::string _openttd_revision;
 extern const std::string_view _openttd_build_date;
 extern const std::string_view _openttd_revision_hash;

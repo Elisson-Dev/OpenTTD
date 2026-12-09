@@ -7,6 +7,21 @@
 
 /** @file ground_vehicle.hpp Base class and functions for all vehicles that move through ground. */
 
+/*
+ * [ESTUDO - ARQUITETURA OOP + FÍSICA REALISTA: `GroundVehicle<T, Type>`]
+ * Este arquivo conecta a classe base `Vehicle` (Etapa 3) às classes concretas
+ * `Train` (`train.h`) e `RoadVehicle` (`roadveh.h`), compartilhando toda a
+ * física realista de veículos terrestres (peso, potência, esforço de tração,
+ * resistência de ladeiras, arrasto aerodinâmico e velocidade sub-pixel)!
+ *
+ * A grande lição de C++ aqui é **Polimorfismo Estático (CRTP) vs Dinâmico (`virtual`)**:
+ * Leia o comentário original antes da classe! Em vez de marcar `GetPower()`,
+ * `GetWeight()`, `GetRollingFriction()` como `virtual` (que exigiria chamada
+ * indireta via *vtable* a cada tick para milhares de veículos), `GroundVehicle`
+ * recebe a subclasse `T` via template (CRTP) e chama `T::From(this)->...` —
+ * permitindo ao compilador fazer **inlining total** com custo zero!
+ */
+
 #ifndef GROUND_VEHICLE_HPP
 #define GROUND_VEHICLE_HPP
 
@@ -22,6 +37,15 @@ enum AccelStatus : uint8_t {
 	AS_BRAKE, ///< We want to stop.
 };
 
+/*
+ * [ESTUDO - PERFORMANCE EM SIMULAÇÃO: Cache de Física (`GroundVehicleCache`)]
+ * Recalcular o peso total de um trem de 20 vagões, sua potência e seu comprimento
+ * (que pode até disparar callbacks NewGRF!) a cada tick seria um enorme gargalo.
+ * Por isso `GroundVehicleCache` pré-calcula e guarda tudo na locomotiva frontal
+ * e só recalcula quando a carga muda (`CargoChanged`) ou a composição muda
+ * (`PowerChanged`). Já `last_speed` evita redesenhar a janela do veículo quando
+ * a velocidade exibida não mudou (`SetLastSpeed`).
+ */
 /**
  * Cached, frequently calculated values.
  * All of these values except cached_slope_resistance are set only for the first part of a vehicle.
@@ -145,6 +169,17 @@ struct GroundVehicle : public SpecializedVehicle<T, Type> {
 		}
 	}
 
+	/*
+	 * [ESTUDO - MICRO-OTIMIZAÇÃO: Código Sem Desvios (*Branchless*) + `assert` Oráculo]
+	 * Vale muito a pena ler o bloco `#if 0` logo abaixo e compará-lo com o código
+	 * real que o substituiu!
+	 * Em vez de dois `switch`es cheios de desvios condicionais (*branch mispredictions*
+	 * na CPU), `UpdateZPosition()` calcula se a altitude `z_pos` sobe/desce `+1` ou `-1`
+	 * usando apenas máscara (`d &= 1`) e XOR (`d ^= ...`).
+	 * E no final da função, `assert(this->z_pos == GetSlopePixelZ(...))` atua como
+	 * um **oráculo em modo debug**: garante que o atalho rápido produz SEMPRE o
+	 * mesmo resultado da função completa!
+	 */
 	/**
 	 * Updates vehicle's Z position.
 	 * Inclination can't change in the middle of a tile.
@@ -357,6 +392,14 @@ struct GroundVehicle : public SpecializedVehicle<T, Type> {
 	}
 
 protected:
+	/*
+	 * [ESTUDO - FÍSICA INTEIRA: Acumulador Fracionário (`subspeed` e `progress`)]
+	 * Como acelerar suavemente um trem pesado sem usar `float`?
+	 * `subspeed` (`uint8_t`, 0..255) acumula frações de `1/256` de velocidade:
+	 * somamos `accel`, guardamos o resto nos 8 bits baixos (`(uint8_t)spd`) e
+	 * somamos apenas a parte inteira (`(int)spd >> 8`) em `cur_speed`!
+	 * O mesmo princípio vale para `progress` ao avançar pixels no mapa.
+	 */
 	/**
 	 * Update the speed of the vehicle.
 	 *

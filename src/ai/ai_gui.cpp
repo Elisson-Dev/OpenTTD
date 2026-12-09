@@ -28,6 +28,21 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - INTERFACE DECLARATIVA DE WIDGETS E C++17 EM JANELAS DO OPENTTD]
+ * Este arquivo implementa `AIConfigWindow`, a janela onde o jogador define o limite
+ * de competidores, o intervalo de entrada e a IA específica de cada slot de empresa.
+ * - Layout declarativo em tempo de compilação: `_nested_ai_config_widgets` é uma
+ *   `static constexpr std::initializer_list<NWidgetPart>` que descreve a hierarquia
+ *   de containers, matriz rolável (`WWT_MATRIX` + `NWID_VSCROLLBAR`) e botões,
+ *   entregue ao descritor `WindowDesc` para construção automática da árvore de widgets.
+ * - Padrão Template Method com `override`: `AIConfigWindow` herda de `Window` e
+ *   sobrescreve ganchos específicos (`Close`, `GetWidgetString`, `UpdateWidgetSize`,
+ *   `DrawWidget`), delegando o restante ao motor de UI.
+ * - Recursos modernos de C++17: atributo `[[maybe_unused]]` em parâmetros ignorados,
+ *   inicializadores inline de membros e `if` com inicializador em `GetSlotText`
+ *   (`if (const AIInfo *info = ...; info != nullptr)`), limitando o escopo da variável.
+ */
+
 
 /** Widgets for the configure AI window. */
 static constexpr std::initializer_list<NWidgetPart> _nested_ai_config_widgets = {

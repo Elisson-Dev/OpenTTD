@@ -16,6 +16,17 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - TESTES UNITARIOS COM CATCH2 E ESPECIALIZACAO DE TEMPLATE]
+ * Este arquivo demonstra como o OpenTTD testa algoritmos de nucleo de forma isolada
+ * usando o framework Catch2 (macros TEST_CASE e CHECK), sem precisar abrir o jogo.
+ * - template <> uint16_t SumHistory(...): especializacao explicita de template de funcao
+ *   para uint16_t, acumulando em uint32_t via std::accumulate + lambda e aplicando
+ *   ClampTo<uint16_t> para evitar estouro (overflow) de 16 bits.
+ * - Estrategia do teste: simula 24 anos (288 meses) inserindo valores estritamente
+ *   decrescentes para que nenhum periodo tenha soma igual por acidente. Depois valida
+ *   cada mes, trimestre e ano contra a formula fechada de numeros triangulares e faz
+ *   verificacao cruzada (soma de 3 meses == trimestre; soma de 4 trimestres == ano).
+ */
 template <>
 uint16_t SumHistory(std::span<const uint16_t> history)
 {

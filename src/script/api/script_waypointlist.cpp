@@ -15,6 +15,19 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - FILTRAGEM POR LAMBDA E ITERACAO SOBRE ORDENS DE VEICULOS]
+ * Implementa ScriptWaypointList e ScriptWaypointList_Vehicle, ilustrando duas
+ * formas idiomaticas de popular subclasses de ScriptList em C++ moderno.
+ * - Lambda com captura explicita: ScriptWaypointList chama o template
+ *   ScriptList::FillList<Waypoint> passando um predicado que captura
+ *   [is_deity, owner, waypoint_type], combinando verificacao de posse
+ *   (incluindo boias publicas OWNER_NONE) com teste de bitset em facilities.
+ * - Range-based for sobre vista de ordens: ScriptWaypointList_Vehicle itera
+ *   v->Orders() com const Order &o (evitando copias), filtra ordens do tipo
+ *   OT_GOTO_WAYPOINT e converte DestinationID para StationID via ToStationID().
+ * - Deduplicacao transparente: AddItem insere cada identificador inteiro na
+ *   estrutura interna de ScriptList, garantindo itens unicos para o script.
+ */
 ScriptWaypointList::ScriptWaypointList(ScriptWaypoint::WaypointType waypoint_type)
 {
 	EnforceDeityOrCompanyModeValid_Void();

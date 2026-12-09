@@ -35,6 +35,21 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - LOGICA DE TILES DE ARVORES, BITFIELDS E GERACAO DE PAISAGEM]
+ * Este arquivo implementa o ciclo de vida completo das arvores no mapa: validacao
+ * de terreno (CanPlantTreesOnTile), conversao de solo (ClearGround -> TreeGround),
+ * plantio deterministico/aleatorio (PlaceTree, CmdPlantTree), crescimento periodico
+ * por ticks, disseminacao natural e remocao/corte com impacto na avaliacao das cidades.
+ * Conceitos de C++ e arquitetura presentes neste modulo:
+ * - Manipulacao de bits via GB(r, offset, count) para extrair multiplos campos
+ *   (especie, quantidade e estagio de crescimento) de um unico uint32_t aleatorio,
+ *   preservando determinismo em partidas multiplayer com menor consumo de PRNG.
+ * - Conversao segura entre enum class e inteiros via to_underlying(...) e static_cast,
+ *   combinada com assert() e NOT_REACHED() para documentar invariantes em tempo de debug.
+ * - Funcoes auxiliares static (ligacao interna) encapsulam detalhes do tile, expondo
+ *   apenas os comandos e ganchos registrados na tabela de TileTypeProcs do mapa.
+ */
+
 /** Where to place trees while in-game? */
 enum ExtraTreePlacement : uint8_t {
 	ETP_NO_SPREAD,           ///< Grow trees on tiles that have them but don't spread to new ones

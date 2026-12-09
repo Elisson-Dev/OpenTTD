@@ -13,6 +13,16 @@
 #include "command_type.h"
 #include "object_type.h"
 
+/* [ESTUDO - COMANDOS DE CONSTRUCAO DE OBJETOS E FLAGS DE EXECUCAO]
+ * Declara os comandos sincronizáveis em rede para erguer um único objeto ou preencher
+ * uma área (retangular ou diagonal) com objetos, registrando seus traits via DEF_CMD_TRAIT.
+ * Do ponto de vista arquitetural, observe o papel das CommandFlags fortemente tipadas:
+ * - CommandFlag::Deity permite execução por Game Scripts; NoWater e Auto governam
+ *   restrições de terreno e limpeza automática de obstáculos simples.
+ * - CommandFlag::NoTest aparece apenas em BuildObjectArea porque comandos compostos
+ *   em área executam suas próprias passadas internas de teste/execução por tile,
+ *   dispensando o estágio genérico de pré-teste do despachante de comandos.
+ */
 CommandCost CmdBuildObject(DoCommandFlags flags, TileIndex tile, ObjectType type, uint8_t view);
 CommandCost CmdBuildObjectArea(DoCommandFlags flags, TileIndex tile, TileIndex start_tile, ObjectType type, uint8_t view, bool diagonal);
 

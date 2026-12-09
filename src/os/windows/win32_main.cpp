@@ -19,6 +19,17 @@
 
 #include "../../safeguards.h"
 
+/*
+ * [ESTUDO - PONTO DE ENTRADA WinMain, PARSE SEM COPIAS E CICLO DE INICIALIZACAO]
+ * No Windows, aplicacoes graficas iniciam em WinMain() em vez de main(). Este
+ * arquivo prepara o ambiente nativo (resolucao de 1 ms com timeBeginPeriod(1),
+ * log de falhas CrashLog, codepage UTF-8 no console e semente aleatoria) e
+ * delega a execucao ao ponto de entrada portatil openttd_main(). Em destaque,
+ * ParseCommandLine() usa StringConsumer e deducao de retorno auto para devolver
+ * um std::vector<std::string_view> com fatias apontando diretamente para a
+ * string UTF-8 cmdline (que permanece viva durante todo o jogo), tratando
+ * argumentos entre aspas sem alocar uma std::string separada por parametro.
+ */
 static auto ParseCommandLine(std::string_view line)
 {
 	std::vector<std::string_view> arguments;

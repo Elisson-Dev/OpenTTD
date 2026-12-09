@@ -67,6 +67,23 @@
 #include "safeguards.h"
 
 
+/* [ESTUDO - MOTOR ECONOMICO, CONTAINERS TIPADOS E ARITMETICA DETERMINISTICA]
+ * Concentra as regras macro e microeconomicas do OpenTTD: tabela de precos base
+ * e inflacao (`_price`, `_economy`), pontuacao de desempenho (`_score_info`),
+ * avaliacao patrimonial e aquisicao de empresas, falencias e liquidacao de entregas
+ * de carga (`CargoPayment`).
+ *
+ * Recursos de C++ e Padroes Arquiteturais:
+ * - Object Pool para transacoes em curso (`CargoPaymentPool` + `INSTANTIATE_POOL_METHODS`):
+ *   acompanha pagamentos incrementais de veiculos durante o descarregamento.
+ * - Containers fortemente indexados aninhados (`TypedIndexContainer<std::array<EnumIndexArray<...>, MAX_COMPANIES>, CompanyID>`):
+ *   impedem em tempo de compilacao a troca acidental de indices entre `CompanyID`
+ *   e `ScoreID`.
+ * - Determinismo de simulacao: valores financeiros usam o tipo seguro `Money` e
+ *   operacoes inteiras exatas (como `v->value * 3 >> 1` em vez de ponto flutuante),
+ *   assegurando resultados bit-a-bit identicos entre clientes multiplayer.
+ */
+
 /* Initialize the cargo payment-pool */
 CargoPaymentPool _cargo_payment_pool("CargoPayment");
 INSTANTIATE_POOL_METHODS(CargoPayment)

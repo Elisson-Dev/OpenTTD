@@ -7,11 +7,27 @@
 
 /** @file timer_game_tick.h Definition of the tick-based game-timer. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO]
+ * Em jogos de simulação (especialmente com multiplayer determinístico), o tempo do mundo
+ * não avança em segundos contínuos, mas em passos discretos chamados "ticks".
+ * No OpenTTD, 1 tick dura ~27 ms e 1 dia de jogo equivale a 74 ticks (~2 segundos).
+ *
+ * Este arquivo define:
+ * 1. `TimerGameTick`: a "política" (traits/configuração) usada pelo sistema genérico de
+ *    temporizadores (`TimerManager<TimerGameTick>`) para agendar eventos baseados em ticks.
+ * 2. `Ticks`: uma classe que centraliza constantes de duração de ciclos do jogo.
+ */
 #ifndef TIMER_GAME_TICK_H
 #define TIMER_GAME_TICK_H
 
 #include "../gfx_type.h"
 
+/*
+ * [ESTUDO - class E ENCAPSULAMENTO]
+ * Em C++, `class` cria um tipo cujos membros são `private` por padrão; `public:` torna
+ * tudo abaixo acessível de fora da classe.
+ */
 /**
  * Timer that represents the game-ticks. It will pause when the game is paused.
  *
@@ -19,9 +35,15 @@
  */
 class TimerGameTick {
 public:
+	/* [ESTUDO - TIPOS COM TAMANHO FIXO]
+	 * `int32_t`: inteiro COM sinal de 32 bits (permite valores negativos como `-1` para inválido).
+	 * `uint64_t`: inteiro SEM sinal de 64 bits (vai até ~1.8 x 10^19; praticamente impossível estourar). */
 	using Ticks = int32_t; ///< The type to store ticks in
 	using TickCounter = uint64_t; ///< The type that the tick counter is stored in
 
+	/* [ESTUDO - DETERMINISMO EM MULTIPLAYER]
+	 * Se dois timers dispararem no mesmo tick, a ordem de execução pode alterar o resultado
+	 * da simulação. `Priority` define uma ordem fixa quando isso importa. */
 	/** Different levels of priority to run the timers in. */
 	enum class Priority : uint8_t {
 		None, ///< These timers can be executed in any order; the order is not relevant.
@@ -32,6 +54,12 @@ public:
 		CompetitorTimeout, ///< Considering starting a new competitor/AI.
 	};
 
+	/*
+	 * [ESTUDO - CONSTRUTOR E LISTA DE INICIALIZAÇÃO]
+	 * `TPeriod(Priority priority, uint value) : priority(priority), value(value) {}`
+	 * A parte após `:` inicializa os atributos diretamente na construção do objeto
+	 * (mais eficiente do que atribuir dentro do corpo `{ ... }`).
+	 */
 	struct TPeriod {
 		Priority priority;
 		uint value;
@@ -39,6 +67,16 @@ public:
 		TPeriod(Priority priority, uint value) : priority(priority), value(value)
 		{}
 
+		/*
+		 * [ESTUDO - OPERADOR NAVE ESPACIAL (operator<=>) DO C++20]
+		 * - `operator<=>`: chamado de "three-way comparison" (ou spaceship operator).
+		 *   Definindo apenas ele (junto com `operator==`), o C++ gera automaticamente
+		 *   `<`, `<=`, `>`, `>=` e `!=`!
+		 * - `constexpr`: permite avaliar a função em tempo de compilação, se os argumentos forem constantes.
+		 * - `const` no fim da assinatura: promete que o método NÃO altera o objeto atual (`this`).
+		 * - `noexcept`: promete que a função nunca lança exceções (ajuda o compilador a otimizar).
+		 * - `this->priority`: `this` é um ponteiro para o próprio objeto; `->` acessa membros via ponteiro.
+		 */
 		/**
 		 * Compare with another instance of this class.
 		 * @param other The other instance.
@@ -67,9 +105,18 @@ public:
 		uint elapsed;
 	};
 
+	/* [ESTUDO - ATRIBUTO static]
+	 * `static` dentro de uma classe significa que existe APENAS UMA cópia desta variável
+	 * compartilhada por todo o programa (acessada via `TimerGameTick::counter`), sem precisar
+	 * instanciar um objeto `TimerGameTick`. A definição real dela está em `timer_game_tick.cpp`. */
 	static TickCounter counter; ///< Monotonic counter, in ticks, since start of game.
 };
 
+/*
+ * [ESTUDO - static constexpr]
+ * `static constexpr` define constantes pertencentes à classe calculadas em tempo de compilação
+ * (não ocupam memória em tempo de execução como variáveis comuns).
+ */
 /**
  * Storage class for Ticks constants.
  */

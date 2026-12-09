@@ -7,6 +7,20 @@
 
 /** @file timetable_cmd.cpp Commands related to time tabling. */
 
+/* [ESTUDO - COMANDOS DE HORÁRIOS, TICKS E ORDENS COMPARTILHADAS]
+ * Este arquivo implementa a lógica de simulação e os comandos de rede do sistema
+ * de quadros de horários (timetables) dos veículos.
+ * - Conversão de escalas temporais: GetStartTickFromDate() e GetDateFromStartTick()
+ *   traduzem entre datas econômicas (TimerGameEconomy::Date + fração date_fract) e
+ *   o contador contínuo de ticks (TimerGameTick::TickCounter).
+ * - Atualização incremental (delta): ChangeTimetable() recalcula total_delta e
+ *   timetable_delta em O(1) ao alterar espera, viagem ou velocidade máxima, e então
+ *   propaga a mudança a toda a lista encadeada de veículos com ordens compartilhadas
+ *   (FirstShared/NextShared), marcando suas janelas como "sujas" (SetWindowDirty).
+ * - Validação de comando: CmdChangeTimetable() verifica validade, propriedade
+ *   (CheckOwnership) e integridade antes de mutar o estado determinístico do jogo.
+ */
+
 #include "stdafx.h"
 #include "command_func.h"
 #include "company_func.h"

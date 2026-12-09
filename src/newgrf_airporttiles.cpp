@@ -23,6 +23,21 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - TILES DE AEROPORTO NEWGRF, STATIC_ASSERT E PROTOCOLO NFO]
+ * Implementa o registro, traducao de overrides e consultas de vizinhanca para
+ * tiles individuais de aeroportos customizados por NewGRFs:
+ * 1. Prova de limites em tempo de compilacao: em AirportTileSpec::Get,
+ *    static_assert(std::numeric_limits<StationGfx>::max() + 1 == lengthof(tiles))
+ *    garante estaticamente que todo valor possivel de StationGfx e um indice valido,
+ *    eliminando checagens redundantes em execucao e alertas do compilador.
+ * 2. Registro eficiente de overrides: AirportTileOverrideManager::SetEntitySpec
+ *    move a especificacao recebida por rvalue (AirportTileSpec &&) via std::move
+ *    e vincula override_id nos tiles originais, consultado por GetTranslatedAirportTileID.
+ * 3. Codificacao binaria NFO: GetNearbyAirportTileInformation e
+ *    GetAirportTileIDAtOffset empacotam flags e identificadores em mascaras de bits
+ *    (0xFFFF, 0xFFFE, 0xFF << 8 | id) conforme a especificacao binaria NewGRF.
+ */
+
 extern uint32_t GetRelativePosition(TileIndex tile, TileIndex ind_tile);
 
 AirportTileSpec AirportTileSpec::tiles[NUM_AIRPORTTILES];

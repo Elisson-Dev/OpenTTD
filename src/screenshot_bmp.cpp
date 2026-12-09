@@ -15,6 +15,21 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - PROVIDER BMP, SERIALIZACAO BINARIA E STREAMING EM FAIXAS]
+ * Implementa o codificador de screenshots no formato BMP sem bibliotecas
+ * externas, integrando-se ao sistema de plugins de captura do OpenTTD.
+ * Conceitos de C++ e arquitetura demonstrados:
+ * - Auto-registro estatico ("static ScreenshotProvider_Bmp instance{}"): ao
+ *   construir a instancia global antes de main(), o construtor base registra
+ *   o formato "bmp" (prioridade 10) no ProviderManager<ScreenshotProvider>.
+ * - "FileHandle::Open(...)" (std::optional + RAII): garante fechamento do
+ *   arquivo em qualquer retorno antecipado sem chamadas manuais a fclose().
+ * - Serializacao portavel com "StringBuilder" (PutUint32LE/PutUint16LE) e
+ *   "static_assert(sizeof(RgbQuad) == 4)": evita bugs de endianness e padding.
+ * - Streaming bottom-up em buffers "std::vector<uint8_t>" de ~64 KiB, com
+ *   alinhamento de scanlines em 4 bytes (Align) e conversao 32bpp -> 24bpp BGR.
+ */
+
 constexpr size_t BITMAP_FILE_HEADER_SIZE = 14; ///< The size of a bitmap file header.
 constexpr size_t BITMAP_INFO_HEADER_SIZE = 40; ///< The size of a bitmap info header.
 

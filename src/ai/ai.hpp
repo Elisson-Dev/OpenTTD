@@ -7,6 +7,22 @@
 
 /** @file ai.hpp Base functions for all AIs. */
 
+/*
+ * [ESTUDO - ARQUITETURA: Padrão Facade (Fachada) com Classe Estática (`AI`)]
+ * O restante do OpenTTD (loop principal, empresas, indústrias, veículos, GUI,
+ * Save/Load) não precisa saber nada sobre `Squirrel`, `ScriptStorage`,
+ * `AIScannerInfo` ou `AIInstance`.
+ *
+ * A classe `AI` atua como uma **Fachada (Facade)** composta inteiramente por
+ * métodos e atributos `static` (não se cria objetos `AI` — chama-se direto
+ * `AI::GameLoop()`, `AI::StartNew(c)`, `AI::NewEvent(...)`, etc.):
+ * - `AI::GameLoop()` é chamado a cada tick em `StateGameLoop()` (`src/openttd.cpp`)
+ *   para avançar todas as empresas controladas por IA;
+ * - `AI::NewEvent()` e `AI::BroadcastNewEvent()` implementam um sistema de
+ *   notificação de eventos (veículo quebrado, nova indústria, oferta de subsídio);
+ * - `AI::GetScannerInfo()` descobre scripts de IA instalados no disco / BaNaNaS.
+ */
+
 #ifndef AI_HPP
 #define AI_HPP
 
@@ -96,6 +112,16 @@ public:
 	 */
 	static void ResetConfig();
 
+	/*
+	 * [ESTUDO - EVENT-DRIVEN: Entrega de Eventos Direcionada vs Broadcast]
+	 * Em vez de a IA precisar varrer o mapa inteiro a cada tick procurando o que
+	 * mudou, o motor empurra eventos na fila (`ScriptEventQueue`) da IA:
+	 * - `NewEvent(company, event)`: envia para UMA empresa específica (ex: "seu
+	 *   trem X ficou sem lucro" ou "sua estação foi destruída");
+	 * - `BroadcastNewEvent(event, skip_company)`: envia para TODAS as IAs ativas
+	 *   (ex: "nova indústria construída"), com um parâmetro opcional com valor
+	 *   padrão (`= CompanyID::Invalid()`) para pular uma empresa se desejado.
+	 */
 	/**
 	 * Queue a new event for an AI.
 	 * @param company The company to receive the event.
@@ -116,6 +142,14 @@ public:
 	 */
 	static void Save(CompanyID company);
 
+	/*
+	 * [ESTUDO - C++ STL: Iterador de Saída (`std::back_insert_iterator<std::string>`)]
+	 * Em vez de retornar uma `std::string` nova (fazendo alocação extra),
+	 * `GetConsoleList` recebe um `std::back_insert_iterator<std::string>`: um
+	 * iterador adaptador da STL que, toda vez que recebe um caractere (`*it = ch`),
+	 * chama `.push_back(ch)` na string de destino. Padrão muito usado em algoritmos
+	 * genéricos da biblioteca padrão C++.
+	 */
 	/** @copydoc ScriptScanner::GetConsoleList */
 	static void GetConsoleList(std::back_insert_iterator<std::string> &output_iterator, bool newest_only);
 	/** @copydoc ScriptScanner::GetConsoleList */
@@ -143,6 +177,13 @@ public:
 	/** Wrapper function for AIScanner::HasAI */
 	static bool HasAI(const ContentInfo &ci, bool md5sum);
 	static bool HasAILibrary(const ContentInfo &ci, bool md5sum);
+/*
+ * [ESTUDO - C++: Atributos Estáticos Privados (`static` dentro de `class`)]
+ * Membros `static` pertencem à CLASSE inteira (existe apenas UMA cópia na
+ * memória para todo o programa), e não a instâncias individuais.
+ * Como `scanner_info` e `scanner_library` são `std::unique_ptr`, a memória dos
+ * escaneadores de IA é liberada automaticamente no encerramento do programa.
+ */
 private:
 	static uint frame_counter; ///< Tick counter for the AI code
 	static std::unique_ptr<AIScannerInfo> scanner_info; ///< ScriptScanner instance that is used to find AIs

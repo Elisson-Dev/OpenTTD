@@ -29,6 +29,22 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - CONSULTA A HIERARQUIA DE VEICULOS, QUERYCOST E STRUCTURED BINDINGS]
+ * Implementa ScriptVehicle, expondo operacoes sobre a hierarquia interna de
+ * veiculos do OpenTTD (Vehicle, Train, RoadVehicle, Ship e Aircraft).
+ * - Downcasting controlado e lista encadeada de vagoes: usa ::Vehicle::GetIfValid
+ *   e ::Train::From(v) / ::Train::GetIfValid para acessar dados especificos de
+ *   trens, percorrendo vagoes acoplados via ponteiro intrusivo GetNextUnit().
+ * - Simulacao sem efeitos colaterais (DoCommandFlag::QueryCost): funcoes como
+ *   GetBuildWithRefitCapacity e GetRefitCapacity executam o comando do motor em
+ *   modo de consulta e usam C++17 structured bindings (auto [res, ...]) para
+ *   extrair a capacidade resultante sem construir ou modificar o veiculo.
+ * - Retorno assincrono de ID: comandos criadores (BuildVehicle, CloneVehicle)
+ *   registram &ScriptInstance::DoCommandReturnVehicleID como callback para
+ *   devolver o novo VehicleID ao script apos a execucao na fila de comandos.
+ * - Reuso interno: auxiliares privados (_BuildVehicleInternal, _MoveWagonInternal)
+ *   centralizam pre-condicoes entre variantes da API publica.
+ */
 /* static */ bool ScriptVehicle::IsValidVehicle(VehicleID vehicle_id)
 {
 	EnforceDeityOrCompanyModeValid(false);

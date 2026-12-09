@@ -12,6 +12,18 @@
 
 #include "../script/script_scanner.hpp"
 
+/*
+ * [ESTUDO - PADRAO TEMPLATE METHOD NA DESCOBERTA DE GAME SCRIPTS]
+ * GameScannerInfo e GameScannerLibrary herdam de ScriptScanner para localizar
+ * respectivamente Game Scripts (info.nut) e suas bibliotecas (library.nut) no
+ * disco ou em pacotes tar. Elas aplicam o padrao Template Method: a classe base
+ * implementa o algoritmo geral de varredura e execucao na VM Squirrel, enquanto
+ * as subclasses sobrescrevem apenas os ganchos protected (GetDirectory,
+ * GetFileName, RegisterAPI, etc.) marcados com override. Note o uso de
+ * std::string_view para retornar nomes constantes sem alocacao dinamica e de
+ * declaracoes antecipadas inline (class GameInfo *, class Squirrel &) para
+ * evitar inclusoes pesadas neste cabecalho.
+ */
 /** Game instantiation of a ScriptScanner. */
 class GameScannerInfo : public ScriptScanner {
 public:

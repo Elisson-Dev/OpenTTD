@@ -15,6 +15,18 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - HEAP BINARIO DA STL E CONTAGEM DE REFERENCIAS NA VM SQUIRREL]
+ * Esta implementacao combina algoritmos de heap da biblioteca padrao com gestao
+ * manual do ciclo de vida de objetos da VM Squirrel (HSQOBJECT):
+ * - Insert() e Pop() mantem um min-heap em O(log n) sobre std::vector usando
+ *   std::push_heap() e std::pop_heap() com o comparador invertido this->comp.
+ * - Exists() faz busca linear O(n) com std::find(), apoiada pelo operator== local
+ *   que compara o tipo e o valor bruto (_unVal.raw) do HSQOBJECT.
+ * - Seguranca de memoria (RAII + refcounting): sq_addref() mantem o objeto vivo na
+ *   VM enquanto esta na fila; em Pop(), o valor e primeiro devolvido a pilha da VM
+ *   antes de sq_release() para impedir que a contagem caia a zero prematuramente;
+ *   e o destrutor ~ScriptPriorityQueue() libera tudo se !inst.InShutdown().
+ */
 
 static bool operator==(const ScriptPriorityQueue::PriorityItem &lhs, const HSQOBJECT &rhs)
 {

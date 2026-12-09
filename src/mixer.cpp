@@ -16,6 +16,22 @@
 
 #include "safeguards.h"
 
+/*
+ * [ESTUDO - ÁUDIO EM TEMPO REAL & CONCORRÊNCIA LOCK-FREE (`mixer.cpp`)]
+ * A função `MxMixSamples()` é chamada pela **thread de áudio do SO** (SDL2,
+ * ALSA, CoreAudio, Win32) dezenas de vezes por segundo sob prazo estrito
+ * (*real-time deadline*): se ela travar esperando um mutex, o som engasga!
+ *
+ * Por isso, este arquivo demonstra duas estratégias distintas de concorrência:
+ * - Para os 8 canais de efeitos sonoros: sincronização **lock-free** usando
+ *   máscaras de bits atômicas (`std::atomic<MixerChannelMask>` com `acquire`
+ *   e `release`), sem nenhum `std::mutex` no caminho crítico!
+ * - Para o ponteiro do stream de música (`_music_stream`): um `std::mutex`
+ *   curto (`_music_stream_mutex`), pois trocar a fonte de música é muito raro.
+ *
+ * Além disso, `std::shared_ptr<std::vector<std::byte>> memory` garante que o
+ * buffer de áudio nunca seja liberado enquanto o mixer ainda está lendo dele!
+ */
 struct MixerChannel {
 	/** Pointer to allocated buffer memory. */
 	std::shared_ptr<std::vector<std::byte>> memory;
@@ -54,6 +70,18 @@ static std::atomic<uint8_t> _effect_vol;
  */
 static const int MAX_VOLUME = 32767;
 
+/*
+ * [ESTUDO - DSP (PROCESSAMENTO DE SINAIS): Reamostragem em Ponto Fixo 16.16]
+ * Muitos sons clássicos do OpenTTD foram gravados a 11.025 Hz, mas a placa de
+ * som toca a 44.100 Hz (4x mais amostras por segundo!).
+ * Para não tocar o som 4x mais rápido (efeito "esquilo"), o mixer avança a
+ * posição usando ponto fixo 16.16 (`frac_speed = (rate << 16) / _play_rate`):
+ * - Os 16 bits altos são a parte inteira (índice da amostra `b`);
+ * - Os 16 bits baixos (`frac_pos`, `0..65535`) são a fração entre `b[0]` e `b[1]`.
+ *
+ * `RateConversion<T>` faz **interpolação linear** inteira entre `b[0]` e `b[1]`
+ * usando apenas multiplicações e shift (`>> 16`) — ultrarrápido sem `float`!
+ */
 /**
  * Perform the rate conversion between the input and output.
  * @param b the buffer to read the data from
@@ -67,6 +95,20 @@ static int RateConversion(T *b, int frac_pos)
 	return ((b[0] * ((1 << 16) - frac_pos)) + (b[1] * frac_pos)) >> 16;
 }
 
+/*
+ * [ESTUDO - C++ TEMPLATES & PREVENÇÃO DE CLIPPING (`mix_int16<T>`)]
+ * Um único template atende tanto áudio PCM de 8 bits (`T = int8_t`) quanto de
+ * 16 bits (`T = int16_t`), calculando o deslocamento via `sizeof(T) * CHAR_BIT`.
+ *
+ * Destaques importantes de C++ e DSP dentro desta função:
+ * 1. `reinterpret_cast<const T *>(sc->memory->data())`: reinterpreta o buffer
+ *    bruto de `std::byte` como um ponteiro tipado para amostras `int8_t`/`int16_t`;
+ * 2. **Caminho Rápido (`frac_speed == 0x10000`)**: se a taxa de entrada já é
+ *    igual à de saída (1.0 em ponto fixo 16.16), pula `RateConversion`!
+ * 3. **Mixagem Aditiva + Clamping**: misturar sons é simplesmente SOMAR ondas!
+ *    `Clamp(..., -MAX_VOLUME, MAX_VOLUME)` evita *overflow* (estouro de `int16_t`
+ *    que invertia o sinal e gerava estalos horríveis no alto-falante).
+ */
 template <typename T>
 static void mix_int16(MixerChannel *sc, int16_t *buffer, uint samples, uint8_t effect_vol)
 {
@@ -107,6 +149,14 @@ static void mix_int16(MixerChannel *sc, int16_t *buffer, uint samples, uint8_t e
 	sc->pos = b - reinterpret_cast<const T *>(sc->memory->data());
 }
 
+/*
+ * [ESTUDO - CONCORRÊNCIA LOCK-FREE: `fetch_and` / `fetch_or` Atômicos]
+ * Cada bit de `_active_channels` (8 bits = 8 canais) indica se aquele canal
+ * está tocando. `fetch_and(~(1U << idx))` desliga 1 bit atomicamente;
+ * `fetch_or(~0)` em `MxCloseAllChannels()` liga todos os bits de `_stop_channels`
+ * para sinalizar com segurança da thread principal para a thread de áudio parar
+ * todos os canais na próxima passagem de `MxMixSamples()`!
+ */
 static void MxCloseChannel(uint8_t channel_index)
 {
 	_active_channels.fetch_and(~(1U << channel_index), std::memory_order_release);
@@ -146,6 +196,13 @@ void MxMixSamples(void *buffer, uint samples)
 		MxCloseChannel(idx);
 	}
 
+	/*
+	 * [ESTUDO - PSICOACÚSTICA: Curva de Volume Cúbica (`x^3`)]
+	 * O ouvido humano percebe volume em escala logarítmica (decibéis), não linear:
+	 * reduzir a amplitude pela metade quase não parece "metade do volume".
+	 * Elevar o controle do usuário ao cubo (`v * v * v / 127^2`) transforma o
+	 * controle deslizante linear em uma curva de volume natural ao ouvido!
+	 */
 	/* Apply simple x^3 scaling to master effect volume. This increases the
 	 * perceived difference in loudness to better match expectations. effect_vol
 	 * is expected to be in the range 0-127 hence the division by 127 * 127 to
@@ -205,6 +262,16 @@ void MxSetChannelRawSrc(MixerChannel *mc, const std::shared_ptr<std::vector<std:
 	mc->is16bit = is16bit;
 }
 
+/*
+ * [ESTUDO - PSICOACÚSTICA & ARITMÉTICA DE PONTEIROS: Pan Senoidal e `mc - _channels`]
+ * 1. **Pan Estéreo de Potência Constante (`MxSetChannelVolume`)**: quando um
+ *    trem passa da esquerda (`pan = 0`) para o centro (`pan = 0.5`) e direita
+ *    (`pan = 1`), usar `sin((1 - pan) * pi/2)` e `sin(pan * pi/2)` garante que
+ *    `esq^2 + dir^2 = 1` — evitando que o som pareça ficar mais baixo no centro!
+ * 2. **Subtração de Ponteiros (`mc - _channels` em `MxActivateChannel`)**: em
+ *    C++, subtrair dois ponteiros que apontam para o mesmo array devolve
+ *    exatamente o índice inteiro (`0..7`) do elemento naquele array!
+ */
 /**
  * Set volume and pan parameters for a sound.
  * @param mc     MixerChannel to set

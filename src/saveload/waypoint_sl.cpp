@@ -21,6 +21,21 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - MIGRAÇÃO ESTRUTURAL DE WAYPOINTS ANTIGOS COM C++20 RANGES E OPTIONAL]
+ * Em versões antigas, waypoints ferroviários viviam em um pool separado (`OldWaypoint`)
+ * antes de serem unificados na hierarquia de `BaseStation`/`Waypoint`:
+ * - Este módulo lê o formato legado em um buffer temporário (`std::vector<OldWaypoint>`)
+ *   e executa `MoveWaypointsToBaseStations()` para recriar cada waypoint moderno,
+ *   reescrever o tile do mapa (`MakeRailWaypoint`), preservar reservas YAPP e atualizar
+ *   o ID de destino em todas as `OrderList` e ordens ativas de trens.
+ * - Recursos modernos de C++: `std::ranges::find_if` (C++20) com lambda capturando `[&wp]`
+ *   para localizar `StationSpec` por `grfid`/`local_id`, `std::optional` (`has_value()` e
+ *   `value_or(0)`) ao alocar especificações NewGRF, e liberação explícita de memória via
+ *   `clear()` + `shrink_to_fit()` em `ResetOldWaypoints()`.
+ * - Resiliência: se a coordenada salva divergir do mapa, realiza busca de recuperação em
+ *   `Map::Iterate()` antes de abortar com `SlErrorCorrupt`.
+ */
+
 using OldWaypointID = uint16_t;
 
 /** Helper structure to convert from the old waypoint system. */

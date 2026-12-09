@@ -12,6 +12,21 @@
 
 #include "sound_driver.hpp"
 
+/* [ESTUDO - INTERFACE DE DRIVER E PADRAO FACTORY EM C++ MODERNO]
+ * Papel arquitetural: declara o driver concreto `SoundDriver_Allegro` e sua
+ * fabrica `FSoundDriver_Allegro`, desacoplando a selecao do backend de som da
+ * logica central do jogo.
+ * - Polimorfismo seguro: `override` faz o compilador verificar se `Start`,
+ *   `Stop`, `MainLoop` e `GetName` correspondem exatamente a metodos virtuais
+ *   da classe base `SoundDriver`.
+ * - Note a presenca de `MainLoop()`: indica que este backend usa polling no
+ *   laco principal, diferente de drivers guiados por callback assincrono.
+ * - Padrao Factory + RAII: `FSoundDriver_Allegro` registra nome, prioridade (4)
+ *   e cria instancias sob demanda com `std::make_unique<SoundDriver_Allegro>()`,
+ *   garantindo propriedade exclusiva (`std::unique_ptr`) e destruicao automatica.
+ * - `std::string_view` em `GetName()` evita alocacao ao retornar literais.
+ */
+
 /** Implementation of the allegro sound driver. */
 class SoundDriver_Allegro : public SoundDriver {
 public:

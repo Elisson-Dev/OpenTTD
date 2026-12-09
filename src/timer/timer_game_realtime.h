@@ -7,6 +7,18 @@
 
 /** @file timer_game_realtime.h Definition of the real time game-timer. */
 
+/*
+ * [ESTUDO - C++11 `<chrono>`: Tempo Real Seguro por Tipo (`TimerGameRealtime`)]
+ * Em vez de passar inteiros ambíguos (`int timeout` — é segundos? milissegundos?
+ * ticks?), a biblioteca padrão `<chrono>` usa tipos fortes como
+ * `std::chrono::milliseconds` (e literais como `1000ms` ou `5min`), eliminando
+ * erros clássicos de conversão de unidades!
+ *
+ * `TimerGameRealtime` mede tempo de relógio real para tarefas da thread do jogo
+ * (como autosaves a cada X minutos), permitindo escolher como se comportar
+ * durante pausas via `Trigger`: `Always`, `Unpaused` ou `Autosave`.
+ */
+
 #ifndef TIMER_GAME_REALTIME_H
 #define TIMER_GAME_REALTIME_H
 

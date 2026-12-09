@@ -14,6 +14,17 @@
 #include "script_date.hpp"
 #include "../../subsidy_type.h"
 
+/* [ESTUDO - CONTROLE DE VISIBILIDADE DE API E PAR DISCRIMINADO]
+ * ScriptSubsidy (derivada de ScriptObject) e exposta a AIs e Game Scripts
+ * (@api ai game), mas restringe Create() exclusivamente a Game Scripts atraves
+ * da anotacao @api -ai, lida pelo gerador de bindings Squirrel.
+ * O enum SubsidyParticipantType espelha deliberadamente os valores numericos
+ * internos de SourceType (omitindo Headquarters) para permitir cast direto.
+ * Como Squirrel nao possui std::variant nativo, origem e destino usam o padrao
+ * de uniao discriminada por pares de metodos (GetSourceType + GetSourceIndex):
+ * o tipo informa se o indice retornado representa um IndustryID ou um TownID.
+ */
+
 /**
  * Class that handles all subsidy related functions.
  * @api ai game

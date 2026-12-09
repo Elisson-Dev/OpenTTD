@@ -22,6 +22,20 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - POOL ENCAPSULADO, PARSER BINARIO DE ARQUIVOS E CALLBACKS DE AUDIO]
+ * Este arquivo gerencia o pool de efeitos sonoros customizados via NewGRF:
+ * - static std::vector<SoundEntry> _sounds possui linkage interno (privado a
+ *   esta unidade de traducao), encapsulando o armazenamento por tras de funcoes
+ *   de acesso (AllocateSound, GetSound, GetNumSounds, GetSoundPoolAllocatedMemory).
+ * - LoadNewGRFSound() exemplifica leitura binaria versionada via RandomAccessFile:
+ *   adapta o tamanho dos campos conforme grf_container_ver >= 2, valida marcadores
+ *   0xFF 0xFF e terminacao nula de std::string, e limpa o registro com sound = {}
+ *   caso a carga falhe.
+ * - GetNewGRFSoundID() traduz IDs globais (< ORIGINAL_SAMPLE_COUNT) vs. locais
+ *   deslocados por file->sound_offset; PlayVehicleSound() consulta callback_mask
+ *   antes de invocar CBID_VEHICLE_SOUND_EFFECT e delegar ao mixer SndPlayVehicleFx.
+ */
+
 static std::vector<SoundEntry> _sounds;
 
 

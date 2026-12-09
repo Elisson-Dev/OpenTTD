@@ -10,6 +10,20 @@
 #ifndef WIDGETS_SCRIPT_WIDGET_H
 #define WIDGETS_SCRIPT_WIDGET_H
 
+/* [ESTUDO - WIDGETS DE SCRIPTS (AI/GAMESCRIPT), SENTINELAS E FAIXAS]
+ * Declara os contratos de UI para selecao, configuracao e depuracao de
+ * scripts (IAs e Game Scripts executados na VM Squirrel do OpenTTD).
+ * - Acoplamento minimo a constantes de dominio: inclui `company_type.h`
+ *   apenas para dimensionar em tempo de compilacao a faixa de botoes de
+ *   empresas (`WID_SCRD_COMPANY_BUTTON_END = ..._START + MAX_COMPANIES - 1`).
+ * - Valor sentinela `INVALID_WIDGET`: `WID_SCRS_SETTING_DROPDOWN` reutiliza
+ *   essa constante especial porque o menu suspenso e criado dinamicamente ao
+ *   clicar em uma linha da lista, sem possuir no fixo na arvore de widgets.
+ * - Depurador embutido: `ScriptDebugWidgets` organiza painel de logs com
+ *   rolagem 2D (vertical/horizontal), recarga de script e breakpoints por
+ *   correspondencia de texto (com opcao de diferenciar maiusculas).
+ */
+
 #include "../company_type.h"
 
 /** Widgets of the #ScriptListWindow class. */

@@ -33,6 +33,23 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - ARQUITETURA DE JANELAS, WIDGETS DECLARATIVOS E POLIMORFISMO]
+ * Este arquivo implementa a janela de prévia exclusiva de veículos
+ * (`EnginePreviewWindow`) e utilitários de exibição/ordenação de motores.
+ *
+ * - Layout declarativo em tempo de compilação: `_nested_engine_preview_widgets`
+ *   usa `static constexpr std::initializer_list<NWidgetPart>` para descrever
+ *   uma árvore hierárquica de containers (`NWID_HORIZONTAL`, `NWID_VERTICAL`,
+ *   `EndContainer()`), desacoplando a geometria da lógica de eventos.
+ * - Herança e `override`: `EnginePreviewWindow` deriva de `Window` e sobrescreve
+ *   métodos virtuais (`GetWidgetString`, `UpdateWidgetSize`, `DrawWidget`) com
+ *   `override` (verificação em compilação) e `[[maybe_unused]]` (C++17) para
+ *   parâmetros da interface base não utilizados.
+ * - Acesso genérico e fila dinâmica: `e->VehInfo<T>()` consulta metadados
+ *   específicos por tipo de veículo via template, e `std::vector<EngineID>`
+ *   permite navegar entre várias prévias na mesma janela marcada como `Sticky`.
+ */
+
 /**
  * Return the category of an engine.
  * @param engine Engine to examine.

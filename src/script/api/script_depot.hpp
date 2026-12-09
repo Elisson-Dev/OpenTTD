@@ -13,6 +13,22 @@
 #include "script_error.hpp"
 #include "script_object.hpp"
 
+/* [ESTUDO - API DE DEPÓSITOS E FAIXA DE CÓDIGOS DE ERRO POR BITSHIFT]
+ * ScriptDepot expõe operações de leitura e renomeação de depósitos (ferroviários,
+ * rodoviários e navais) para AIs e Game Scripts via métodos estáticos.
+ *
+ * Padrões e recursos de C++ em destaque:
+ * - Organização hierárquica de códigos de erro: ERR_DEPOT_BASE utiliza
+ *   deslocamento de bits (ScriptError::ERR_CAT_DEPOT << ERR_CAT_BIT_SIZE) para
+ *   alocar um bloco exclusivo de valores de erro para o subsistema de depósitos,
+ *   garantindo que nunca colidam com erros de outras classes da API.
+ * - Retorno opcional (std::optional<std::string>): indica de forma tipada que o
+ *   ladrilho pode não ser um depósito válido (por exemplo, hangares de aeroporto
+ *   não possuem nome próprio no motor).
+ * - Polimorfismo na entrada de texto: Text* aceita tanto strings literais quanto
+ *   objetos ScriptText traduzíveis/parametrizados vindos do Squirrel.
+ */
+
 /**
  * Class that handles all depot related functions.
  * @api ai game

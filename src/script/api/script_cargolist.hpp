@@ -14,6 +14,18 @@
 #include "../../industry_type.h"
 #include "../../station_type.h"
 
+/* [ESTUDO - BAIXO ACOPLAMENTO EM CABECALHOS E FAMILIA DE LISTAS DE CARGA]
+ * Este arquivo declara quatro subclasses leves de `ScriptList` para enumerar cargas em
+ * diferentes contextos do dominio (todas do jogo, aceitas/produzidas por uma industria e
+ * aceitas por uma estacao).
+ * - Minimizacao de dependencias de compilacao: inclui apenas `industry_type.h` e
+ *   `station_type.h` (cabecalhos `*_type.h` leves com tipos de IDs), adiando os headers
+ *   pesados (`industry.h`, `station_base.h`, `cargotype.h`) para o `.cpp`.
+ * - Padrao consistente da API Squirrel: cada variante e uma classe distinta (e nao
+ *   sobrecarga de um unico construtor), pois Squirrel nao suporta sobrecarga estatica por
+ *   tipo de parametro como C++ (para a VM, `IndustryID` e `StationID` sao ambos inteiros).
+ */
+
 /**
  * Creates a list of cargoes that can be produced in the current game.
  * @api ai game

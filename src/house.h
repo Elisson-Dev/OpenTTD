@@ -10,6 +10,20 @@
 #ifndef HOUSE_H
 #define HOUSE_H
 
+/*
+ * [ESTUDO - FLYWEIGHT DE EDIFICIOS URBANOS (HouseSpec) E static_assert]
+ * Em vez de gravar populacao, custo de demolicao e cargas aceitas dentro de
+ * cada tile de cidade, cada tile guarda apenas um `HouseID` que aponta para um
+ * unico `HouseSpec` compartilhado (padrao Flyweight / Type Object).
+ *
+ * Observe tambem:
+ * - `BuildingFlags` e `HouseZones`: bitsets tipados (`EnumBitSet`) que juntam
+ *   tamanho do predio (1x1, 2x1, 1x2, 2x2), aneis concentricos da cidade (da
+ *   periferia ao centro) e climas permitidos em poucos bits.
+ * - `static_assert(NUM_HOUSE_ZONES == 5)`: verificacao em TEMPO DE COMPILACAO!
+ *   Se alguem adicionar uma zona no enum sem atualizar o codigo que espera 5
+ *   zonas, a compilacao falha imediatamente com seguranca.
+ */
 #include "cargo_type.h"
 #include "timer/timer_game_calendar.h"
 #include "house_type.h"
@@ -140,6 +154,12 @@ struct HouseSpec {
 	static HouseSpec *Get(size_t house_id);
 };
 
+/*
+ * [ESTUDO - INDIRECAO DE OVERRIDE PARA MODS (NewGRF)]
+ * Quando um mod NewGRF substitui um predio padrao do jogo, `grf_prop.override_id`
+ * guarda o novo ID substituto. `GetTranslatedHouseID` aplica essa traducao de
+ * forma transparente usando o operador ternario (`cond ? a : b`).
+ */
 /**
  * Do HouseID translation for NewGRFs.
  * @param hid the HouseID to get the override for.

@@ -20,6 +20,17 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - RENDERIZACAO DE AERONAVES E LISTA ENCADEADA DE PARTES]
+ * No OpenTTD, uma aeronave e modelada como uma lista encadeada de objetos
+ * `Aircraft`/`Vehicle` percorrida via `u->Next()`: o no principal representa a
+ * fuselagem, o seguinte representa a sombra (que tambem armazena a segunda carga,
+ * como correio) e, em helicopteros, ha suporte ao rotor desenhado em camada extra.
+ * `DrawAircraftDetails` e `DrawAircraftImage` recebem ponteiros e `Rect` como
+ * `const`, reforçando a separacao entre leitura de estado da simulacao e desenho
+ * na GUI. Observe o uso de `VehicleSpriteSeq` para compor sprites (incluindo
+ * NewGRFs), ajuste de escala (`UnScaleGUI`, `ScaleSpriteTrad`), suporte a layout
+ * RTL (`_current_text_dir == TD_RTL`) e downcast verificado via `Aircraft::From`.
+ */
 /**
  * Draw the details for the given vehicle at the given position
  *

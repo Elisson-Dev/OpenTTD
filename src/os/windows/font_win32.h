@@ -16,6 +16,19 @@
 
 #include <windows.h>
 
+/* [ESTUDO - ADAPTADOR DE CACHE DE FONTES PARA WIN32]
+ * Declara Win32FontCache, subclasse concreta de TrueTypeFontCache que encapsula os
+ * handles nativos da GDI (LOGFONT, HFONT, HDC, HGDIOBJ) atras da interface portavel
+ * de cache de glifos usada pelo motor de renderizacao do OpenTTD.
+ * - Polimorfismo seguro: todos os metodos virtuais sobrescritos usam 'override',
+ *   incluindo o destrutor virtual, evitando erros silenciosos de assinatura.
+ * - Inicializacao inline de membros (C++11): font e dc iniciam como nullptr na
+ *   propria declaracao, reduzindo risco de ponteiros nao inicializados.
+ * - Eficiencia de memoria e Unicode: ReusableBuffer<uint8_t> reaproveita o buffer de
+ *   rasterizacao entre glifos (evitando alocacoes no heap), enquanto char32_t
+ *   representa pontos de codigo Unicode completos em MapCharToGlyph.
+ */
+
 /** Font cache for fonts that are based on a Win32 font. */
 class Win32FontCache : public TrueTypeFontCache {
 private:

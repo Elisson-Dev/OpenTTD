@@ -19,6 +19,20 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - CONFIGURACAO DE BADGES, STATIC INLINE E PARSING COM STRINGCONSUMER]
+ * Gerencia e persiste em arquivo INI as preferencias do jogador sobre quais
+ * classes de badges exibem icones, em qual coluna aparecem e se criam filtros:
+ * 1. Membros static inline const (C++17) e EnumIndexArray: BadgeClassConfig
+ *    define EMPTY_CONFIG_ITEM (objeto sentinela de fallback) e a tabela sections
+ *    diretamente na classe, mapeando cada GrfSpecFeature sem alocacao extra.
+ * 2. Busca declarativa e retorno composto: GetBadgeClassConfigItem usa
+ *    std::ranges::find com projecao (&BadgeClassConfigItem::label) e retorna
+ *    std::pair<const BadgeClassConfigItem &, int> (item + indice de ordenacao).
+ * 3. Parsing incremental seguro: BadgeClassLoadConfigFeature usa StringConsumer
+ *    com ReadCharIf('?')/'!' e if com inicializador (C++17) junto a
+ *    TryReadIntegerBase<int>(10), decodificando opcoes sem excecoes ou sscanf.
+ */
+
 /** Global state for badge class configuration. */
 class BadgeClassConfig {
 public:

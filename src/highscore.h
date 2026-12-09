@@ -14,6 +14,19 @@
 #include "company_type.h"
 #include "settings_type.h"
 
+/* [ESTUDO - TABELA DE RECORDES E COMPATIBILIDADE BINARIA]
+ * Este cabecalho define o modelo de dados e a API publica do placar de recordes (HighScore)
+ * no OpenTTD, separando a interface da implementacao grafica e de persistencia em disco.
+ * Conceitos de C++ modernos em destaque:
+ * 1) Type aliases com `using` (C++11+): `HighScores` e `HighScoresTable` combinam dois
+ *    `std::array` aninhados para formar uma matriz 2D de tamanho fixo conhecido em tempo de
+ *    compilacao, sem alocacao dinamica no heap e com acesso seguro por indice.
+ * 2) Default member initializers: `title = INVALID_STRING_ID` e `score = 0` garantem que
+ *    qualquer instancia de `HighScore` nasca em estado valido, evitando lixo de memoria.
+ * 3) Contrato de serializacao: `uint16_t score` possui largura fixa exata (16 bits sem sinal)
+ *    porque o formato binario do arquivo `hs.dat` depende desse tamanho; alterar o tipo
+ *    quebraria a leitura de recordes salvos. `extern` declara a tabela global definida no .cpp.
+ */
 struct HighScore {
 	std::string name; ///< The name of the company and president.
 	StringID title = INVALID_STRING_ID; ///< NOSAVE, has troubles with changing string-numbers.

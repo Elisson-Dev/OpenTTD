@@ -16,6 +16,19 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - CONSULTA ASSÍNCRONA DE SERVIDORES, RAII E CHRONO]
+ * Implementa `QueryNetworkGameSocketHandler`, responsável por sondar servidores remotos
+ * em busca de metadados (`NetworkGameInfo`) exibidos no navegador de partidas multiplayer.
+ * - Gerenciamento de posse com RAII: o vetor estático `queries` guarda instâncias via
+ *   `std::unique_ptr`, garantindo destruição automática quando uma consulta termina ou falha.
+ * - Remoção segura durante iteração: em `SendReceive()`, o laço usa o retorno de
+ *   `queries.erase(it)` para atualizar o iterador sem invalidá-lo (idioma clássico da STL).
+ * - Timeout monotônico: `CheckConnection()` mede o tempo sem resposta com
+ *   `std::chrono::steady_clock` (imune a ajustes do relógio do sistema), abortando após 5 s.
+ * - Protocolo orientado a eventos: métodos `ReceiveServer*` tratam respostas específicas
+ *   (cheio, banido, versão antiga ou `NetworkGameInfo`), atualizando a lista e a GUI.
+ */
+
 std::vector<std::unique_ptr<QueryNetworkGameSocketHandler>> QueryNetworkGameSocketHandler::queries = {};
 
 NetworkRecvStatus QueryNetworkGameSocketHandler::CloseConnection(NetworkRecvStatus status)

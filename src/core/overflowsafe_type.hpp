@@ -7,6 +7,22 @@
 
 /** @file overflowsafe_type.hpp An overflow safe integer-like type. */
 
+/*
+ * [ESTUDO - C++20 DE SISTEMAS: Aritmética Saturada com Intrínsecos de Hardware]
+ * Em jogos de economia como o OpenTTD (Etapa 3: `Money = OverflowSafeInt64`),
+ * uma empresa muito rica jamais pode ficar com saldo negativo por causa de
+ * estouro de inteiro (*integer overflow*).
+ *
+ * `OverflowSafeInt<T>` encapsula um inteiro `T` e sobrecarrega TODOS os
+ * operadores (`+`, `-`, `*`, `/`, `+=`, `++`, `<=>`) para "saturar" em `T_MAX`
+ * ou `T_MIN` em caso de estouro — usando recursos de ponta de C++20:
+ * - `__builtin_add_overflow` / `sub` / `mul` + `[[unlikely]]` (C++20): consulta
+ *   diretamente a flag de overflow da CPU com custo quase zero no caminho comum;
+ * - `std::integral auto`: Concept C++20 que restringe parâmetros a inteiros;
+ * - `ConvertIfSafe` + `static_assert`: bloqueia conversões com perda de bits;
+ * - Operadores `friend` para simetria (`10 + money` funciona igual a `money + 10`)!
+ */
+
 #ifndef OVERFLOWSAFE_TYPE_HPP
 #define OVERFLOWSAFE_TYPE_HPP
 
@@ -78,6 +94,14 @@ public:
 
 	constexpr OverflowSafeInt operator-() const { return OverflowSafeInt{this->m_value == T_MIN ? T_MAX : -this->m_value}; }
 
+	/*
+	 * [ESTUDO - C++20 `[[unlikely]]` & INTRÍNSECOS DO COMPILADOR]
+	 * O atributo `[[unlikely]]` (C++20) avisa ao compilador que um overflow
+	 * raramente acontece — permitindo organizar o código de máquina para que o
+	 * preditor de desvios da CPU execute a soma normal na velocidade máxima!
+	 * Quando o compilador não tem `__builtin_add_overflow`, o `#else` usa uma
+	 * checagem puramente matemática portável sem nunca causar Undefined Behavior.
+	 */
 	/**
 	 * Safe implementation of addition.
 	 * @param other the amount to add
@@ -255,6 +279,16 @@ public:
 	 */
 	constexpr BaseType base() const noexcept { return this->m_value; }
 
+	/*
+	 * [ESTUDO - C++: Por que Operadores `friend` para o Lado Esquerdo (`lhs`)?]
+	 * Um método membro `a.operator+(b)` só funciona quando `OverflowSafeInt` está
+	 * à ESQUERDA (`money + 5`). Para permitir `5 + money` (com `int` à esquerda),
+	 * declaramos funções livres `friend` dentro da classe!
+	 *
+	 * Logo abaixo da classe, repare nos `static_assert(...)`: são **testes
+	 * unitários em tempo de compilação**! Se `OverflowSafeInt` quebrar, o código
+	 * nem sequer compila.
+	 */
 	/** @{
 	 * Operators for when an OverflowSafeInt is on the right-hand-side of an operation with an integral value.
 	 * @param lhs the integral value.

@@ -24,6 +24,21 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - CONTROLE DE EXECUÇÃO, SUSPENSÃO E IMPORTAÇÃO NA VM SQUIRREL]
+ * ScriptController gerencia o ciclo de execução de scripts no OpenTTD:
+ * - Suspensão cooperativa por exceções: Sleep() valida CanSuspend() e lança
+ *   Script_Suspend (ou Script_FatalError em contextos proibidos como Save/Load),
+ *   que o agendador C++ captura para pausar a VM por N ticks sem travar o jogo.
+ * - Depuração e RAII: Break() pausa a instância, abre a janela de debug e cria
+ *   um ScriptExecMode temporário para garantir que Commands::Pause::Do execute
+ *   mesmo se o script estivesse em TestMode.
+ * - Manipulação direta da pilha Squirrel em Import(): usa a API C da VM
+ *   (HSQUIRRELVM, sq_pushroottable, sq_newclass, sq_newslot, sq_pop) para
+ *   carregar cada biblioteca uma única vez em um namespace interno sintético
+ *   ("_internalNA<n>"), armazenado no cache controller.loaded_library, e então
+ *   vincular a classe desejada ao escopo chamador.
+ */
+
 /* static */ void ScriptController::SetCommandDelay(int ticks)
 {
 	if (ticks <= 0) return;

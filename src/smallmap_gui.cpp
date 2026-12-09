@@ -40,6 +40,22 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - MINIMAPA, LEGENDAS E INITIALIZERS DESIGNADOS EM C++20]
+ * Este arquivo implementa a janela do minimapa (SmallMap), que projeta o mundo
+ * inteiro em diferentes camadas de visualizacao (relevo, veiculos, rotas,
+ * vegetacao, proprietarios, industrias e estatisticas de fluxo/linkgraph).
+ *
+ * Destaques de C++ e Arquitetura:
+ * - Designated Initializers (C++20): as tabelas estaticas `LegendAndColour`
+ *   usam sintaxe `{.legend = ..., .colour = ..., .col_break = true}`, deixando
+ *   explícito cada campo e preservando os valores padrao definidos na struct.
+ * - Sentinela `.end = true` + tabelas estaticas: evita alocacao dinamica para
+ *   as legendas fixas, enquanto arrays dimensionados por constantes de compilacao
+ *   (`NUM_INDUSTRYTYPES`, `MAX_COMPANIES`) suportam legendas dinamicas.
+ * - TypedIndexContainer com `std::array`: garante indexacao fortemente tipada
+ *   por `CompanyID`, prevenindo trocas acidentais de indices inteiros crus.
+ */
+
 static int _smallmap_industry_count; ///< Number of used industries
 static int _smallmap_company_count;  ///< Number of entries in the owner legend.
 static int _smallmap_cargo_count;    ///< Number of cargos in the link stats legend.

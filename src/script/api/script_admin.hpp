@@ -12,6 +12,15 @@
 
 #include "script_object.hpp"
 
+/* [ESTUDO - PONTE GAME SCRIPT -> ADMINPORT E TIPAGEM DINÂMICA SQUIRREL]
+ * `ScriptAdmin` (`@api game`) permite que um GameScript envie dados estruturados para clientes
+ * externos conectados ao AdminPort (como bots ou painéis de servidor), serializando uma tabela
+ * Squirrel em JSON (limitada a 1450 bytes para caber com segurança em um pacote de rede).
+ * Como C++ é estaticamente tipado e não possui um tipo nativo equivalente ao `table` dinâmico
+ * de Squirrel, o código compilado usa `static SQInteger Send(HSQUIRRELVM vm)` para inspecionar
+ * a pilha da VM em tempo de execução, enquanto o ramo `#else` (`DOXYGEN_API`) expõe a
+ * assinatura intuitiva `static bool Send(table data)` na documentação oficial da API.
+ */
 /**
  * Class that handles communication with the AdminPort.
  * @api game

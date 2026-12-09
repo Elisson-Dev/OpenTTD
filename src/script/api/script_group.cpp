@@ -25,6 +25,21 @@
 
 #include "../../safeguards.h"
 
+/*
+ * [ESTUDO - FACHADA DE SCRIPT, COMANDOS DE REDE E RAII]
+ * Este arquivo implementa `ScriptGroup`, a fachada estatica que permite a scripts
+ * gerenciar grupos hierarquicos de veiculos e regras de autossubstituicao.
+ * Conceitos de C++17 e arquitetura do OpenTTD presentes aqui:
+ * 1) Padrao Command para mutacoes: operacoes que alteram o estado do jogo usam
+ *    `ScriptObject::Command<Commands::...>::Do(...)` para passar pela fila
+ *    deterministica de comandos (segura para multiplayer e test-mode).
+ * 2) Contratos e pre-condicoes: macros como `EnforceCompanyModeValid` e
+ *    `EnforcePrecondition` validam contexto e parametros antes de acessar `::Group`.
+ * 3) RAII e tipos modernos: `ScriptObjectRef counter(name)` gerencia contagem de
+ *    referencias do objeto `Text` da VM, e `std::optional<std::string>` (`std::nullopt`)
+ *    representa a ausencia de nome sem recorrer a strings vazias ambiguas.
+ */
+
 /* static */ bool ScriptGroup::IsValidGroup(GroupID group_id)
 {
 	EnforceDeityOrCompanyModeValid(false);

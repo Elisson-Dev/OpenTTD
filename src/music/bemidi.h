@@ -15,6 +15,20 @@
 /* For BMidiSynthFile */
 #include <MidiSynthFile.h>
 
+/* [ESTUDO - ENCAPSULAMENTO DE ESTADO E INICIALIZADORES PADRAO DE MEMBROS]
+ * Papel arquitetural: declara o driver MIDI nativo de BeOS/Haiku e sua fabrica
+ * (`FMusicDriver_BeMidi`) com prioridade 10, tornando-o o backend preferencial
+ * nessa plataforma.
+ * - Estado encapsulado na instancia (`private:`): diferentemente de drivers que
+ *   usam variaveis globais `static` no `.cpp`, `MusicDriver_BeMidi` guarda seu
+ *   estado (`midi_synth_file`, `current_volume`, `just_started`) como atributos
+ *   privados com inicializadores padrao em linha (C++11), garantindo valores
+ *   consistentes logo na construcao.
+ * - Trade-off de acoplamento: incluir `<MidiSynthFile.h>` no header expoe um
+ *   cabecalho do sistema a quem inclui `bemidi.h`, consequencia de armazenar o
+ *   ponteiro tipado `BMidiSynthFile *` diretamente na classe.
+ */
+
 /** The midi player for BeOS. */
 class MusicDriver_BeMidi : public MusicDriver {
 public:

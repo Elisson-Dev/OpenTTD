@@ -23,6 +23,19 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - CAMADA DE ABSTRACAO DE SO PARA SOCKETS (HAL DE REDE)]
+ * Arquitetura: Isola diferencas de API de rede entre Windows (Winsock),
+ * sistemas POSIX/BSD e Emscripten (WebAssembly), expondo uma interface unica
+ * para o restante da pilha de rede do OpenTTD sem espalhar #ifdef pelo codigo.
+ * Recursos de C++ e redes:
+ * - NetworkError encapsula codigos nativos (WSAGetLastError vs errno) com metodos
+ *   semanticos (WouldBlock, IsConnectionReset, IsConnectInProgress) e conversao
+ *   preguicosa para texto em AsString() (usando std::mutex para tornar strerror seguro).
+ * - Funcoes auxiliares configuram sockets de baixo nivel: modo nao-bloqueante
+ *   (FIONBIO), TCP_NODELAY (desativa o algoritmo de Nagle para menor latencia),
+ *   SO_REUSEPORT/SO_REUSEADDR e leitura de SO_ERROR com [[maybe_unused]] e casts seguros.
+ */
+
 /**
  * Construct the network error with the given error code.
  * @param error The error code.

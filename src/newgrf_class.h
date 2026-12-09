@@ -14,6 +14,20 @@
 #include "newgrf_type.h"
 #include "strings_type.h"
 
+/* [ESTUDO - TEMPLATES GENERICOS, static_assert E static inline EM CLASSES NEWGRF]
+ * Este header define o container generico NewGRFClass<Tspec, Tindex>, usado pelo OpenTTD
+ * para agrupar especificacoes customizadas (estacoes, aeroportos, objetos, pontos de passagem,
+ * paradas de onibus/caminhao) em classes selecionaveis na interface do jogador.
+ *
+ * Conceitos de C++17/20 em destaque:
+ * 1. Validacao em tempo de compilacao (static_assert + std::is_base_of_v): garante que todo
+ *    tipo Tspec herde de NewGRFSpecBase<Tindex>, oferecendo erro legivel antes mesmo do link.
+ * 2. static inline std::vector<...> classes (C++17): define um registro estatico por
+ *    instanciamento de template diretamente no header, dispensando definicao separada em .cpp.
+ * 3. Type aliases (using spec_type, index_type, GlobalID) e retorno de std::span<... const>:
+ *    expoem iteracao segura e somente-leitura sobre os vetores internos sem quebrar encapsulamento.
+ */
+
 /** Base for each type of NewGRF spec to be used with NewGRFClass. */
 template <typename Tindex>
 struct NewGRFSpecBase {

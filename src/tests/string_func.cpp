@@ -21,6 +21,18 @@
 
 #include "../safeguards.h"
 
+/*
+ * [ESTUDO - TESTES UNITARIOS COM CATCH2 E ARMADILHAS DE std::string_view]
+ * Este arquivo valida as funcoes de manipulacao e comparacao de strings do
+ * OpenTTD usando o framework Catch2 (macros TEST_CASE e CHECK), cobrindo casos
+ * de borda como strings vazias, diferencas de maiusculas/minusculas e prefixos.
+ * Um ponto didatico essencial em C++17 aqui e o contraste entre std::string e
+ * std::string_view: uma string_view representa apenas ponteiro + tamanho e NAO
+ * garante terminacao por caractere nulo ('\0'). Por isso os testes extraem
+ * fatias via .substr() de uma string base unica, expondo falhas caso alguma
+ * funcao passe .data() diretamente a rotinas C como strcasecmp sem respeitar
+ * o comprimento real da visao.
+ */
 /**** String compare/equals *****/
 
 TEST_CASE("StrCompareIgnoreCase - std::string")

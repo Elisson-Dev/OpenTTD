@@ -33,6 +33,21 @@
 
 #include "safeguards.h"
 
+/*
+ * [ESTUDO - IMPLEMENTACAO DE POOL (`INSTANTIATE_POOL_METHODS`) E CACHE DE SUBSIDIOS]
+ * Este arquivo implementa o ciclo de vida dos subsidios de transporte: criacao,
+ * concessao (`AwardTo`), expiracao mensal e reconstrucao de cache.
+ *
+ * Padroes arquiteturais importantes do OpenTTD visiveis aqui:
+ * - `INSTANTIATE_POOL_METHODS(Subsidy)`: macro que instancia no `.cpp` os
+ *   metodos template de `SubsidyPool`, evitando duplicar codigo em cada header.
+ * - Cache desnormalizado (`RebuildSubsidisedSourceAndDestinationCache`): em vez
+ *   de varrer todos os subsidios a cada carga entregue, o jogo marca um bit
+ *   `part_of_subsidy` direto nas `Town` e `Industry` envolvidas para consulta
+ *   em O(1), reconstruindo esse cache sempre que um subsidio e deletado.
+ * - `AI::BroadcastNewEvent` e `Game::NewEvent`: notifica todas as IAs e o
+ *   GameScript de forma desacoplada quando uma empresa conquista um subsidio.
+ */
 SubsidyPool _subsidy_pool("Subsidy"); ///< Pool for the subsidies.
 INSTANTIATE_POOL_METHODS(Subsidy)
 

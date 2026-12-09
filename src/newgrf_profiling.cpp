@@ -22,6 +22,20 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - STD::CHRONO, STD::VISIT EM STD::VARIANT E TIMERS COM LAMBDA]
+ * Este arquivo implementa o profiler de callbacks e Action 2 de NewGRFs:
+ * - BeginResolve()/EndResolve() medem latencia em microssegundos usando
+ *   std::chrono::high_resolution_clock e time_point_cast<microseconds>.
+ * - Em EndResolve(), o resultado polimorfico ResolverResult (um std::variant)
+ *   e inspecionado sem casts inseguros via std::visit(visitor{}, result), onde
+ *   uma struct local define sobrecargas de operator() para cada tipo possivel
+ *   (std::monostate, CallbackResult e ponteiros para tipos de SpriteGroup).
+ * - Finish() exporta os dados em CSV usando fmt::print/fmt::format e verifica
+ *   o arquivo retornado por FioFOpenFile via optional (has_value / *f).
+ * - Um TimeoutTimer<TimerGameTick> estatico recebe uma expressao lambda para
+ *   encerrar automaticamente todas as sessoes ativas apos N ticks do jogo.
+ */
+
 std::vector<NewGRFProfiler> _newgrf_profilers;
 
 

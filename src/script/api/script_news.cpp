@@ -19,6 +19,20 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - FABRICA DE REFERENCIA POLIMORFICA, RAII E COMANDOS DE NOTICIAS]
+ * Implementa ScriptNews::Create(), permitindo que Game Scripts publiquem
+ * noticias personalizadas (economia, subsidios ou gerais) para uma empresa
+ * ou para todos os jogadores, com vinculo opcional a um objeto do mapa.
+ * - Funcao auxiliar estatica com ligacao interna: static CreateReference()
+ *   converte o par (enum tag + inteiro SQInteger) no tipo variante interno
+ *   NewsReference, usando NOT_REACHED() para marcar ramos impossiveis apos a
+ *   validacao previa.
+ * - RAII e pre-condicoes rigorosas: ScriptObjectRef gerencia a contagem de
+ *   referencias de Text*, EnforceDeityMode(false) restringe a criacao ao
+ *   Game Script e EnforcePrecondition() valida tipo, empresa e entidade-alvo
+ *   antes de despachar Commands::CreateCustomNewsItem pela camada de rede.
+ */
+
 static NewsReference CreateReference(ScriptNews::NewsReferenceType ref_type, SQInteger reference)
 {
 	switch (ref_type) {

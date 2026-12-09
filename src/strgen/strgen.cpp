@@ -24,6 +24,20 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - GERADOR DE TRADUCOES EM TEMPO DE BUILD (STRGEN)]
+ * strgen e uma ferramenta executada durante a compilacao do OpenTTD para
+ * transformar arquivos de texto (.txt) de idiomas em pacotes binarios (.lng)
+ * e gerar o cabecalho de IDs de strings (STR_*). Destaques tecnicos:
+ * - Atributo [[noreturn]] em StrgenFatalI() e FatalErrorI(): informa ao
+ *   compilador que o fluxo nao retorna (lanca excecao ou encerra com exit(2)),
+ *   eliminando avisos de caminhos sem retorno e permitindo otimizacoes.
+ * - Macro LINE_NUM_FMT(s) com #ifdef _MSC_VER: adapta o formato de diagnostico
+ *   para o padrao do Visual Studio ou GCC/Clang usando concatenacao de literais.
+ * - FileStringReader especializa StringReader usando std::ifstream (modo
+ *   binario), std::filesystem::path e StringConsumer para interpretar pragmas
+ *   de metadados (##name, ##isocode, ##textdir, ##gender, ##case).
+ */
+
 
 #ifdef _MSC_VER
 # define LINE_NUM_FMT(s) "{} ({}): warning: {} (" s ")\n"

@@ -17,6 +17,24 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - CODIFICAÇÃO DE SPRITES ORIENTADA A SIMD (SSE BASE)]
+ * Este arquivo registra o blitter SSE2 (`FBlitter_32bppSSE2`) e implementa
+ * `Blitter_32bppSSE_Base::Encode()`, compartilhado por toda a família de blitters SSE
+ * (SSE2, SSSE3, SSE4 e SSE4-Anim).
+ *
+ * Recursos de C++ e otimização de layout de memória em destaque:
+ * 1. Layout orientado a dados (SoA parcial): em vez de misturar RGBA e remap/brilho no
+ *    mesmo struct por pixel, separa os pixels `Colour` (RGBA) e o mapa `MapValue` (m, v)
+ *    em regiões contíguas distintas, facilitando cargas vetoriais de 64/128 bits (`__m128i`).
+ * 2. Metadados de margem por linha (`META_LENGTH`): os dois primeiros `uint32_t` de cada
+ *    linha armazenam quantos pixels transparentes existem à esquerda e à direita, permitindo
+ *    que os blitters SSE pulem bordas vazias sem o custo de decodificar RLE no loop interno.
+ * 3. Flags pré-computadas (`SpriteFlag::Translucent`, `NoRemap`, `NoAnim`): analisadas uma
+ *    única vez no `Encode()`, permitem ao `Draw()` escolher a especialização de template
+ *    mais rápida possível em tempo de execução.
+ * 4. `std::byte` (C++17) + `std::copy_n`: manipula memória bruta de forma explícita e segura.
+ */
+
 /** Instantiation of the SSE2 32bpp blitter factory. */
 static FBlitter_32bppSSE2 iFBlitter_32bppSSE2;
 

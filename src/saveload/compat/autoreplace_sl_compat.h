@@ -12,6 +12,18 @@
 
 #include "../saveload.h"
 
+/* [ESTUDO - ORDEM LEGADA DE REGRAS DE AUTOREPLACE (POOL EM LISTA ENCADEADA)]
+ * Esta tabela de compatibilidade preserva o layout posicional original das regras
+ * de substituição automática de veículos (`_engine_renew_desc`), antes da adoção
+ * de cabeçalhos tabulares autodescritivos nos savegames.
+ * - Repare no campo `"next"` entre `to` e `group_id`: ele é o vínculo do antigo
+ *   pool baseado em lista encadeada (convertido em memória via `OldEngineRenewPool`
+ *   / `OldSaveLoadPool` para vetores modernos).
+ * - Declarar `SLC_VAR(...)` na sequência exata da gravação original garante que
+ *   `SlCompatTableHeader` decodifique tanto saves pré-tabela quanto saves atuais
+ *   com a mesma tabela de descritores.
+ */
+
 /** Original field order for _engine_renew_desc. */
 const SaveLoadCompat _engine_renew_sl_compat[] = {
 	SLC_VAR("from"),

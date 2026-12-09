@@ -48,6 +48,22 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - GUI DE INSPECAO NEWGRF, std::variant E POLIMORFISMO POR INTERFACE]
+ * Este arquivo implementa as janelas graficas de depuracao de NewGRF: o inspetor interativo
+ * de propriedades/callbacks/variaveis/registradores e o alinhador de sprites em tempo real.
+ *
+ * Conceitos de C++17/20 e arquitetura em destaque:
+ * 1. std::variant<std::monostate, VehicleCallbackMask, ...> em NICallback: uniao discriminada
+ *    type-safe (C++17) que armazena a mascara de callback especifica de cada feature NewGRF,
+ *    usando std::monostate para representar a ausencia de bit de habilitacao obrigatorio.
+ * 2. Empacotamento de bits (bit-packing) em GetInspectWindowNumber / GetFeatureIndex: combina
+ *    o tipo de feature (8 bits superiores) e o indice da entidade (24 bits inferiores) em um
+ *    unico uint usado como identificador unico da janela no gerenciador de UI.
+ * 3. Classe abstrata NIHelper (destrutor virtual = default e metodos virtuais puros = 0):
+ *    define uma interface polimorfica de introspeccao implementada por cada tipo de entidade,
+ *    com ponteiros de funcao (NIReadProc) e std::string_view para metadados sem alocacao.
+ */
+
 /** The sprite picker. */
 NewGrfDebugSpritePicker _newgrf_debug_sprite_picker = { SPM_NONE, nullptr, {} };
 

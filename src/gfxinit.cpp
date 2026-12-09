@@ -29,6 +29,22 @@
 
 #include "table/landscape_sprite.h"
 
+/* [ESTUDO - INICIALIZACAO DE GRAFICOS GRF E VERIFICACAO DE BASESETS]
+ * Este arquivo orquestra o carregamento dos sprites graficos do OpenTTD, desde
+ * os conjuntos base (BaseGraphics / BaseSounds) ate os pacotes extras e NewGRFs.
+ * Conceitos de C++ moderno e arquitetura em destaque:
+ * - std::span (C++20) em _landscape_spriteindexes e LoadGrfFileIndexed: cria
+ *   uma visao leve (ponteiro + tamanho) sem copia nem posse sobre tabelas fixas
+ *   de pares (SpriteID, SpriteID) usadas para substituir sprites por clima.
+ * - std::unique_ptr e std::make_unique (RAII): gerenciam a memoria de GRFConfig
+ *   de forma segura, liberando recursos automaticamente ao sair do escopo.
+ * - Validacao em tempo de compilacao (static_assert) e execucao: confere
+ *   hashes MD5 dos arquivos base via CheckExternalFiles e usa fmt::format_to
+ *   com std::back_inserter para montar mensagens de erro de forma eficiente.
+ * - Encapsulamento por ligacao interna: funcoes auxiliares sao marcadas como
+ *   static, expondo apenas pontos de entrada essenciais no cabecalho gfxinit.h.
+ */
+
 /** Offsets for loading the different "replacement" sprites in the files. */
 static constexpr std::span<const std::pair<SpriteID, SpriteID>> _landscape_spriteindexes[] = {
 	_landscape_spriteindexes_arctic,

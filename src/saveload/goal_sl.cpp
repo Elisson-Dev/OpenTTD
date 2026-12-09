@@ -16,6 +16,14 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - SERIALIZAÇÃO DE STRINGS E METADADOS DE VERSÃO]
+ * Além de inteiros e booleanos, `SaveLoad::String` serializa campos `std::string` aplicando
+ * regras de validação na leitura (`StringValidationSetting::AllowControlCode`), o que garante
+ * que textos vindos de arquivos externos ou saves antigos não contenham sequências inválidas.
+ * Os dois últimos campos (`progress` e `completed`) trazem `SaveLoadVersion::GoalProgressPlaneAcceleration`,
+ * informando ao motor de saveload que saves mais antigos não possuem essas colunas e devem
+ * manter os valores padrão inicializados na struct `Goal`.
+ */
 static const SaveLoad _goals_desc[] = {
 	SaveLoad::Variable<VarFileType::U16>("company", SLE_OBJECT_ADDRESS(Goal, company)),
 	SaveLoad::Variable<VarFileType::U16>("type", SLE_OBJECT_ADDRESS(Goal, type)),
@@ -25,6 +33,16 @@ static const SaveLoad _goals_desc[] = {
 	SaveLoad::Variable<VarFileType::Bool>("completed", SLE_OBJECT_ADDRESS(Goal, completed), SaveLoadVersion::GoalProgressPlaneAcceleration),
 };
 
+/* [ESTUDO - PADRÃO CHUNKHANDLER PARA POOLS DE OBJETOS]
+ * `GOALChunkHandler` é o exemplo mais limpo da arquitetura padrão de persistência no OpenTTD:
+ * - `ChunkType::Table` grava um cabeçalho com os nomes/tipos dos campos (`SlTableHeader`),
+ *   tornando o formato autodescritivo.
+ * - `Save()` percorre o pool de objetivos com range-based `for` sobre `Goal::Iterate()`.
+ * - `Load()` usa `SlCompatTableHeader` para unificar o carregamento de saves novos e antigos,
+ *   iterando sobre cada entrada presente no arquivo com `SlIterateArray()`.
+ * No fim do arquivo, `_goal_chunk_handlers` expõe a tabela via `extern const` para registro
+ * centralizado no subsistema de saveload.
+ */
 struct GOALChunkHandler : ChunkHandler {
 	GOALChunkHandler() : ChunkHandler("GOAL", ChunkType::Table) {}
 

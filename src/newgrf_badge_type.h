@@ -13,6 +13,21 @@
 #include "core/enum_type.hpp"
 #include "core/strong_typedef_type.hpp"
 
+/* [ESTUDO - TIPAGEM FORTE, ESPECIALIZACAO DE std::hash E BITSETS DE BADGES]
+ * Este cabecalho define os tipos fundamentais para o sistema de badges (etiquetas visuais e
+ * de filtragem) de objetos NewGRF no OpenTTD.
+ *
+ * Conceitos de C++ modernos em destaque:
+ * 1. StrongType::Typedef (phantom types): BadgeID e BadgeClassID encapsulam uint32_t com tags
+ *    distintas (struct BadgeIDTag / struct BadgeClassIDTag), impedindo em tempo de compilacao
+ *    a mistura acidental entre um ID de badge e um ID de classe de badge.
+ * 2. Especializacao total de template (template <> struct std::hash<BadgeClassID>): permite usar
+ *    BadgeClassID como chave em tabelas hash como std::unordered_map (BadgeFilterChoices),
+ *    delegando o calculo do hash ao tipo subjacente (base()) com garantia noexcept.
+ * 3. enum class com tipo base uint8_t combinado a EnumBitSet<BadgeFlag, uint8_t>: oferece
+ *    manipulacao segura de flags de bits com custo de apenas 1 byte em memoria.
+ */
+
 using BadgeID = StrongType::Typedef<uint32_t, struct BadgeIDTag, StrongType::Compare>;
 using BadgeClassID = StrongType::Typedef<uint32_t, struct BadgeClassIDTag, StrongType::Compare>;
 

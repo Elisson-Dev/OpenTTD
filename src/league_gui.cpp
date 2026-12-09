@@ -54,6 +54,19 @@ static inline StringID GetPerformanceTitleFromValue(uint value)
 	return _performance_titles[std::min(value, 1000u) >> 6];
 }
 
+/* [ESTUDO - GUILIST COM LAZY REBUILD, LAYOUT RTL E BIT-SHIFT EM TABELA DE LOOKUP]
+ * Implementa as janelas de tabela de liga de desempenho das companhias e tabelas customizadas
+ * de GameScripts no sistema de GUI do OpenTTD.
+ * Conceitos de C++17 e arquitetura em destaque:
+ * 1) Tabela de lookup O(1): `GetPerformanceTitleFromValue` usa `std::min(value, 1000u) >> 6`
+ *    (deslocamento de bits equivalente a divisao inteira por 64) para mapear pontuacoes em
+ *    titulos sem encadear dezenas de `if/else`.
+ * 2) `GUIList<const Company *>`: encapsula cache com reconstrucao e ordenacao sob demanda
+ *    (`NeedRebuild`, `ForceRebuild`, `Sort(&PerformanceSorter)`), iterando o pool de empresas
+ *    com `for (const Company *c : Company::Iterate())` e evitando realocacoes via `reserve()`.
+ * 3) Layout fluente e RTL: `Rect::Shrink`, `WithWidth(..., rtl)` e `Indent(..., rtl)` invertem
+ *    automaticamente as colunas para idiomas escritos da direita para a esquerda (TD_RTL).
+ */
 class PerformanceLeagueWindow : public Window {
 private:
 	GUIList<const Company *> companies{};

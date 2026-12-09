@@ -26,6 +26,19 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - GAME COORDINATOR, NAT TRAVERSAL (STUN) E CONECTORES ASSINCRONOS]
+ * Implementa a comunicacao com o Game Coordinator do OpenTTD, responsavel por
+ * listagem de servidores, codigos de convite e travessia de NAT (conexao direta,
+ * STUN hole punching e fallback).
+ * - Polimorfismo de conectores (TCPConnecter): NetworkDirectConnecter,
+ *   NetworkReuseStunConnecter e NetworkCoordinatorConnecter sobrescrevem OnConnect()
+ *   e OnFailure(), encapsulando cada estrategia de conexao assincrona.
+ * - Semantica de movimento e views: construtores aceitam std::string_view (sem copia
+ *   de hostname) e std::string &&token transferido via std::move(token).
+ * - Gerenciamento de estado e temporizacao: usa std::chrono::seconds e steady_clock
+ *   para heartbeats, alem de busca/remocao segura por iterador em this->connecter_pre.
+ */
+
 static const auto NETWORK_COORDINATOR_DELAY_BETWEEN_UPDATES = std::chrono::seconds(30); ///< How many time between updates the server sends to the Game Coordinator.
 ClientNetworkCoordinatorSocketHandler _network_coordinator_client; ///< The connection to the Game Coordinator.
 ConnectionType _network_server_connection_type = ConnectionType::Unknown; ///< What type of connection the Game Coordinator detected we are on.

@@ -14,6 +14,18 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - CONSTRUCAO ANSIOSA (EAGER) DE LISTAS FILTRADAS]
+ * `ScriptBridgeList` e `ScriptBridgeList_Length` herdam de `ScriptList` e populam seus
+ * itens diretamente no construtor (padrao de inicializacao imediata), reutilizando a
+ * propria fachada `ScriptBridge` como fonte unica de verdade para validacao e limites.
+ * - Iteracao limitada sobre catalogo estatico: o laco `for (uint8_t j = 0; j < MAX_BRIDGES; j++)`
+ *   varre todos os slots possiveis de pontes (incluindo tipos definidos por NewGRF) e usa
+ *   `ScriptBridge::IsValidBridge(j)` para filtrar apenas os ja disponiveis no ano atual.
+ * - `ScriptBridgeList_Length` aplica composicao de filtros no construtor: aceita um
+ *   `SQInteger length` e retem somente pontes cujo intervalo `[GetMinLength, GetMaxLength]`
+ *   comporta o vao desejado, inserindo o ID via `this->AddItem(j)` na estrutura de `ScriptList`.
+ */
+
 ScriptBridgeList::ScriptBridgeList()
 {
 	for (uint8_t j = 0; j < MAX_BRIDGES; j++) {

@@ -10,6 +10,19 @@
 #ifndef WIDGETS_TOOLBAR_WIDGET_H
 #define WIDGETS_TOOLBAR_WIDGET_H
 
+/* [ESTUDO - BARRAS PRINCIPAIS, OFFSETS DE MENU E SENTINELA DE TAMANHO]
+ * Define os widgets das duas barras superiores do OpenTTD: o modo de jogo
+ * (`ToolbarNormalWidgets`) e o Editor de Cenarios (`ToolbarEditorWidgets`).
+ * - Marcadores de offset via aliasing: `WID_TN_TRAINS = WID_TN_VEHICLE_START`
+ *   e `WID_TN_RAILS = WID_TN_BUILDING_TOOLS_START` permitem calcular indices
+ *   relativos por subtracao simples para despachar menus de veiculos e de
+ *   construcao em tabelas contiguas, sem multiplicar ramos condicionais.
+ * - Sentinela de contagem (`WID_TN_END`): colocada ao final do enum, fornece
+ *   em tempo de compilacao a quantidade total de widgets da barra normal.
+ * - Layout responsivo: `WID_TN_SWITCH_BAR` e `WID_TE_SWITCH_BAR` habilitam a
+ *   alternancia entre subconjuntos de botoes quando a janela e estreita.
+ */
+
 /** Widgets of the #MainToolbarWindow class. */
 enum ToolbarNormalWidgets : WidgetID {
 	WID_TN_PAUSE,         ///< Pause the game.

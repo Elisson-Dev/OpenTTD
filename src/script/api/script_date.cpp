@@ -15,6 +15,22 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - CONVERSÃO DE DATAS DE ECONOMIA E TIPAGEM FORTE NO MOTOR]
+ * ScriptDate traduz datas entre o inteiro simples usado em Squirrel (SQInteger
+ * e ScriptDate::Date) e os tipos fortemente tipados do subsistema TimerGameEconomy
+ * (Date, Year, YearMonthDay).
+ *
+ * Detalhes técnicos importantes:
+ * - Tipos fortes com .base() e inicialização por chaves: TimerGameEconomy::Date{date}
+ *   impede misturar acidentalmente datas, anos e inteiros comuns; .base() extrai
+ *   o valor numérico bruto apenas na fronteira da API.
+ * - Saturação segura com ClampTo<int32_t>(year): evita overflow/truncamento
+ *   silencioso ao converter um SQInteger (frequentemente 64 bits) para int32_t
+ *   antes de validar contra EconomyTime::MIN_YEAR e MAX_YEAR.
+ * - Adaptação de convenção de índice: o motor guarda meses em base 0 (0..11),
+ *   enquanto a API Squirrel expõe meses em base 1 (1..12), exigindo +1 e -1.
+ */
+
 /* static */ bool ScriptDate::IsValidDate(Date date)
 {
 	return date >= 0;

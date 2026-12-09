@@ -13,6 +13,23 @@
 #include "../core/label_type.hpp"
 #include "../core/string_consumer.hpp"
 
+/*
+ * [ESTUDO - BYTEREADER: ADAPTER COM EXCEÇÃO SENTINELA E CONCEPTS/REQUIRES DO C++20]
+ * ByteReader encapsula a leitura sequencial de pseudo-sprites NewGRF (formato binário
+ * little-endian) aplicando o padrão Adapter por composição sobre StringConsumer.
+ *
+ * Conceitos de C++17/20 e arquitetura demonstrados nesta classe:
+ * - Controle de EOF por exceção leve (OTTDByteReaderSignal): os métodos convertem o retorno
+ *   std::optional de StringConsumer (TryReadUint8/16LE/32LE, PeekUint32LE) em exceção se
+ *   faltarem bytes, evitando dezenas de ifs repetitivos nos handlers de cada Action;
+ * - Restrição de template com C++20 requires (template <typename T> requires
+ *   std::is_base_of_v<BaseLabel, T> T ReadLabel()): garante em tempo de compilação que só
+ *   tipos derivados de BaseLabel (como GrfID ou CargoLabel) sejam lidos com std::ranges::copy;
+ * - Decodificação de formato variável (ReadExtendedByte: 1 byte ou 0xFF + Word de 16 bits),
+ *   leitura de strings sem cópia via std::string_view (ReadString), lookahead (PeekDWord)
+ *   e const-correctness nos inspetores Remaining(), HasData() e GetBytesRead().
+ */
+
 class OTTDByteReaderSignal { };
 
 /** Class to read from a NewGRF file */

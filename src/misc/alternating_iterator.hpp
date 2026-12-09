@@ -12,6 +12,17 @@
 
 #include <ranges>
 
+/* [ESTUDO - ADAPTADOR DE ITERADOR CUSTOMIZADO E TRAITS DA STL]
+ * AlternatingIterator percorre um intervalo partindo de um elemento central (middle) e
+ * alternando entre elementos antes e depois dele (ex.: middle, middle-1, middle+1, ...),
+ * padrao util quando se deseja priorizar itens proximos a um ponto de referencia.
+ * - Iterator traits (value_type, difference_type, iterator_category, pointer, reference):
+ *   aliases exigidos pela biblioteca padrao para que algoritmos e ranges reconhecam a
+ *   categoria (std::forward_iterator_tag) e os tipos manipulados por este iterador.
+ * - operator++() (pre-incremento) retorna referencia (*this) sem copia; operator++(int)
+ *   (pos-incremento, com parametro int ficticio) faz uma copia antes de avancar.
+ * - operator<=> (C++20) com std::strong_ordering ordena iteradores pela posicao logica.
+ */
 /**
  * Iterator that alternately takes from the "middle" of a range.
  * @tparam Titer Type of iterator.
@@ -118,6 +129,15 @@ private:
 	}
 };
 
+/* [ESTUDO - STD::RANGES::VIEW_INTERFACE (CRTP) E CONCEPTS C++20]
+ * AlternatingView encapsula o intervalo e o ponto medio para uso direto em laços
+ * range-based for (for (auto &x : AlternatingView(lista, meio))).
+ * - Heranca de std::ranges::view_interface (padrao CRTP): fornece metodos convenientes
+ *   de views do C++20 automaticamente a partir de begin() e end().
+ * - std::ranges::viewable_range auto &&range: combina "abbreviated function template"
+ *   (parametro auto) com um Concept do C++20 que restringe o argumento em tempo de
+ *   compilacao apenas a colecoes iteraveis validas, usando referencia universal (&&).
+ */
 template <typename Titer>
 class AlternatingView : public std::ranges::view_interface<AlternatingIterator<Titer>> {
 public:

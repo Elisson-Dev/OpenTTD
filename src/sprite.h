@@ -15,6 +15,23 @@
 
 #include "table/sprites.h"
 
+/* [ESTUDO - LAYOUTS DE SPRITES, POLIMORFISMO COM STD::SPAN E WRAPPERS INLINE]
+ * Este cabecalho define as estruturas geometricas (`SpriteBounds`,
+ * `DrawTileSeqStruct`) e a abstracao `DrawTileSprites` que unifica layouts
+ * estaticos compilados no jogo (`DrawTileSpriteSpan`) e layouts dinamicos de
+ * NewGRF (`NewGRFSpriteLayout`) sob uma mesma interface de desenho.
+ *
+ * Destaques de C++ e Arquitetura:
+ * - Heranca de `SpriteBounds` + construtores `constexpr`: permite declarar
+ *   tabelas constantes de sprites de edificios/estacoes em memoria somente
+ *   leitura, avaliadas em tempo de compilacao.
+ * - Interface virtual com `std::span<const DrawTileSeqStruct> GetSequence()`:
+ *   retorna uma visao contigua sem alocar memoria, independente de a sequencia
+ *   vir de um array estatico ou de um `std::vector` dinamico.
+ * - Wrappers `inline` especializados (`DrawRailTileSeq`, `DrawOrigTileSeq`,
+ *   `DrawNewGRFTileSeq`): evitam parametros booleanos crípticos nos chamadores.
+ */
+
 struct SpriteBounds {
 	Coord3D<int8_t> origin; ///< Position of northern corner within tile.
 	Coord3D<uint8_t> extent; ///< Size of bounding box.

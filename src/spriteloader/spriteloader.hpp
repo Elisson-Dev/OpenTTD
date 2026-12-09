@@ -10,6 +10,18 @@
 #ifndef SPRITELOADER_HPP
 #define SPRITELOADER_HPP
 
+/*
+ * [ESTUDO - PIPELINE DE SPRITES: LOADER -> COMMONPIXEL -> ENCODER + ALLOCATOR]
+ * O OpenTTD suporta multiplos formatos de arquivo (GRF 8bpp, PNG 32bpp) e
+ * multiplos blitters de tela (8bpp simples, 32bpp otimizado, SSE/AVX).
+ * Para evitar uma explosao combinatoria (M formatos x N blitters), este arquivo
+ * define um formato intermediario comum (`SpriteLoader::CommonPixel`: R, G, B,
+ * Alpha e canal de remapeamento `m`) e tres interfaces desacopladas:
+ * - `SpriteLoader`: decodifica do disco para `CommonPixel` em cada `ZoomLevel`.
+ * - `SpriteEncoder`: converte de `CommonPixel` para o formato interno do blitter.
+ * - `SpriteAllocator`: abstrai onde a memoria final sera alocada (ex.: SpriteCache),
+ *   usando o padrao NVI (`template Allocate<T>` chamando `protected virtual AllocatePtr`).
+ */
 #include "../core/alloc_type.hpp"
 #include "../core/enum_type.hpp"
 #include "../gfx_type.h"
@@ -76,6 +88,14 @@ public:
 		 */
 		void AllocateData(ZoomLevel zoom, size_t size) { this->data = Sprite::buffer[zoom].ZeroAllocate(size); }
 	private:
+		/*
+		 * [ESTUDO - BUFFER ESTATICO REUTILIZAVEL PARA EVITAR MILHARES DE malloc/free]
+		 * Carregar dezenas de milhares de sprites alocando/liberando memoria a
+		 * cada imagem seria lento e fragmentaria o heap. `Sprite::buffer` guarda
+		 * um `ReusableBuffer` por nivel de zoom que so cresce quando precisa,
+		 * reutilizando sempre o mesmo bloco de memoria! (Por isso o comentario
+		 * avisa que so pode haver um sprite em transito por vez.)
+		 */
 		/** Allocated memory to pass sprite data around */
 		static SpriteCollMap<ReusableBuffer<SpriteLoader::CommonPixel>> buffer;
 	};

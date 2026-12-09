@@ -16,6 +16,18 @@
 #include "../../station_type.h"
 #include "../../track_type.h"
 
+/* [ESTUDO - BITSETS FORTEMENTE TIPADOS E ENUMS DINAMICOS NEWGRF]
+ * ScriptRail define a interface publica de infraestrutura ferroviaria para Squirrel.
+ * Observe como tipos modernos do nucleo do OpenTTD sao projetados para a API de script:
+ * - RailTrack usa ::TrackBits{Track::X}.base() para extrair o valor inteiro do bitset
+ *   fortemente tipado em tempo de compilacao, mapeando os 6 trilhos possiveis por tile.
+ * - SignalType converte ::SignalType via to_underlying() e combina sinais de mao dupla
+ *   com a mascara de bit SIGNALTYPE_TWOWAY (operador |).
+ * - RailType declara apenas RAILTYPE_INVALID = -1 porque os tipos de trilho concretos
+ *   sao dinamicos e extensives por NewGRFs (descobertos em tempo de execucao via
+ *   ScriptRailTypeList).
+ */
+
 /**
  * Class that handles all rail related functions.
  * @api ai game

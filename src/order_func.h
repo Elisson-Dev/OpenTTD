@@ -7,6 +7,18 @@
 
 /** @file order_func.h Functions related to orders. */
 
+/*
+ * [ESTUDO - ROBUSTEZ: Execução de Ordens e Proteção Contra Loops Infinitos]
+ * `ProcessOrders(Vehicle *v)` é o "interpretador" chamado quando um veículo
+ * chega ao seu destino para decidir qual é a próxima ordem da lista.
+ *
+ * Repare no parâmetro `int conditional_depth = 0` em `UpdateOrderDest` e
+ * `GetOrderDistance`: como o jogador pode criar saltos condicionais (`OT_CONDITIONAL`),
+ * nada impede um jogador de criar "Ordem 1: pular para Ordem 2" e "Ordem 2: pular
+ * para Ordem 1"! Contar a profundidade de saltos (`conditional_depth`) impede que
+ * o interpretador entre em **loop infinito** e trave o jogo!
+ */
+
 #ifndef ORDER_FUNC_H
 #define ORDER_FUNC_H
 

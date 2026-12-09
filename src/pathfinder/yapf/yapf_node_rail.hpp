@@ -16,6 +16,18 @@
 #include "yapf_node.hpp"
 #include "yapf_type.hpp"
 
+/* [ESTUDO - BIT-PACKING, HASH INTRUSIVO, CRTP E UNION DE FLAGS]
+ * Define as estruturas de dados de busca e cache do YAPF ferroviario:
+ * 1) `CYapfRailSegmentKey` compacta `TileIndex` e `Trackdir` em um unico
+ *    `uint32_t` via deslocamento de bits (`(tile << 4) | to_underlying(td)`),
+ *    tornando hash e `operator==` operacoes de uma instrucao de CPU.
+ * 2) `CYapfRailSegment` e um no de tabela hash intrusiva (`hash_next` embutido
+ *    na propria struct), evitando alocacoes extras de nos de lista encadeada.
+ * 3) `CYapfRailNode` herda de `CYapfNodeT<..., CYapfRailNode>` (CRTP) para que
+ *    o ponteiro `parent` ja tenha o tipo derivado sem casts; tambem usa `union`
+ *    (`flags_u`) para copiar ou zerar todas as flags herdadas de uma so vez.
+ */
+
 /** key for cached segment cost for rail YAPF */
 struct CYapfRailSegmentKey {
 	uint32_t value;

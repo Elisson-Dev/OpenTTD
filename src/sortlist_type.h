@@ -10,6 +10,21 @@
 #ifndef SORTLIST_TYPE_H
 #define SORTLIST_TYPE_H
 
+/*
+ * [ESTUDO - LISTA GENERICA DE GUI (`GUIList`), METAPROGRAMACAO E SFINAE]
+ * Quase todas as listas ordenaveis e filtraveis das janelas do OpenTTD (veiculos,
+ * estacoes, cidades, industrias, servidores) usam este template `GUIList<T, P, F>`,
+ * que herda de `std::vector<T>`.
+ *
+ * Conceitos avancados de C++ moderno demonstrados aqui:
+ * - `std::conditional_t<std::is_same_v<P, std::nullptr_t>, ...>`: escolhe em
+ *   tempo de compilacao se o comparador aceita 2 argumentos `(a, b)` ou 3
+ *   argumentos `(a, b, params)`, eliminando overhead quando `P` nao e usado.
+ * - SFINAE nos construtores (`std::enable_if_t<...>`): habilita o construtor
+ *   sem argumentos quando `P == nullptr_t` e exige `const P &params` caso contrario.
+ * - `std::span<SortFunction * const>`: referencia uma tabela constante de
+ *   ponteiros para funcoes de ordenacao sem copiar nem alocar memoria.
+ */
 #include "core/enum_type.hpp"
 #include "timer/timer_game_tick.h"
 
@@ -270,6 +285,15 @@ public:
 		return this->flags.Test(SortListFlag::Desc);
 	}
 
+	/*
+	 * [ESTUDO - INVERTER EM O(N) vs REORDENAR EM O(N log N) E `if constexpr`]
+	 * Em `ToggleSortOrder()`, como a lista ja esta ordenada, inverter a ordem
+	 * crescente <-> decrescente usa `std::reverse` em O(N), muito mais rapido e
+	 * seguro do que rodar `std::sort` de novo sobre uma lista invertida.
+	 * Em `Sort()`, `if constexpr` compila apenas o ramo valido para o tipo `P`,
+	 * adaptando o comparador com uma lambda `[&](const T &a, const T &b)` que
+	 * inverte `a` e `b` quando `desc` e verdadeiro.
+	 */
 	/**
 	 * Toggle the sort order
 	 *  Since that is the worst condition for the sort function
@@ -358,6 +382,13 @@ public:
 		}
 	}
 
+	/*
+	 * [ESTUDO - REMOCAO SEGURA DURANTE ITERACAO EM `std::vector`]
+	 * Nunca faça `erase(it)` e depois `it++` no mesmo passo, pois `erase`
+	 * invalida o iterador! O padrao correto mostrado abaixo guarda o iterador
+	 * retornado (`it = std::vector<T>::erase(it)`), que ja aponta para o proximo
+	 * elemento, e so incrementa `it++` no ramo `else`.
+	 */
 	/**
 	 * Filter the list.
 	 *

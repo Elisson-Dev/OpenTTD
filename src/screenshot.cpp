@@ -33,6 +33,22 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - ARQUITETURA DE PROVIDERS E RECURSOS DO C++20 EM SCREENSHOTS]
+ * Este arquivo orquestra a geracao de capturas de tela, mapas completos,
+ * minimapas e heightmaps, desacoplando a renderizacao dos formatos de saida.
+ * Destaques de C++20 e arquitetura:
+ * - Padrao Provider/Plugin ("ProviderManager<ScreenshotProvider>"): busca
+ *   codificadores registrados (PNG, BMP, PCX) usando "std::ranges::find" com
+ *   projecao de ponteiro-para-metodo ("&ScreenshotProvider::GetName").
+ * - Inicializadores designados do C++20 (".dst_ptr = buf, .left = 0, ...")
+ *   ao montar DrawPixelInfo, tornando claro cada campo inicializado.
+ * - RAII encadeado com "AutoRestoreBackup": redireciona temporariamente o
+ *   alvo global "_screen", "_cur_dpi" e "_screen_disable_anim" enquanto
+ *   LargeWorldCallback renderiza faixas horizontais de 1600px sem estourar RAM.
+ * - "std::string_view", "ends_with(\"#\")" (C++20) e "fmt::format": manipulacao
+ *   segura de nomes e numeracao sequencial de arquivos sem buffers C brutos.
+ */
+
 static const std::string_view SCREENSHOT_NAME = "screenshot"; ///< Default filename of a saved screenshot.
 static const std::string_view HEIGHTMAP_NAME  = "heightmap";  ///< Default filename of a saved heightmap.
 

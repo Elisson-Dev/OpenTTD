@@ -10,6 +10,18 @@
 #ifndef WIDGETS_NETWORK_WIDGET_H
 #define WIDGETS_NETWORK_WIDGET_H
 
+/* [ESTUDO - CONTRATOS DO LOBBY E CRIACAO DE SERVIDORES MULTIPLAYER]
+ * Este cabeçalho concentra todos os contratos de widgets do ciclo de vida
+ * multiplayer no OpenTTD. A primeira metade cobre o navegador de servidores
+ * (`NetworkGameWidgets`) e o assistente de hospedagem (`NetworkStartServerWidgets`).
+ *
+ * Todos os enums fixam o tipo subjacente `: WidgetID` (C++11) e adotam
+ * prefixos únicos (`WID_NG_*`, `WID_NSS_*`) para evitar conflito de símbolos.
+ * Destaque arquitetural para os pares de seletores (`WID_NG_NEWGRF_SEL` e
+ * `WID_NG_NEWGRF_MISSING_SEL`), que ocultam ou exibem botões de inspeção e
+ * download de NewGRFs faltantes conforme a compatibilidade do servidor escolhido.
+ */
+
 /** Widgets of the #NetworkGameWindow class. */
 enum NetworkGameWidgets : WidgetID {
 	WID_NG_MAIN,               ///< Main panel.
@@ -71,6 +83,16 @@ enum NetworkStartServerWidgets : WidgetID {
 
 	WID_NSS_CANCEL,            ///< 'Cancel' button.
 };
+
+/* [ESTUDO - GESTAO DE SESSAO, GAME COORDINATOR E DIALOGOS DE CONSENTIMENTO]
+ * A segunda metade reúne contratos usados durante a conexão e a partida ativa:
+ * `ClientListWidgets` (lista de empresas/clientes, visibilidade, tipo de
+ * conexão e código de convite gerenciado pelo Game Coordinator, usando
+ * `WID_CL_SERVER_SELECTOR` para ocultar controles exclusivos do host),
+ * `NetworkJoinStatusWidgets` (barra de progresso de entrada no servidor) e
+ * os diálogos de consentimento explícito para relay TURN (`NetworkAskRelayWidgets`)
+ * e telemetria opt-in (`NetworkAskSurveyWidgets`).
+ */
 
 /** Widgets of the #NetworkClientListWindow class. */
 enum ClientListWidgets : WidgetID {

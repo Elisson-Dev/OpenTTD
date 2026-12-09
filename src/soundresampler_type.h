@@ -13,6 +13,21 @@
 #include "provider_manager.h"
 #include "sound_type.h"
 
+/* [ESTUDO - CONTRATO POLIMORFICO DE REAMOSTRAGEM E STRATEGY PATTERN]
+ * Este cabecalho declara a interface abstrata `SoundResampler`, permitindo que
+ * diferentes backends de reamostragem (como `libsoxr`, quando compilado com
+ * suporte opcional) sejam plugados e descobertos dinamicamente em runtime.
+ *
+ * Destaques de C++ e Arquitetura:
+ * - Padrao Strategy + Registro por Prioridade: herda de `PriorityBaseProvider`
+ *   e se registra no `ProviderManager<SoundResampler>` no construtor (e faz
+ *   `Unregister` no destrutor virtual), desacoplando `soundloader.cpp` de
+ *   dependencias externas opcionais.
+ * - `std::string_view` (C++17): recebe nome e descricao sem alocar memoria.
+ * - Metodo virtual puro `Resample(SoundEntry &, uint32_t) const = 0`: retorna
+ *   `true` quando a conversao e concluida, encerrando a busca por provedores.
+ */
+
 /** Base interface for a SoundResampler implementation. */
 class SoundResampler : public PriorityBaseProvider<SoundResampler> {
 public:

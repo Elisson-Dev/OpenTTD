@@ -148,6 +148,43 @@
 
 #include "safeguards.h"
 
+/*
+ * [ESTUDO - VISÃO GERAL: Geração Procedural de Terreno (TerraGenesis Perlin)]
+ * Como um computador inventa montanhas, vales, ilhas e costas que parecem
+ * naturais — e ainda consegue recriar EXATAMENTE o mesmo mapa a partir de um
+ * único número (a semente / `seed`)?
+ *
+ * O segredo é combinar várias "camadas" (oitavas / frequências) de ruído:
+ * - Frequências baixas (passos largos) desenham continentes e grandes cordilheiras;
+ * - Frequências médias adicionam morros e vales;
+ * - Frequências altas (passos de 1 tile) acrescentam pequenos relevos locais.
+ *
+ * O pipeline executado por `GenerateTerrainPerlin()` (no fim deste arquivo) é:
+ *   1. `AllocHeightMap()` -> Aloca uma grade temporária de alturas (em ponto fixo);
+ *   2. `HeightMapGenerate()` -> Gera o relevo bruto subdividindo a grade passo a passo;
+ *   3. `HeightMapNormalize()` -> Ajusta nível do mar (histograma), esculpe costas,
+ *      suaviza penhascos impossíveis, aplica curvas senoidais e variedade regional;
+ *   4. Transfere as alturas finais para o mapa real do OpenTTD (`SetTileHeight`).
+ *
+ * Nota sobre `static` em funções/variáveis fora de classes:
+ * Aqui quase tudo está marcado como `static`. Em C++, no escopo global de um
+ * `.cpp`, `static` significa "ligação interna" (privado a este arquivo).
+ */
+
+/*
+ * [ESTUDO - C++ / ALGORITMOS: Aritmética de Ponto Fixo (Fixed-Point)]
+ * Em vez de usar `float` ou `double` (que podem arredondar de formas levemente
+ * diferentes entre CPUs diferentes e quebrar o determinismo no multiplayer!),
+ * o TGP guarda alturas e amplitudes em inteiros usando **ponto fixo**:
+ *
+ * - `Height` (`int16_t`) reserva os 4 bits menos significativos como parte
+ *   fracionária (`HEIGHT_DECIMAL_BITS = 4`). Ou seja, o valor inteiro `1` do
+ *   jogo é representado por `1 << 4 = 16` (precisão de 1/16 = 0,0625!).
+ * - `Amplitude` (`int`) reserva 10 bits fracionários (`1 << 10 = 1024`).
+ *
+ * As funções `I2H`, `H2I` e `A2H` abaixo convertem entre essas escalas usando
+ * deslocamento de bits (`<<` multiplica por potência de 2; `>>` divide).
+ */
 /** Fixed point type for heights */
 using Height = int16_t;
 static const int HEIGHT_DECIMAL_BITS = 4;
@@ -156,6 +193,21 @@ static const int HEIGHT_DECIMAL_BITS = 4;
 using Amplitude = int;
 static const int AMPLITUDE_DECIMAL_BITS = 10;
 
+/*
+ * [ESTUDO - ESTRUTURA DE DADOS: Matriz 2D Achatada em `std::vector` 1D]
+ * Um mapa de `size_x` por `size_y` tiles possui `(size_x + 1) * (size_y + 1)`
+ * vértices/cantos (pense em uma folha quadriculada: 4 quadrados em linha têm
+ * 5 linhas verticais separando-os).
+ *
+ * Em vez de um vetor de vetores (`std::vector<std::vector<Height>>`, que
+ * fragmenta a memória e piora o cache da CPU), guardamos tudo em um único
+ * bloco contíguo `std::vector<Height> h` e calculamos a posição 2D com a
+ * fórmula clássica: `indice = x + y * dim_x`.
+ *
+ * Repare no retorno `Height &` (referência, com `&`): retornar uma referência
+ * permite usar `_height_map.height(x, y)` tanto para LER quanto para ESCREVER
+ * diretamente na célula (`_height_map.height(x, y) = 10;`), sem copiar dados.
+ */
 /** Height map - allocated array of heights (Map::SizeX() + 1) * (Map::SizeY() + 1) */
 struct HeightMap
 {
@@ -365,6 +417,24 @@ static inline Height RandomHeight(Amplitude r_max)
 	return A2H(RandomRange(2 * r_max + 1) - r_max);
 }
 
+/*
+ * [ESTUDO - ALGORITMO: Subdivisão Multi-Oitava Otimizada (`HeightMapGenerate`)]
+ * Em vez de recalcular a função matemática de ruído do zero para cada tile em
+ * cada oitava (o que seria lento em mapas 4096x4096), o OpenTTD usa uma técnica
+ * semelhante ao algoritmo Diamond-Square / subdivisão de grade:
+ *
+ * - Começa com um passo largo (`step` = potência de 2, ex: 64, 32, 16... até 1).
+ * - Na primeira rodada (`first == true`), sorteia alturas aleatórias nos pontos
+ *   espaçados de `step` em `step`.
+ * - Nas rodadas seguintes, reduz `step` pela metade:
+ *     1) Interpola horizontalmente (média dos vizinhos esquerda/direita);
+ *     2) Interpola verticalmente (média dos vizinhos cima/baixo);
+ *     3) Soma um novo ruído aleatório com amplitude menor em cada ponto.
+ *
+ * Resultado: cada ponto é sorteado apenas uma vez via `RandomHeight()` (que usa
+ * o PRNG determinístico `RandomRange()`), garantindo velocidade e 100% de
+ * reprodutibilidade a partir da mesma semente.
+ */
 /**
  * Base Perlin noise generator - fills height map with raw Perlin noise.
  *
@@ -431,6 +501,21 @@ static void HeightMapGenerate()
 	}
 }
 
+/*
+ * [ESTUDO - C++: Histograma e Aritmética de Ponteiros (`hist_buf - h_min`)]
+ * Um histograma conta quantos tiles existem em cada altitude do mapa.
+ * Como o ruído bruto pode gerar alturas NEGATIVAS (ex: `h_min = -500`), não
+ * poderíamos usar `hist_buf[-500]` diretamente em um array que começa no índice 0.
+ *
+ * Truque clássico de C/C++: `int *hist = hist_buf - h_min;` desloca o ponteiro
+ * "virtualmente" para trás. Assim, quando o laço faz `hist[h]++` com `h = h_min`,
+ * o endereço acessado é `(hist_buf - h_min) + h_min = hist_buf[0]`!
+ * (Atenção didática: este ponteiro só é seguro para desreferenciar enquanto
+ * `h` estiver garantidamente no intervalo `[h_min, h_max]`, verificado pelos `assert`s.)
+ *
+ * O laço `for (const Height &h : _height_map.h)` é um *range-based for* (C++11):
+ * percorre todos os elementos do vetor sem precisar gerenciar índice `i`.
+ */
 /**
  * Create histogram and return pointer to its base point - to the count of zero heights.
  * @param h_min The minimum height for the histogram.
@@ -451,6 +536,18 @@ static int *HeightMapMakeHistogram(Height h_min, [[maybe_unused]] Height h_max, 
 	return hist;
 }
 
+/*
+ * [ESTUDO - MATEMÁTICA DE TERRENO: Redistribuição Senoidal]
+ * Depois de gerar o ruído e definir o nível do mar, a distribuição de alturas
+ * tende a ficar concentrada demais no meio. As funções `SineTransform*` abaixo
+ * normalizam cada altura para `[0.0, 1.0]` e aplicam `sin(...)` para moldar
+ * o "caráter" de cada clima:
+ * - `SineTransformLowlands` (Trópico): esmaga a metade inferior para criar
+ *   amplas planícies baixas;
+ * - `SineTransformNormal` (Temperado/Toyland): curva em S equilibrada;
+ * - `SineTransformPlateaus` (Ártico): concentra mais tiles em platôs altos
+ *   (ótimo para áreas nevadas).
+ */
 /**
  * Adjust the landscape to create lowlands on average (tropic landscape).
  * @param fheight The height to adjust.
@@ -566,6 +663,23 @@ static void HeightMapSineTransform(Height h_min, Height h_max)
 	}
 }
 
+/*
+ * [ESTUDO - C++ MODERNO & ALGORITMOS: Curvas Regionais, `std::span` e Bitmask]
+ * Sem esta etapa, o mapa inteiro teria o mesmo "estilo" de relevo em todo lugar.
+ * `HeightMapCurves` cria uma grade grossa (baixa resolução) onde cada célula
+ * sorteia um de 4 perfis de curva (desde planícies até picos íngremes) e faz
+ * **interpolação bilinear** suave entre os 4 cantos da célula para evitar
+ * degraus visíveis entre regiões.
+ *
+ * Destaques de C++ para estudar dentro desta função:
+ * 1. `struct ControlPoint` declarada DENTRO da função (escopo local);
+ * 2. `#define F(...)` seguido de `#undef F` logo abaixo — limita o alcance da
+ *    macro apenas às 4 linhas da tabela;
+ * 3. `std::span<const ControlPoint>` (C++20): uma "visão" leve (ponteiro + tamanho)
+ *    que aponta para arrays de tamanhos diferentes (3, 4 ou 5 pontos) sem copiar nada;
+ * 4. `uint corner_bits` (máscara de bits): liga apenas os bits das curvas usadas
+ *    nos 4 cantos atuais para não desperdiçar CPU calculando curvas desnecessárias.
+ */
 /**
  * Additional map variety is provided by applying different curve maps
  * to different parts of the map. A randomized low resolution grid contains
@@ -699,6 +813,18 @@ static void HeightMapCurves(uint level)
 	}
 }
 
+/*
+ * [ESTUDO - ALGORITMO + C++17/20: Calibrando o Nível do Mar com Histograma]
+ * Se o jogador pediu "25% de água", qual altitude deve virar o nível do mar?
+ * Em vez de ordenar milhões de tiles (o que custaria O(N log N)), esta função:
+ * 1. Usa `auto [h_min, h_max] = std::ranges::minmax(_height_map.h);`
+ *    (C++20 Ranges + *Structured Bindings* do C++17 para receber mínimo e máximo
+ *    em duas variáveis locais de uma só vez);
+ * 2. Monta o histograma em tempo linear O(N);
+ * 3. Sobe a altura `h_water_level` somando os contadores do histograma até atingir
+ *    `desired_water_tiles`;
+ * 4. Reescalona todas as alturas acima da água para `[0, h_max_new)` e zera o mar.
+ */
 /**
  * Adjusts heights in height map to contain required amount of water tiles.
  * @param water_percent Fixed point water percentage on the map.
@@ -773,6 +899,16 @@ static void HeightMapCoastLines(BorderFlags water_borders)
 	/* Smoother perlin noise is used to add more depth to the coastline as the smallest edge increases in length */
 	const int smooth_distance = std::min(smallest_size / 32, 32);
 
+	/*
+	 * [ESTUDO - C++11: Expressão Lambda (`auto get_depth = [&](...)`)]
+	 * Uma *lambda* é uma pequena função anônima criada localmente dentro de outra
+	 * função — perfeita para evitar repetir a mesma fórmula 4 vezes (uma para cada
+	 * borda do mapa: NE, SW, NW, SE).
+	 *
+	 * O `[&]` no início é a **lista de captura por referência**: permite que o
+	 * corpo da lambda leia `smooth_distance` e `jagged_distance` definidos acima
+	 * sem precisar passá-los como parâmetros extras em toda chamada.
+	 */
 	/* Function to get the distance from the edge at x (the coastline is actually 1D noise).
 	 * p1, p2, p3 are small prime numbers so the sequences aren't identical.
 	 */
@@ -882,6 +1018,20 @@ static void HeightMapSmoothCoasts(BorderFlags water_borders)
 	}
 }
 
+/*
+ * [ESTUDO - ALGORITMO ELEGANTE: Suavização de Encostas em 2 Passagens O(N)]
+ * No OpenTTD não existem penhascos verticais: dois tiles vizinhos não podem ter
+ * diferença de altura maior que `dh_max`. Como consertar o mapa inteiro rápido?
+ *
+ * Este algoritmo usa uma técnica clássica de **Programação Dinâmica em 2 passagens**:
+ * 1. Primeira varredura (canto superior-esquerdo -> inferior-direito): garante que
+ *    nenhum tile seja mais alto que seu vizinho de cima ou da esquerda + `dh_max`;
+ * 2. Segunda varredura (canto inferior-direito -> superior-esquerdo): faz o mesmo
+ *    olhando os vizinhos de baixo e da direita.
+ *
+ * Com apenas duas passadas lineares pela grade, toda a inclinação do mapa fica
+ * matematicamente garantida dentro do limite!
+ */
 /**
  * This routine provides the essential cleanup necessary before OTTD can
  * display the terrain. When generated, the terrain heights can jump more than
@@ -937,6 +1087,18 @@ static void HeightMapNormalize()
 	}
 }
 
+/*
+ * [ESTUDO - ALGORITMO: Ruído de Perlin Clássico (Hash + Interpolação + Oitavas)]
+ * Diferente do terreno principal (que usa subdivisão da grade), o recorte das
+ * linhas costeiras usa o ruído de Perlin clássico em 3 camadas de funções:
+ * 1. `IntNoise(x, y, prime)`: função de hash determinística que mistura bits
+ *    (`<<`, `^` XOR) e números primos grandes para gerar um pseudo-aleatório
+ *    entre `-1.0` e `+1.0` para qualquer coordenada inteira `(x, y)`;
+ * 2. `LinearInterpolate` + `InterpolatedNoise`: para coordenadas quebradas
+ *    (ex: `x = 3.7`), busca os 4 cantos inteiros ao redor e interpola suavemente;
+ * 3. `PerlinCoastNoise2D`: soma `OCTAVES = 6` camadas dobrando a frequência
+ *    (`frequency *= 2.0`) e reduzindo a amplitude (`amplitude *= p`) a cada laço.
+ */
 /**
  * The Perlin Noise calculation using large primes
  * The initial number is adjusted by two values; the generation_seed, and the
@@ -1047,6 +1209,19 @@ static void TgenSetTileHeight(TileIndex tile, int height)
 	}
 }
 
+/*
+ * [ESTUDO - PONTO DE ENTRADA DO TGP: Orquestração e Limpeza Segura]
+ * Esta é a função pública chamada por `genworld.cpp` quando o mapa usa
+ * TerraGenesis Perlin. Observe o ciclo de vida cuidadoso da memória:
+ * 1. `AllocHeightMap()` aloca o buffer temporário;
+ * 2. `GenerateWorldSetAbortCallback(FreeHeightMap)` registra a função de limpeza
+ *    para o caso de o jogador cancelar a geração no meio;
+ * 3. `HeightMapGenerate()` e `HeightMapNormalize()` calculam todo o relevo e
+ *    atualizam a barra de progresso (`IncreaseGeneratingWorldProgress`);
+ * 4. O laço final converte cada altura de ponto fixo (`H2I`) para inteiro,
+ *    aplica `Clamp(..., 0, max_height)` e grava no mapa oficial com `SetTileHeight`;
+ * 5. `FreeHeightMap()` libera o buffer e desregistra o callback (`nullptr`).
+ */
 /**
  * The main new land generator using Perlin noise. Desert landscape is handled
  * different to all others to give a desert valley between two high mountains.

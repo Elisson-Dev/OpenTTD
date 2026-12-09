@@ -18,6 +18,22 @@
 #include "rail.h"
 #include "linkgraph/linkgraph_type.h"
 
+/* [ESTUDO - API FUNCIONAL DE ESTAÇÕES E CÁLCULOS DE INFRAESTRUTURA]
+ * Seguindo a convenção `*_func.h` do OpenTTD, este cabeçalho expõe apenas funções
+ * livres que operam sobre estações (avaliação, área de cobertura, aceitação de
+ * carga, docas, ruído de aeroportos e integração com o linkgraph), mantendo o
+ * acoplamento baixo ao evitar a inclusão completa de `station_base.h`.
+ * Destaques de C++ moderno e engenharia de simulação:
+ * 1. `std::pair<CargoArray, CargoTypes>` em `GetAcceptanceAroundTiles`: retorna
+ *    quantidades e máscara de tipos aceitos de forma coesa e legível.
+ * 2. Sobrecarga de funções (`IncreaseStats`): oferece duas assinaturas distintas
+ *    para atualizar estatísticas de fluxo tanto a partir de um `Vehicle` quanto
+ *    diretamente por aresta do grafo de distribuição de cargas.
+ * 3. `inline Money StationMaintenanceCost`: calcula o custo superlinear usando
+ *    aritmética inteira determinística (`IntSqrt` e deslocamento `>> 7`), evitando
+ *    ponto flutuante para não causar dessincronização entre plataformas.
+ */
+
 void ModifyStationRatingAround(TileIndex tile, Owner owner, int amount, uint radius);
 
 void ShowStationViewWindow(StationID station);

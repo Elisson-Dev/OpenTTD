@@ -10,6 +10,21 @@
 #ifndef QUERYSTRING_GUI_H
 #define QUERYSTRING_GUI_H
 
+/*
+ * [ESTUDO - COMPOSICAO DE UI (`QueryString`), SENTINELAS E TECLADO VIRTUAL (OSK)]
+ * Enquanto `Textbuf` cuida apenas do texto e do cursor, `QueryString` conecta
+ * esse buffer a um widget real de uma janela (`Window` + `WidgetID`) usando
+ * composicao (`Textbuf text` como membro em vez de heranca).
+ *
+ * Detalhes praticos:
+ * - `std::optional<std::string> orig`: guarda o texto original antes da edicao
+ *   apenas quando necessario (ex.: para restaurar ao cancelar).
+ * - Constantes negativas (`ACTION_NOTHING = -1`, `ACTION_DESELECT = -2`,
+ *   `ACTION_CLEAR = -3`): valores sentinela que distinguem acoes especiais de
+ *   IDs positivos de botoes de janela (`ok_button`, `cancel_button`).
+ * - `ptrdiff_t` em `GetCharAtPosition`: tipo padrao com sinal para diferencas
+ *   de indice/ponteiro, permitindo retornar `-1` quando o clique esta fora.
+ */
 #include "textbuf_type.h"
 #include "window_gui.h"
 

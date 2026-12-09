@@ -7,6 +7,23 @@
 
 /** @file string_base.h Base types for interacting with strings. */
 
+/*
+ * [ESTUDO - UNICODE NA PRÁTICA: Grapheme Clusters vs Codepoints (`StringIterator`)]
+ * Mesmo depois de decodificar UTF-8 em *codepoints* (`Utf8View`), um único
+ * "caractere visível" na tela ainda pode ser formado por VÁRIOS codepoints
+ * juntos (chamado de **Grapheme Cluster**, ex: uma letra + acento combinante,
+ * ou emojis compostos).
+ *
+ * Quando o jogador aperta a seta esquerda/direita ou Backspace numa caixa de
+ * texto, o cursor precisa pular o *grapheme cluster* inteiro (ou uma palavra
+ * inteira com Ctrl+Seta), e não quebrar um caractere no meio!
+ *
+ * `StringIterator` é uma interface polimórfica criada via método fábrica
+ * `StringIterator::Create()` (que escolhe a biblioteca ICU quando disponível,
+ * ou uma implementação simplificada como fallback). Repare no construtor
+ * `protected: StringIterator() {}`: impede instanciação direta fora de `Create()`.
+ */
+
 #ifndef STRING_BASE_H
 #define STRING_BASE_H
 

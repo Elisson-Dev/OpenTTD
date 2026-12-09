@@ -7,6 +7,20 @@
 
 /** @file math_func.hpp Integer math functions. */
 
+/*
+ * [ESTUDO - MATEMÁTICA INTEIRA SEM `float` E SEM UNDEFINED BEHAVIOR (`math_func.hpp`)]
+ * Como o OpenTTD exige determinismo absoluto no multiplayer, quase toda a lógica
+ * usa aritmética inteira (`constexpr`). Este arquivo reúne idiomas clássicos de
+ * programação de sistemas em C++:
+ * - `Align` / `AlignPtr`: arredonda inteiros e ponteiros (`uintptr_t`) para o
+ *   próximo múltiplo de potência de 2 com `(x + n - 1) & ~(n - 1)`;
+ * - `SoftClamp`: calcula ponto médio sem risco de overflow em `(min + max) / 2`
+ *   usando conversão para unsigned (`min - (U(min) - max) / 2`);
+ * - `ClampTo<To>`: conversão segura entre tipos inteiros guiada por `if constexpr`;
+ * - `IsInsideBS` / `IsInsideMM`: teste de intervalo `[min, max)` em 1 comparação;
+ * - `CeilDiv`: divisão inteira arredondada para cima `(a + b - 1) / b`.
+ */
+
 #ifndef MATH_FUNC_HPP
 #define MATH_FUNC_HPP
 
@@ -152,6 +166,15 @@ constexpr uint ClampU(const uint a, const uint min, const uint max)
 	return Clamp<uint>(a, min, max);
 }
 
+/*
+ * [ESTUDO - C++17 METAPROGRAMAÇÃO: `ClampTo<To, From>` com `if constexpr`]
+ * Converter um `int64_t` ou `uint64_t` para `uint8_t` (ou vice-versa) sem perder
+ * sinal ou causar overflow tem muitos casos especiais. Usando `if constexpr`,
+ * o compilador escolhe APENAS o ramo compatível com os tipos `To` e `From` em
+ * tempo de compilação — eliminando os outros ramos do executável final!
+ * Observe também os *type traits* da STL: `std::conditional`, `std::make_unsigned`,
+ * `std::make_signed` e `std::numeric_limits`.
+ */
 /**
  * Clamp the given value down to lie within the requested type.
  *
@@ -234,6 +257,16 @@ constexpr T Delta(const T a, const T b)
 	return (a < b) ? b - a : a - b;
 }
 
+/*
+ * [ESTUDO - OTIMIZAÇÃO DE CPU: Teste de Intervalo em 1 Única Comparação!]
+ * Normalmente, testar se `x` está entre `[min, max)` exige 2 desvios:
+ * `x >= min && x < max`.
+ * Veja o truque usado em `IsInsideBS` e `IsInsideMM`:
+ * `static_cast<size_t>(x - min) < (max - min)`!
+ * Por quê? Se `x < min`, a subtração em inteiro SEM SINAL (`size_t`) dá a volta
+ * (*wrap-around*) para um número gigantesco (perto de `SIZE_MAX`), que falha
+ * `< (max - min)`! Com isso, ambos os limites são testados em **1 instrução**!
+ */
 /**
  * Checks if a value is between a window started at some base point.
  *

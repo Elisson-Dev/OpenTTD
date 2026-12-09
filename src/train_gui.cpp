@@ -21,6 +21,24 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - GUI DE TRENS, RAII E RENDERIZACAO DE COMPOSICOES]
+ * Este arquivo concentra as rotinas de interface grafica especificas de trens:
+ * callback de compra de vagoes (CcBuildWagon), destaque de arrastar-e-soltar
+ * (drag-and-drop) no deposito e renderizacao visual de composicoes inteiras
+ * (DrawTrainImage) e detalhes de carga/reabastecimento.
+ * Em C++, observe recursos e padroes idiomaticos importantes:
+ * - AutoRestoreBackup (padrao RAII): salva e restaura automaticamente o contexto
+ *   global de recorte de desenho (_cur_dpi) ao sair do escopo, garantindo seguranca
+ *   mesmo com retornos antecipados.
+ * - Buffer estatico reutilizavel (static std::vector<CargoIconOverlay>) que evita
+ *   realocacoes de memoria no heap a cada frame de redesenho da lista de trens.
+ * - Suporte a idiomas RTL (direita-para-esquerda) alternando direcao, deslocamentos
+ *   e limites horizontais sem duplicar a logica de percurso da lista encadeada de
+ *   vagoes (v->Next()).
+ * - Despacho desacoplado via Command<Commands::MoveRailVehicle>::Post para acoplar
+ *   vagoes recem-comprados respeitando o modelo deterministico cliente-servidor.
+ */
+
 /**
  * Callback for building wagons.
  * @param result The result of the command.

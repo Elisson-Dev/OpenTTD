@@ -19,6 +19,21 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - RESOLUCAO DE SPRITES DE TRILHOS, BIT PACKING E TRADUCAO POR LABEL]
+ * Este arquivo implementa a resolucao NewGRF de tipos ferroviarios e sinais:
+ * - RailTypeScopeResolver::GetRandomBits() deriva bits pseudoaleatorios de forma
+ *   deterministica a partir das coordenadas do tile (CountBits + GB), economizando
+ *   memoria no array do mapa por nao precisar armazenar bits por tile.
+ * - GetVariable() separa o caso de GUI/preview (tile == INVALID_TILE) do mapa
+ *   real, usando to_underlying() para converter enum class em inteiros NFO.
+ * - GetCustomRailSprite() e GetCustomSignalSprite() resolvem sprites com o metodo
+ *   template object.Resolve<ResultSpriteGroup>(); para sinais, param2 empacota
+ *   tipo, variante e estado via deslocamentos bit a bit (<< 16, << 8, |).
+ * - GetRailTypeTranslation() e GetReverseRailTypeTranslation() traduzem entre
+ *   indices locais da tabela de cada GRF (railtype_list) e RailTypes globais
+ *   usando labels de 4 caracteres, garantindo interoperabilidade entre NewGRFs.
+ */
+
 /* virtual */ uint32_t RailTypeScopeResolver::GetRandomBits() const
 {
 	uint tmp = CountBits(this->tile.base() + (TileX(this->tile) + TileY(this->tile)) * TILE_SIZE);

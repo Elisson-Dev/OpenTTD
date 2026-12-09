@@ -79,6 +79,19 @@ enum class RailTrackOffset : uint8_t {
 	JunctionNSEW, ///< Ballast for full junction
 };
 
+/* [ESTUDO - SOBRECARGA DE OPERATOR+ CONSTEXPR E METADADOS ORIENTADOS A DADOS]
+ * rail.h define a especificacao completa de cada tipo de ferrovia (normal,
+ * eletrificada, monotrilho, maglev e tipos customizados por NewGRF):
+ *
+ * 1. Sobrecarga de operator+ constexpr: permite somar um deslocamento tipado
+ *    (RailTrackOffset ou RailTrackBridgeOffset) diretamente a um SpriteID sem
+ *    conversoes manuais, mantendo seguranca de tipos e custo zero em execucao.
+ * 2. RailTypeInfo (design data-driven): agrupa sprites, cursores, textos,
+ *    compatibilidade (compatible_railtypes / powered_railtypes) e multiplicadores
+ *    de custo em uma tabela global (_railtypes). Usa structs aninhadas anonimas
+ *    para organizacao, EnumIndexArray (arrays indexados diretamente por enum
+ *    class) e FlatSet<RailTypeLabel> para rotulos alternativos de NewGRF.
+ */
 /**
  * Operator overload to allow RailTrackOffset to be added to a SpriteID without the need to use to_underlying
  * @param sprite The SpriteID we want to add to the RailTrackOffset
@@ -360,6 +373,17 @@ inline RailTypes GetAllIntroducesRailTypes(RailTypes railtypes)
 	return introduces;
 }
 
+/* [ESTUDO - SOBRECARGA DE FUNCOES, CUSTOS EM PONTO FIXO E DETERMINISMO]
+ * As funcoes inline abaixo demonstram duas tecnicas centrais do OpenTTD:
+ *
+ * 1. Sobrecarga por tipo singular vs conjunto: IsCompatibleRail e HasPowerOnRail
+ *    aceitam tanto um unico RailType quanto um bitset RailTypes (usando range-
+ *    based for para unir todas as compatibilidades).
+ * 2. Matematica inteira em ponto fixo (sem float/double): RailBuildCost e
+ *    RailMaintenanceCost usam deslocamento de bits (>> 3, >> 11) e raiz quadrada
+ *    inteira (IntSqrt) para garantir resultados 100% deterministicos entre CPUs
+ *    diferentes no modo multiplayer.
+ */
 /**
  * Checks if an engine of the given RailType can drive on a tile with a given
  * RailType. This would normally just be an equality check, but for electric

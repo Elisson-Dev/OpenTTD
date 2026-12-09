@@ -15,6 +15,20 @@
 #include "../../town.h"
 #include "../../town_type.h"
 
+/* [ESTUDO - FACHADA DE API E CONVERSAO DE ENUMS COM TO_UNDERLYING]
+ * ScriptTown atua como uma Fachada (Facade) puramente estatica herdada de
+ * ScriptObject, expondo consultas e acoes municipais para IAs e Game Scripts.
+ * - Isolamento arquitetural: o script nao acessa ponteiros ::Town diretamente;
+ *   toda interacao ocorre via identificadores opacos (TownID) e metodos estaticos,
+ *   garantindo seguranca de memoria e estabilidade da API entre versoes.
+ * - Ponte de enums (to_underlying): converte enumeracoes fortemente tipadas
+ *   do nucleo (enum class como ::TownAction, ::TownLayout e ::TownSize) para
+ *   constantes inteiras em enums tradicionais, formato exigido pelo gerador de
+ *   bindings Squirrel (squirrel_export).
+ * - Valores sentinela e contratos: constantes como *_INVALID = -1, TOWN_GROWTH_*
+ *   e anotacoes Doxygen (@pre, @api -ai) documentam pre-condicoes e restringem
+ *   operacoes administrativas (como SetName) apenas a Game Scripts.
+ */
 /**
  * Class that handles all town related functions.
  * @api ai game

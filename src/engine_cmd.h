@@ -13,6 +13,21 @@
 #include "command_type.h"
 #include "engine_type.h"
 
+/* [ESTUDO - PADRÃO COMMAND E TRAITS EM TEMPO DE COMPILAÇÃO]
+ * No OpenTTD, toda alteração de estado do jogo precisa ser determinística para
+ * funcionar em multiplayer sincronizado: em vez de mutar dados diretamente na
+ * UI, ações sobre modelos de veículos (`EngineID`) passam por funções `Cmd*`.
+ *
+ * - Assinatura uniforme: cada `Cmd*` recebe `DoCommandFlags` (como teste vs.
+ *   execução) e parâmetros fortemente tipados (`EngineID`, `CompanyID`,
+ *   `const std::string &`), retornando `CommandCost` (custo ou erro).
+ * - `DEF_CMD_TRAIT`: macro de metaprogramação que especializa templates de
+ *   traits ligando cada enum `Commands::*` à sua função, flags de autorização
+ *   (`CommandFlag::Deity` para scripts de jogo, `CommandFlag::Server` restrito
+ *   ao servidor) e categoria (`CommandType`), garantindo despacho e serialização
+ *   de rede verificados pelo compilador (type-safe).
+ */
+
 CommandCost CmdWantEnginePreview(DoCommandFlags flags, EngineID engine_id);
 CommandCost CmdEngineCtrl(DoCommandFlags flags, EngineID engine_id, CompanyID company_id, bool allow);
 CommandCost CmdRenameEngine(DoCommandFlags flags, EngineID engine_id, const std::string &text);

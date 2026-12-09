@@ -36,6 +36,22 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - PROFILER EM TEMPO REAL, RING BUFFER E CONCORRENCIA DE AUDIO]
+ * Implementa a janela de monitoramento de desempenho (Framerate) e coleta de
+ * telemetria interna do motor, medindo tempos de execucao por subsistema (ticks,
+ * graficos, som, IAs e Game Scripts) para identificar gargalos de CPU ao vivo.
+ *
+ * Recursos de C++ e Estruturas de Dados:
+ * - Buffer circular de tamanho fixo (`std::array<TimingMeasurement, 512>` em
+ *   `PerformanceData`): registra historico de duracoes e timestamps em O(1) com
+ *   zero alocacoes dinamicas no heap durante o loop critico do jogo.
+ * - Sincronizacao multithread (`std::mutex` + `std::atomic<bool>`): transfere
+ *   amostras coletadas na thread de audio (`_sound_perf_measurements`) para a
+ *   thread principal sem condicoes de corrida e minimizando contencao de lock.
+ * - Namespace anonimo (`namespace { ... }`): restringe a visibilidade de estruturas
+ *   auxiliares a esta unidade de traducao (substituindo `static` do C para tipos).
+ */
+
 static std::mutex _sound_perf_lock;
 static std::atomic<bool> _sound_perf_pending;
 static std::vector<TimingMeasurement> _sound_perf_measurements;

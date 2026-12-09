@@ -7,6 +7,19 @@
 
 /** @file nodelist.hpp List of nodes used for the A-star pathfinder. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO: AS 4 ESTRUTURAS DE DADOS QUE FAZEM O A* VOAR]
+ * O algoritmo A* precisa fazer 3 operações milhares de vezes por busca:
+ * 1. Pegar o nó aberto com MENOR estimativa `f(n)` -> precisa ser rápido -> **Heap Binário** (`O(log N)`).
+ * 2. Verificar se `(tile, dir)` já está na Open List ou na Closed List -> precisa ser **O(1)** -> **Tabela Hash**!
+ * 3. Alocar milhares de nós sem invalidar ponteiros entre eles -> **std::deque**!
+ *
+ * [ESTUDO - POR QUE std::deque E NÃO std::vector EM `items`?]
+ * Quando um `std::vector` enche e dobra de capacidade, ele aloca um bloco novo e MOVE todos os
+ * elementos para outro endereço de memória — isso quebraria todos os ponteiros `parent`, `open_nodes`,
+ * `closed_nodes` e `open_queue`! Já o `std::deque` cresce alocando novos blocos encadeados, garantindo
+ * pela especificação do C++ que `emplace_back()` NUNCA invalida ponteiros para elementos já inseridos!
+ */
 #ifndef NODELIST_HPP
 #define NODELIST_HPP
 
@@ -64,6 +77,14 @@ public:
 		return this->items.Length();
 	}
 
+	/*
+	 * [ESTUDO - REAPROVEITAMENTO DE NÓ RASCUNHO (`new_node`)]
+	 * O A* frequentemente cria um nó candidato, calcula seu custo e descobre que já existe um caminho
+	 * melhor para aquela mesma chave — descartando o candidato.
+	 * Em vez de desperdiçar espaço no `deque`, `CreateNewNode()` só dá `emplace_back()` se `new_node == nullptr`.
+	 * Se o nó for aceito (`InsertOpenNode` ou `FoundBestNode`), `new_node` vira `nullptr` (reservando o slot);
+	 * se for descartado, o próximo `CreateNewNode()` simplesmente sobrescreve o mesmo slot já alocado!
+	 */
 	/**
 	 * Allocate new data item from items.
 	 * @return The allocated node.
@@ -87,6 +108,12 @@ public:
 		/* TODO: do we need to store best nodes found in some extra list/array? Probably not now. */
 	}
 
+	/*
+	 * [ESTUDO - SINCRONIA ENTRE HASH TABLE E BINARY HEAP]
+	 * Como cada nó aberto vive SIMULTANEAMENTE em `open_nodes` (busca rápida por chave em O(1))
+	 * e em `open_queue` (extração do menor `f(n)` em O(log N)), toda inserção (`InsertOpenNode`)
+	 * e remoção (`PopBestOpenNode`, `PopOpenNode`) sempre atualiza ambas as estruturas juntas!
+	 */
 	/**
 	 * Insert given item as open node (into open_nodes and open_queue).
 	 * @param item The node to add.

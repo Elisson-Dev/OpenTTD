@@ -14,6 +14,26 @@
 
 typedef std::vector<Path *> PathVector;
 
+/* [ESTUDO - PROBLEMA MULTI-COMMODITY FLOW (MCF) E TEMPLATES EM GRAFOS]
+ * O roteamento de cargas do CargoDist e modelado como um problema classico de
+ * otimizacao em grafos chamado Multi-Commodity Flow (Fluxo Multicommodity):
+ * diversas origens e destinos competem pela capacidade limitada das mesmas
+ * linhas de trem, onibus ou navio.
+ *
+ * Arquitetura e C++ em `MultiCommodityFlow`:
+ * - Heranca protegida/base comum: `MultiCommodityFlow` encapsula o algoritmo de
+ *   `Dijkstra`, `PushFlow` e `CleanupPaths`, expondo construtor `protected` para
+ *   impedir instanciacao direta — apenas as subclasses especializadas
+ *   (`MCF1stPass` e `MCF2ndPass`) podem herda-lo e executa-lo.
+ * - `template <class Tannotation, class Tedge_iterator> void Dijkstra(...)`:
+ *   parametriza o algoritmo de menor caminho por politicas em tempo de
+ *   compilacao (como calcular custo/distancia e como iterar arestas), permitindo
+ *   que o compilador faca inline das funcoes criticas sem overhead de chamadas
+ *   virtuais.
+ * - Referencia membro (`LinkGraphJob &job`): vincula o solver ao job sem
+ *   copia-lo e sem risco de ser nulo (ao contrario de um ponteiro).
+ */
+
 /**
  * Multi-commodity flow calculating base class.
  */
@@ -37,6 +57,22 @@ protected:
 	LinkGraphJob &job;   ///< Job we're working with.
 	uint max_saturation; ///< Maximum saturation for edges.
 };
+
+/* [ESTUDO - DOIS PASSOS DO MCF E ADAPTADOR TEMPLATE MCFHANDLER]
+ * Para equilibrar qualidade das rotas e desempenho, o OpenTTD divide o solver
+ * em duas fases:
+ * 1. `MCF1stPass`: satura os caminhos mais curtos primeiro, cria novos caminhos
+ *    e roda deteccao/eliminacao de ciclos (`EliminateCycles`, sobrecarga de
+ *    funcoes com parametros diferentes) — etapa mais cara computacionalmente.
+ * 2. `MCF2ndPass`: aproveita caminhos com capacidade ociosa sem criar novas
+ *    arestas nem precisar eliminar ciclos, sendo bem mais leve.
+ *
+ * - `template <class Tpass> class MCFHandler : public ComponentHandler`:
+ *   padrao Adapter combinado com C++ Templates. Em vez de duplicar duas classes
+ *   handler quase identicas, um unico template gera tanto `MCFHandler<MCF1stPass>`
+ *   quanto `MCFHandler<MCF2ndPass>`, que se encaixam polimorficamente na fila
+ *   de etapas do `LinkGraphSchedule` e instanciam `Tpass pass(job)` na pilha.
+ */
 
 /**
  * First pass of the MCF calculation. Saturates shortest paths first, creates

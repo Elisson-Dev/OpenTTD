@@ -12,6 +12,19 @@
 
 #include "script_object.hpp"
 
+/* [ESTUDO - HIERARQUIA DE EVENTOS COM DISCRIMINADOR E FILA DESACOPLADA]
+ * Este cabeçalho define a base da arquitetura orientada a eventos dos scripts:
+ * - Padrão Tagged Hierarchy em ScriptEvent: cada evento carrega um discriminador
+ *   explícito (enum ScriptEventType armazenado em protected type e lido via
+ *   GetEventType() const). Como Squirrel não usa RTTI de C++ (dynamic_cast), o
+ *   script consulta o tipo e converte para a subclasse concreta correspondente.
+ * - #ifndef DOXYGEN_API oculta o construtor de ScriptEvent da documentação da
+ *   API, pois scripts apenas recebem eventos criados pelo motor do OpenTTD.
+ * - ScriptEventController separa a interface de consulta/consumo da fila
+ *   (IsEventWaiting, GetNextEvent) das operações internas de enfileiramento e
+ *   ciclo de vida (InsertEvent, FreeEventPointer marcadas com @api -all).
+ */
+
 /**
  * Class that handles all event related functions.
  * You can lookup the type, and than convert it to the real event-class.

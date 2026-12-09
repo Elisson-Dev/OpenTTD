@@ -17,6 +17,20 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - CONTROLE DE CAMERA LOCAL VS COMANDOS SINCRONIZADOS EM REDE]
+ * Implementa ScriptViewport, mostrando a diferenca arquitetural entre acoes
+ * locais de interface (single-player) e comandos replicados em multiplayer.
+ * - Acao local direta: ScrollTo chama ScrollMainWindowToTile diretamente, mas
+ *   aborta se ScriptGame::IsMultiplayer() for verdadeiro, pois um script no
+ *   servidor nao pode mover diretamente a janela grafica de clientes remotos.
+ * - Comandos direcionados em rede: ScrollEveryoneTo, ScrollCompanyClientsTo e
+ *   ScrollClientTo usam Command<Commands::ScrollViewport>::Do com o alvo
+ *   ViewportScrollTarget (Everyone, Company ou Client), garantindo que a
+ *   movimentacao da camera trafegue de forma segura pelo protocolo do jogo.
+ * - Resolucao e conversao de IDs fortes: valida modo Deity (EnforceDeityMode),
+ *   resolve IDs simbolicos (ResolveCompanyID/ResolveClientID) e extrai o valor
+ *   inteiro subjacente com .base() ao enviar o comando.
+ */
 /* static */ void ScriptViewport::ScrollTo(TileIndex tile)
 {
 	if (ScriptGame::IsMultiplayer()) return;

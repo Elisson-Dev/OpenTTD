@@ -12,6 +12,18 @@
 
 #include "core/pool_type.hpp"
 
+/* [ESTUDO - STRONG TYPEDEF COM PHANTOM TYPE E FORWARD DECLARATION]
+ * Este cabeçalho leve (`*_type.h`) define a identidade e constantes básicas de `Depot`
+ * sem expor a definição completa da classe, usando *forward declaration* (`struct Depot;`)
+ * para evitar dependências circulares e acelerar a compilação.
+ * O destaque de C++ moderno é `using DepotID = PoolID<uint16_t, struct DepotIDTag, 64000, 0xFFFF>;`:
+ * - O parâmetro incompleto `struct DepotIDTag` aplica o idioma *Phantom Type* (tipo-tag),
+ *   tornando `DepotID` um tipo distinto incompatível com `StationID` ou `uint16_t` puro,
+ *   prevenindo trocas acidentais de índices em tempo de compilação.
+ * - Os parâmetros não-tipo do template codificam o limite máximo do pool (`64000`) e o
+ *   valor sentinela inválido (`0xFFFF`) com custo zero em execução.
+ */
+
 using DepotID = PoolID<uint16_t, struct DepotIDTag, 64000, 0xFFFF>; ///< Type for the unique identifier of depots.
 struct Depot;
 

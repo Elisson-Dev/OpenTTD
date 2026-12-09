@@ -14,6 +14,17 @@
 #include "script_error.hpp"
 #include "../../signs_type.h"
 
+/* [ESTUDO - CONTRATO DE TEXTO, @api -ai E CODIGOS DE ERRO DE PLACAS]
+ * ScriptSign define a fachada estatica para criar, renomear e consultar placas no mapa.
+ * Pontos arquiteturais relevantes neste cabecalho:
+ * - Os metodos SetName() e BuildSign() recebem Text *name, tipo ponte que permite ao
+ *   script passar tanto uma string literal quanto um objeto ScriptText traduzivel,
+ *   enquanto GetName() devolve std::optional<std::string> (C++17) para sinalizar falha.
+ * - As anotacoes Doxygen/gerador de bindings controlam a visibilidade por tipo de
+ *   script: a classe tem @api ai game, mas GetOwner() usa @api -ai para ser exposto
+ *   apenas a GameScripts (AIs so manipulam suas proprias placas e as de OWNER_DEITY).
+ */
+
 /**
  * Class that handles all sign related functions.
  * @api ai game

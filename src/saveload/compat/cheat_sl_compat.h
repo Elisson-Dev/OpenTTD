@@ -12,6 +12,18 @@
 
 #include "../saveload.h"
 
+/*
+ * [ESTUDO - ACHATAMENTO DE STRUCTS E ESPACAMENTO BINARIO EM CHEATS]
+ * No OpenTTD, cada trapaca (`Cheat`) possui dois campos (`been_used` e `value`). Para manter
+ * compatibilidade com savegames anteriores a `SaveLoadVersion::TableChunks`, esta tabela
+ * lista os campos aninhados de forma achatada com notacao pontuada (ex.: `"money.value"`).
+ * - Por que pares de `SLC_NULL(1, ...)`? Trapacas removidas ao longo da historia do jogo
+ *   ocupavam dois campos no fluxo binario antigo; manter dois registros nulos garante que
+ *   o parser (`Load_CHTS()`) avance exatamente o mesmo numero de entradas na leitura legada.
+ * - Ligacao interna (`const` em escopo de namespace): em C++, arrays `const` sem `extern`
+ *   possuem ligacao interna por padrao, permitindo declarar tabelas de metadados em headers
+ *   especificos de compatibilidade incluidos apenas pelo respectivo `*_sl.cpp`.
+ */
 /** Original field order for _cheats_desc. */
 const SaveLoadCompat _cheats_sl_compat[] = {
 	SLC_VAR("magic_bulldozer.been_used"),

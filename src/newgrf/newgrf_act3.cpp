@@ -33,6 +33,22 @@
 
 #include "../safeguards.h"
 
+/*
+ * [ESTUDO - ACTION 0x03 (MAPEAMENTO DE SPRITEGROUPS PARA ENTIDADES DO JOGO)]
+ * Enquanto a Action 0x02 cria os SpriteGroups, a Action 0x03 os vincula às entidades
+ * reais do jogo (veículos, estações, casas, indústrias, aeroportos, objetos e badges),
+ * associando grupos específicos por tipo de carga, lista de compra (SG_PURCHASE) ou padrão.
+ *
+ * Conceitos de C++ e padrões de projeto aplicados aqui:
+ * - Tabela de tradução de cargas (TranslateCargo): converte IDs locais do NewGRF em
+ *   CargoType do jogo via CargoLabel, desacoplando o NewGRF do conjunto de cargas ativo;
+ * - Polimorfismo clássico com a interface MapSpriteGroupHandler (com destrutor virtual
+ *   "= default") para especializar o vínculo conforme a GrfSpecFeature;
+ * - Pré-alocação com std::vector::reserve() para evitar realocações em laços de leitura;
+ * - Estado persistente entre chamadas via variável static local (last_engines) para o
+ *   recurso de "wagon override", detectado no bit 7 de idcount com HasBit/GB.
+ */
+
 
 static CargoType TranslateCargo(GrfSpecFeature feature, uint8_t ctype)
 {

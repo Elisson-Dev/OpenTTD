@@ -49,6 +49,19 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - SIMULACAO DE INUNDACAO, SUBCOMANDOS TIPADOS E LOOKUP TABLES]
+ * Implementa a logica de tiles de agua (estaleiros, canais, eclusas, rios e propagacao de enchentes)
+ * seguindo o modelo de comandos em duas fases do OpenTTD: teste de validade/custo e execucao real.
+ * - Tabela de consulta orientada a dados: _flood_from_dirs usa NonSteepSlopeIndexArray<Directions>
+ *   para mapear cada inclinacao de terreno as direcoes pelas quais a agua pode invadir, substituindo
+ *   ramificacoes complexas por acesso direto O(1).
+ * - C++ moderno e iteracao segura: usa range-based for sobre EnumRange(Direction::End) e sobre
+ *   listas inicializadoras ({tile, tile2}), alem de bitsets fortemente tipados (DoCommandFlags).
+ * - Composicao de comandos: CmdBuildShipDepot invoca Command<Commands::LandscapeClear>::Do(...)
+ *   para limpar os dois tiles antes de criar o objeto no Pool (Depot::Create) somente quando
+ *   flags.Test(DoCommandFlag::Execute) esta ativo.
+ */
+
 /**
  * Describes from which directions a specific slope can be flooded (if the tile is floodable at all).
  */

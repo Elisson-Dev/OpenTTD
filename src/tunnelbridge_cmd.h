@@ -16,6 +16,20 @@
 #include "road_type.h"
 #include "transport_type.h"
 
+/* [ESTUDO - CONTRATO DE COMANDOS DE PONTES/TUNEIS, FLAGS E CALLBACK]
+ * Cabecalho que declara a interface publica de comandos para construir pontes
+ * (CmdBuildBridge) e tuneis (CmdBuildTunnel), alem do callback CcBuildBridge executado
+ * no cliente apos a resposta do comando (ex.: tocar som de construcao ou ajustar GUI).
+ * Pontos-chave da arquitetura de comandos do OpenTTD:
+ * - DEF_CMD_TRAIT associa cada enum Commands::* a sua funcao, flags de permissao e
+ *   categoria. Note CommandFlags({...}) com lista inicializadora combinando flags:
+ *   CommandFlag::Deity permite construcao por scripts/editor (GameScript/Deity),
+ *   CommandFlag::Auto habilita remocao automatica de obstaculos quando permitido, e
+ *   CommandFlag::NoWater controla interacao com agua na construcao de pontes.
+ * - A assinatura de CcBuildBridge espelha os parametros do comando para que o sistema
+ *   de despacho repasse o contexto exato da acao sem estado global adicional.
+ */
+
 CommandCost CmdBuildBridge(DoCommandFlags flags, TileIndex tile_end, TileIndex tile_start, TransportType transport_type, BridgeType bridge_type, RailType railtype, RoadType roadtype);
 CommandCost CmdBuildTunnel(DoCommandFlags flags, TileIndex start_tile, TransportType transport_type, RailType railtype, RoadType roadtype);
 

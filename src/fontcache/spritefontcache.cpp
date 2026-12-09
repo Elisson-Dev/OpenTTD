@@ -35,6 +35,21 @@ static int ScaleFontTrad(int value)
 
 static EnumIndexArray<std::unordered_map<char32_t, SpriteID>, FontSize, FontSize::End> _char_maps{}; ///< Glyph map for each font size.
 
+/* [ESTUDO - TABELA HASH DE GLIFOS UNICODE E ENUMINDEXARRAY]
+ * Para traduzir rapidamente um caractere Unicode (`char32_t`) no `SpriteID`
+ * correspondente de cada tamanho de fonte (`FontSize`), o OpenTTD usa:
+ * - `EnumIndexArray<..., FontSize, FontSize::End>`: um array tipado indexado
+ *   diretamente pelos valores do enum `FontSize` (Normal, Small, Large, Monospace),
+ *   evitando conversoes manuais de enum para inteiro e erros de limite.
+ * - `std::unordered_map<char32_t, SpriteID>`: tabela hash com busca em tempo
+ *   medio O(1). Ao procurar com `.find(key)` em `GetUnicodeGlyph`, compara-se o
+ *   iterador com `std::end(...)` em vez de usar `operator[]`, pois `operator[]`
+ *   inseriria uma entrada nova caso a chave nao existisse.
+ * - `static` no escopo de arquivo (ligacao interna): restringe `_char_maps`,
+ *   `ScaleFontTrad` e `GetUnicodeGlyph` a esta unidade de traducao (`.cpp`),
+ *   escondendo detalhes internos do resto do programa.
+ */
+
 /**
  * Get SpriteID associated with a character.
  * @param fs The font size of the character.
@@ -127,6 +142,23 @@ void SpriteFontCache::ClearFontCache()
 	this->height = ScaleGUITrad(FontCache::GetDefaultFontHeight(this->fs));
 	this->ascender = (this->height - ScaleFontTrad(FontCache::GetDefaultFontHeight(this->fs))) / 2;
 }
+
+/* [ESTUDO - MASCARA DE BITS EM GLYPHID E AUTO-REGISTRO DE FABRICA]
+ * Nos metodos `MapCharToGlyph`, `GetGlyph` e `GetGlyphWidth`, repare no truque
+ * de manipulacao de bits com `SPRITE_GLYPH`:
+ * - `SPRITE_GLYPH | sprite` (OR bit a bit) liga um bit marcador dentro de
+ *   `GlyphID` para sinalizar que aquele glifo e um sprite classico (e nao um
+ *   indice interno de fonte TrueType).
+ * - `key & ~SPRITE_GLYPH` (AND com NOT bit a bit) limpa esse bit marcador para
+ *   recuperar o `SpriteID` original com `static_cast<SpriteID>`.
+ * - Atributo `[[maybe_unused]]` (C++17) informa ao compilador que ignorar
+ *   `allow_fallback` aqui e intencional.
+ * - No final do arquivo, `SpriteFontCacheFactory::instance` usa o idioma de
+ *   auto-registro estatico: ao iniciar o programa, o construtor dessa instancia
+ *   estatica registra a fabrica automaticamente no sistema global de fontes,
+ *   usando `std::any` (C++17) na assinatura generica para aceitar parametros
+ *   arbitrarios de outros backends de fonte.
+ */
 
 const Sprite *SpriteFontCache::GetGlyph(GlyphID key)
 {

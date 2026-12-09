@@ -19,6 +19,19 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - TEMPLATES COM PARAMETROS BOOLEANOS NAO-TIPO E CARGODIST]
+ * ScriptStation demonstra como templates C++ eliminam duplicacao sem custo em execucao:
+ * - Os metodos template <bool Tfrom, bool Tvia> (IsCargoRequestValid, CountCargoWaiting
+ *   e CountCargoPlanned) unificam as 4 combinacoes de consulta (total, From, Via e
+ *   FromVia). Como Tfrom e Tvia sao constantes de compilacao, o compilador gera codigo
+ *   especializado e descarta os ramos nao utilizados em cada instancia.
+ * - Em CountCargoWaiting(), quando Tvia e verdadeiro, equal_range(via_station_id)
+ *   restringe a iteracao de StationCargoList::Packets() apenas aos pacotes destinados
+ *   aquele proximo salto; ja CountCargoPlanned() consulta os fluxos planejados do
+ *   sistema CargoDist em FlowStatMap. Em GetCoverageRadius(), HasExactlyOneBit()
+ *   garante que a bitmask representa um unico tipo de estacao.
+ */
+
 /* static */ bool ScriptStation::IsValidStation(StationID station_id)
 {
 	EnforceDeityOrCompanyModeValid(false);

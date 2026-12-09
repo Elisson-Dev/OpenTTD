@@ -7,6 +7,17 @@
 
 /** @file video_driver.hpp Base of all video drivers. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO: DESACOPLANDO SIMULAÇÃO (37 TICKS/S) E VÍDEO (60+ FPS) COM THREADS]
+ * Lembra de `VideoDriver::GetInstance()->MainLoop()` em `src/openttd.cpp` (Etapa 1)? É aqui que ele mora!
+ *
+ * Arquitetura moderna do OpenTTD:
+ * - A simulação (`GameLoop()`) avança em passos fixos (~27 ms = ~37 ticks/s, ou acelerado em fast-forward),
+ *   rodando na `std::thread game_thread`.
+ * - A renderização (`Paint()`) roda na thread principal na taxa do monitor (60/120/144 Hz ou VSync),
+ *   mantendo o movimento da câmera e janelas ultrassuave mesmo se o jogo estiver em 37 ticks/s!
+ * - `std::mutex` e `std::lock_guard` coordenam o acesso seguro entre as duas threads sem corromper dados.
+ */
 #ifndef VIDEO_VIDEO_DRIVER_HPP
 #define VIDEO_VIDEO_DRIVER_HPP
 
@@ -186,6 +197,13 @@ public:
 		return this->GetName();
 	}
 
+	/*
+	 * [ESTUDO - std::function, std::mutex E std::lock_guard (CONCORRÊNCIA SEGURA)]
+	 * - `std::function<void()>`: um invólucro genérico que pode guardar qualquer função ou lambda sem argumentos.
+	 * - `std::mutex`: uma "trava" (exclusão mútua) que garante que apenas UMA thread acesse `cmd_queue` por vez.
+	 * - `std::lock_guard<std::mutex> lock(...)`: outro exemplo clássico de **RAII**! Trava o mutex no construtor
+	 *   e destrava automaticamente ao sair da função (impossível esquecer de destravar e travar o programa!).
+	 */
 	/**
 	 * Queue a function to be called on the main thread with game state
 	 * lock held and video buffer locked. Queued functions will be
@@ -219,6 +237,9 @@ public:
 
 	static std::string GetCaption();
 
+	/* [ESTUDO - RAII PARA RECURSOS DE HARDWARE (`VideoBufferLocker`)]
+	 * Ao criar um `VideoBufferLocker` local antes de desenhar na memória de vídeo, o construtor chama
+	 * `LockVideoBuffer()` e o destrutor garante `UnlockVideoBuffer()` em qualquer saída de escopo! */
 	/**
 	 * Helper struct to ensure the video buffer is locked and ready for drawing. The destructor
 	 * will make sure the buffer is unlocked no matter how the scope is exited.
@@ -348,6 +369,14 @@ protected:
 		return std::chrono::microseconds(1000000 / _settings_client.gui.refresh_rate);
 	}
 
+	/*
+	 * [ESTUDO - PADRÃO "SWAP SOB MUTEX" PARA EVITAR DEADLOCK (`DrainCommandQueue`)]
+	 * Repare no bloco `{ ... }` extra envolvendo `std::lock_guard` abaixo:
+	 * Em vez de manter o mutex travado enquanto executamos todas as funções `f()` (o que seria lento E
+	 * causaria **deadlock** — travamento eterno — se alguma `f()` chamasse `QueueOnMainThread` tentando
+	 * travar o mesmo mutex de novo!), nós trocamos `cmd_queue` por um vetor local vazio (`cmds.swap(...)`)
+	 * em tempo O(1), soltamos o mutex imediatamente ao fechar `}` e só então rodamos `for (auto &f : cmds) f();`!
+	 */
 	/** Execute all queued commands. */
 	void DrainCommandQueue()
 	{

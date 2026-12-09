@@ -20,6 +20,22 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - CHAIN OF RESPONSIBILITY, PROVIDER MANAGER E STD::BYTE]
+ * Este arquivo orquestra o pipeline de carregamento de audio: descobre qual
+ * decodificador (Opus, WAV, Raw) reconhece os bytes do arquivo e, se necessario,
+ * delega a reamostragem para adequar a taxa (Hz) a do mixer do jogo.
+ *
+ * Destaques de C++ e Arquitetura:
+ * - Instanciacao explicita de templates (`template class ProviderManager<...>`):
+ *   centraliza a geracao de codigo dos registros de provedores de audio em uma
+ *   unica unidade de traducao, reduzindo tempo de compilacao e duplicacao.
+ * - Chain of Responsibility: percorre `GetProviders()` por prioridade, repondo
+ *   o cursor do arquivo (`SeekTo`) a cada tentativa ate o primeiro loader aceitar.
+ * - `std::shared_ptr<std::vector<std::byte>>` (C++17): `std::byte` modela dados
+ *   binarios brutos sem aritmetica acidental de caracteres, e o `shared_ptr`
+ *   permite compartilhar o buffer com o mixer com seguranca de memoria.
+ */
+
 template class ProviderManager<SoundLoader>;
 template class ProviderManager<SoundResampler>;
 

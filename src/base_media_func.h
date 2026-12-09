@@ -17,6 +17,19 @@
 
 extern void CheckExternalFiles();
 
+/* [ESTUDO - TEMPLATES CRTP, CONSTEXPR E PARSING MODERNO DE BASE SETS]
+ * Este cabecalho implementa metodos template de `BaseSet<T>` usando o padrao
+ * CRTP (Curiously Recurring Template Pattern), onde `T` e o conjunto concreto
+ * (graficos, sons ou musica) consultado estaticamente via `T::CheckMD5` e
+ * `BaseSet<T>::SET_TYPE`. Manter a implementacao em `*_func.h` reutiliza o mesmo
+ * parser de arquivos `.obg/.obs/.obm` (formato INI) sem duplicar codigo nem
+ * inflar compilacoes de arquivos que so precisam das declaracoes.
+ * Observe recursos modernos de C++17/20: `constexpr DecodeShortName(std::string_view)`
+ * converte identificadores de 4 bytes ("TTDD", "TTDW") em `uint32_t` ja em tempo
+ * de compilacao; `std::string_view` evita alocacoes temporarias; `std::optional`
+ * (`has_value()`, `value_or()`) trata campos ausentes com seguranca; e
+ * `starts_with` (C++20) + `StringConsumer` + `fmt::format` tornam o parsing robusto.
+ */
 /**
  * Log error from reading basesets.
  * @param full_filename the full filename of the loaded file

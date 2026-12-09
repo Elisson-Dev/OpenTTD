@@ -7,6 +7,21 @@
 
 /** @file tcp_game.h Basic functions to receive and send TCP packets for game purposes. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO: O PROTOCOLO MULTIPLAYER COMPLETO DO OPENTTD]
+ * Aqui está toda a conversa entre Cliente e Servidor em 4 fases bem definidas em `PacketGameType`:
+ * 1. Conexão e Autenticação: `ClientJoin` -> troca de chaves (`ServerAuthenticationRequest` /
+ *    `ClientAuthenticationResponse`) -> `ServerEnableEncryption` (criptografia ativa!).
+ * 2. Sincronização Inicial: `ServerCheckNewGRFs` (checa MD5 de todos os mods) -> `ServerWelcome` ->
+ *    download do savegame atual (`ServerMapBegin`, `ServerMapData`, `ServerMapDone`, `ClientMapOk`).
+ * 3. Simulação em Lockstep:
+ *    - `ServerFrame` / `ClientAck`: o servidor dita o ritmo dos frames; clientes não podem sair na frente.
+ *    - `ServerSync`: o servidor envia o estado do gerador aleatório (`_random.state[0]`). Se o cliente
+ *      tiver um valor diferente no mesmo frame, houve **DESYNC** (dessincronização) e ele desconecta!
+ *    - `ClientCommand` -> `ServerCommand`: cliente envia a intenção; servidor agenda o frame de execução
+ *      e distribui para TODOS os jogadores executarem no mesmo instante!
+ * 4. Social/Administração: chat (`ClientChat`/`ServerChat`), RCon e saída (`ClientQuit`/`ServerQuit`).
+ */
 #ifndef NETWORK_CORE_TCP_GAME_H
 #define NETWORK_CORE_TCP_GAME_H
 
@@ -136,6 +151,18 @@ struct CommandPacket;
  */
 using CommandQueue = std::vector<CommandPacket>;
 
+/*
+ * [ESTUDO - DESPACHO POLIMÓRFICO CLIENTE vs SERVIDOR E EXCLUSÃO DIFERIDA]
+ * `NetworkGameSocketHandler` declara métodos `virtual Receive...` para TODOS os pacotes do jogo:
+ * - A subclasse do **Servidor** sobrescreve apenas os `ReceiveClient*`.
+ * - A subclasse do **Cliente** sobrescreve apenas os `ReceiveServer*`.
+ * Se um cliente malicioso enviar um pacote que só o servidor deveria enviar, o método padrão
+ * (`ReceiveInvalidPacket`) rejeita o pacote e fecha a conexão automaticamente!
+ *
+ * Repare também em `DeferDeletion()` / `ProcessDeferredDeletions()` no final da classe:
+ * exatamente o mesmo padrão de **exclusão diferida** que vimos em `Window::Close()` (Etapa 5),
+ * evitando deletar um socket enquanto ainda estamos iterando a lista de conexões ativas!
+ */
 /** Base socket handler for all TCP sockets */
 class NetworkGameSocketHandler : public NetworkTCPSocketHandler {
 /* TODO: rewrite into a proper class */

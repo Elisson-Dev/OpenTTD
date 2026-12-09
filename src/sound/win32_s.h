@@ -12,6 +12,18 @@
 
 #include "sound_driver.hpp"
 
+/* [ESTUDO - CONTRATO DO DRIVER WIN32 WAVEOUT E PRIORIDADE ENTRE BACKENDS]
+ * Papel arquitetural: declara o driver de audio WinMM (`SoundDriver_Win32`) e
+ * sua fabrica (`FSoundDriver_Win32`), permitindo ao selecionador de drivers do
+ * OpenTTD escolher o melhor backend disponivel no Windows.
+ * - Prioridade 9: posiciona o Win32 WaveOut acima de drivers genericos, mas
+ *   abaixo de backends mais modernos de prioridade maior (como XAudio2).
+ * - Arquitetura assincrona: nao implementa `MainLoop()` porque o envio de
+ *   amostras ocorre em uma thread dedicada gerenciada por `Start()` e `Stop()`.
+ * - Boas praticas em C++: uso de `override` para checagem estatica de
+ *   sobrescrita, `std::string_view` sem alocacao e `std::make_unique` na fabrica.
+ */
+
 /** Implementation of the sound driver for Windows. */
 class SoundDriver_Win32 : public SoundDriver {
 public:

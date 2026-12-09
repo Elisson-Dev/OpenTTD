@@ -7,6 +7,23 @@
 
 /** @file console_func.h Console functions used outside of the console code. */
 
+/*
+ * [ESTUDO - C++20 FORMATAÇÃO SEGURA: `fmt::format_string` e Desambiguação de Sobrecarga]
+ * Este header expõe a interface pública do console para o resto do jogo:
+ * imprimir mensagens coloridas (`IConsolePrint`) e executar linhas de comando
+ * (`IConsoleCmdExec`, com `recurse_count` protegendo contra aliases recursivos
+ * infinitos como `alias x "x"`!).
+ *
+ * Olhe o truque didático em `IConsolePrint` abaixo:
+ * - Por que o template declara `template <typename A, typename ... Args>` (exigindo
+ *   PELO MENOS 1 argumento extra `first_arg`) em vez de só `typename... Args`?
+ *   Para que chamadas simples sem formatação (`IConsolePrint(CC_INFO, texto)`)
+ *   caiam na versão não-template acima — evitando erro caso o texto do usuário
+ *   contenha chaves `{}` literais!
+ * - `fmt::format_string<A, Args...>` valida os marcadores `{}` **em tempo de
+ *   compilação** (como `std::format` do C++20), eliminando bugs do antigo `printf`!
+ */
+
 #ifndef CONSOLE_FUNC_H
 #define CONSOLE_FUNC_H
 

@@ -12,6 +12,20 @@
 
 #include "../saveload.h"
 
+/* [ESTUDO - COMPATIBILIDADE DE SERIALIZACAO (STORAGE)]
+ * Este cabecalho preserva a compatibilidade retroativa com savegames criados
+ * antes da introducao de cabecalhos de tabela autodescritivos (table headers)
+ * no sistema saveload do OpenTTD. Em versoes antigas, os campos eram gravados
+ * apenas por ordem posicional, sem registrar seus nomes no arquivo.
+ *
+ * Em C++, o array constante `_storage_sl_compat[]` (de tamanho deduzido pelo
+ * compilador) armazena metadados estaticos do tipo `SaveLoadCompat`. A macro
+ * `SLC_VAR("nome")` associa cada posicao historica ao campo correspondente em
+ * `_storage_desc` (`grfid` e `storage`, usados no armazenamento persistente de
+ * NewGRFs). Essa abordagem declarativa (data-driven) desacopla o formato legado
+ * em disco da organizacao atual das structs em memoria.
+ */
+
 /** Original field order for _storage_desc. */
 const SaveLoadCompat _storage_sl_compat[] = {
 	SLC_VAR("grfid"),

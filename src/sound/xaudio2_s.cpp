@@ -39,6 +39,21 @@ typedef HRESULT(__stdcall *API_XAudio2Create)(_Outptr_ IXAudio2 **ppXAudio2, UIN
 
 static FSoundDriver_XAudio2 iFSoundDriver_XAudio2;
 
+/* [ESTUDO - XAUDIO2: CALLBACK COM, DESTRUTOR VIRTUAL E STREAMING CONTINUO]
+ * Papel arquitetural: implementa o backend de som preferencial no Windows
+ * moderno via XAudio2, usando carregamento dinamico da DLL (`LoadLibraryA` +
+ * `GetProcAddress`) para nao quebrar o executavel caso o runtime falte.
+ * - `StreamingVoiceContext` herda da interface COM `IXAudio2VoiceCallback`:
+ *   mantem o buffer PCM em um `std::vector<BYTE>` (RAII) e implementa o
+ *   padrao Observer/Callback. Quando a voz termina um bloco (`OnBufferEnd`),
+ *   `SubmitBuffer()` mixa novas amostras (`MxMixSamples`) e reenvia o buffer.
+ * - `virtual ~StreamingVoiceContext() = default`: essencial porque o header do
+ *   XAudio2 nao declara destrutor virtual na interface base, evitando vazamento
+ *   de memoria ao destruir via ponteiro polimorfico.
+ * - Smart pointers: `ComPtr<IXAudio2>` (WRL) gerencia AddRef/Release do COM e
+ *   `std::unique_ptr<StreamingVoiceContext>` garante posse unica do contexto.
+ */
+
 /**
  * Implementation of the IXAudio2VoiceCallback interface.
  * Provides buffered audio to XAudio2 from the OpenTTD mixer.
@@ -111,6 +126,16 @@ static IXAudio2SourceVoice *_source_voice = nullptr;
 static IXAudio2MasteringVoice *_mastering_voice = nullptr;
 static ComPtr<IXAudio2> _xaudio2;
 static std::unique_ptr<StreamingVoiceContext> _voice_context;
+
+/* [ESTUDO - SEH (__try/__except), COM MULTITHREADED E ROLLBACK DE INICIALIZACAO]
+ * - `CreateXAudio` isola a chamada `xAudio2Create` em um bloco SEH do MSVC
+ *   (`__try` / `__except`) para capturar falhas nativas de hardware/driver sem
+ *   misturar objetos C++ com destrutores locais (restricao tecnica do SEH).
+ * - `Start()` inicializa o COM em modo multithreaded (`COINIT_MULTITHREADED`),
+ *   cria a arvore de vozes (`MasteringVoice` -> `SourceVoice`) e desfaz cada
+ *   recurso ja alocado em caso de `FAILED(hr)` antes de retornar o erro via
+ *   `std::optional<std::string_view>`.
+ */
 
 /**
  * Create XAudio2 context with SEH exception checking.

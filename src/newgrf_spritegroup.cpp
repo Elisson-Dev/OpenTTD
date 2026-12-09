@@ -15,6 +15,21 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - MOTOR DE ACTION 2, RANGES/PROJECOES E OPERATOR<=> (C++20)]
+ * Este arquivo e o nucleo de avaliacao de SpriteGroups (Action 2) do OpenTTD:
+ * - Instancia o pool de grupos (_spritegroup_pool) e o vetor estatico de
+ *   registradores temporarios ResolverObject::temp_store (0x110 posicoes).
+ * - SpriteGroup::Resolve() e um ponto de entrada estatico seguro para nullptr
+ *   (retornando std::monostate{}) que usa std::ranges::find com projecao de
+ *   membro (&NewGRFProfiler::grffile, C++20) para ativar o profiler de forma
+ *   transparente sem duplicar codigo nas subclasses.
+ * - GetVariable() despacha primeiro variaveis comuns (0x0C, 0x10, 0x18, 0x1C,
+ *   0x5F, 0x7D, 0x7F e globais < 0x40) e depois delega ao polimorfismo de
+ *   scope->GetVariable() (padrao Template Method).
+ * - UnhandledVariableItem usa o operador spaceship C++20 (operator<=> = default)
+ *   para gerar comparacoes automaticas e deduplicar logs em std::set via emplace().
+ */
+
 SpriteGroupPool _spritegroup_pool("SpriteGroup");
 INSTANTIATE_POOL_METHODS(SpriteGroup)
 

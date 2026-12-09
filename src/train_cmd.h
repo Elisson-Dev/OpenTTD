@@ -7,6 +7,18 @@
 
 /** @file train_cmd.h Command definitions related to trains. */
 
+/* [ESTUDO - SEPARAÇÃO ENTRE COMANDOS DE REDE E SUB-COMANDOS INTERNOS]
+ * Este cabeçalho expõe a interface de comandos específicos de trens e demonstra
+ * dois níveis arquiteturais no sistema de comandos do OpenTTD:
+ * - Sub-comandos internos (CmdBuildRailVehicle e CmdSellRailWagon): não possuem
+ *   DEF_CMD_TRAIT próprio porque são despachados pelos comandos genéricos de compra
+ *   e venda de veículos em vehicle_cmd.cpp.
+ * - Comandos de rede diretos (MoveRailVehicle, ForceTrainProceed e
+ *   ReverseTrainDirection): registrados via DEF_CMD_TRAIT com CommandFlag::Location
+ *   e categorias específicas (VehicleConstruction / VehicleManagement).
+ * - CcBuildWagon declara o callback chamado após a criação assíncrona de vagões.
+ */
+
 #ifndef TRAIN_CMD_H
 #define TRAIN_CMD_H
 

@@ -13,6 +13,16 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - GEOMETRIA DE AREAS DIAGONAIS (ROTACAO 45 GRAUS) E CLIPPING]
+ * DiagonalTileArea permite selecionar e percorrer retangulos inclinados a 45
+ * graus na grade do mapa (por exemplo, ao segurar Ctrl durante terraformacao).
+ * O truque matematico e transformar (x, y) para o sistema rotacionado
+ * a = y + x e b = y - x, mantendo semantica semiaberta [inicio, fim) ("one past
+ * end") mesmo para arrastos em direcoes negativas. Em operator++, o iterador
+ * avanca de dois em dois em 'a' e alterna a paridade (abs(a_cur) % 2) a cada
+ * nova linha diagonal, reconvertendo para (x, y) e descartando automaticamente
+ * coordenadas fora dos limites do mapa (clipping) para impedir wrap-around.
+ */
 /**
  * Create a diagonal tile area from two corners.
  * @param start First corner of the area.

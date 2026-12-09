@@ -7,6 +7,22 @@
 
 /** @file tilearea_spiral.h Type for iterating a sprial tile area. */
 
+/*
+ * [ESTUDO - GERADOR LAZY EM O(1) DE MEMÓRIA + SENTINELA C++20 (`SpiralTileSequence`)]
+ * Como varrer todos os tiles ao redor de uma cidade em anéis concêntricos
+ * crescentes (do centro para fora) SEM alocar um `std::vector` com milhares de
+ * coordenadas? (Este é o algoritmo testado na Etapa 17 em `src/tests/tilearea.cpp`!)
+ *
+ * `SpiralTileSequence` / `SpiralTileIterator` funciona como um **gerador lazy**:
+ * - Guarda apenas o estado atual da espiral (`cur_radius`, `dir`, `position`, `x`, `y`),
+ *   ocupando memória constante O(1) independente do raio;
+ * - A cada `++it`, calcula o próximo tile e pula automaticamente coordenadas
+ *   fora das bordas do mapa (`SkipOutsideMap()`);
+ * - Em vez de construir um iterador `end()` pesado, `end()` retorna
+ *   `std::default_sentinel_t` (C++20): um tipo vazio cujo `operator==` apenas
+ *   chama `this->IsEnd()`!
+ */
+
 #ifndef TILEAREA_SPIRAL_H
 #define TILEAREA_SPIRAL_H
 

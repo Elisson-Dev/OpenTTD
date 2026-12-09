@@ -17,6 +17,21 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - REAMOSTRAGEM DE AUDIO COM LIBSOXR, STD::SPAN E SWAP SEM COPIA]
+ * Este arquivo implementa um reamostrador de alta qualidade (`SOXR_VHQ`) usando
+ * a biblioteca C `libsoxr`, convertendo a taxa de amostragem original do som
+ * para a taxa nativa do mixer no momento da carga (pre-processamento unico).
+ *
+ * Destaques de C++ e Arquitetura:
+ * - `std::span<const std::byte>` e `std::span<std::byte>` (C++20): visualizacoes
+ *   leves e sem posse sobre fatias contiguas de memoria em `ConvertInt8toInt16`,
+ *   combinando seguranca de tamanho (`assert`) com custo zero de copia.
+ * - `if constexpr (std::endian::native != std::endian::little)`: posiciona o
+ *   byte significativo no lugar certo ao promover amostras 8-bit para 16-bit.
+ * - `data.swap(tmp)` em O(1): transfere a propriedade do buffer para `tmp` sem
+ *   copiar bytes e permite restaurar o audio original caso `soxr_oneshot` falhe.
+ */
+
 /** Soxr SoundResampler implementation. */
 class SoundResampler_Soxr : public SoundResampler {
 public:

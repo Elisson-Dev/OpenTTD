@@ -27,6 +27,22 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - POOL DE OBJETOS E COMANDOS DETERMINISTICOS DE METAS]
+ * Implementa o sistema de metas (Goals) usado por GameScripts para definir
+ * objetivos globais ou por empresa, vinculando-os a tiles, cidades, industrias
+ * ou paginas de historia. Destaques de C++ e arquitetura no OpenTTD:
+ * - Object Pool (GoalPool e INSTANTIATE_POOL_METHODS): armazena instancias de
+ *   Goal em um pool indexado por GoalID, evitando fragmentacao de heap e
+ *   facilitando serializacao (savegames) e validacao via Goal::IsValidID().
+ * - Retorno multiplo com std::tuple<CommandCost, GoalID> (C++11/17): permite
+ *   que CmdCreateGoal retorne simultaneamente o custo/erro e o ID criado.
+ * - Padrao Command em duas fases: os comandos validam pre-condicoes (como
+ *   _current_company == OWNER_DEITY) e so alteram o estado quando a flag
+ *   DoCommandFlag::Execute esta ativa, garantindo determinismo em rede.
+ * - Desacoplamento da UI: apos alterar dados, notifica janelas interessadas
+ *   via InvalidateWindowData e InvalidateWindowClassesData (estilo Observer).
+ */
+
 
 GoalPool _goal_pool("Goal");
 INSTANTIATE_POOL_METHODS(Goal)

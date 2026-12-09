@@ -30,6 +30,21 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - PÓS-PROCESSAMENTO DETERMINÍSTICO DE VEÍCULOS E COMPATIBILIDADE]
+ * Este módulo centraliza a persistência e a migração histórica de todos os veículos
+ * polimórficos (`Train`, `RoadVehicle`, `Ship`, `Aircraft`, efeitos e desastres):
+ * - `ConnectMultiheadedTrains()` reconstrói os ponteiros pareados `other_multiheaded_part`
+ *   de locomotivas duplas usando dois algoritmos determinísticos: casamento sequencial
+ *   para trens compostos (`IsFrontEngine()`) e casamento por profundidade de pilha
+ *   (`stack_pos`, estilo parênteses balanceados) para cadeias livres — garantindo o
+ *   mesmo pareamento em servidor e clientes para evitar dessincronizações (desyncs).
+ * - `ConvertOldMultiheadToNew()` usa o bit 7 de `subtype` (`SetBit`/`HasBit`/`ClrBit`)
+ *   como flag temporária in-place para migrar o formato antigo de subtipos de trem,
+ *   sinalizando dados inválidos com `SlErrorCorrupt`.
+ * - `UpdateOldAircraft()` e as rotinas de pós-carga restauram invariantes derivadas
+ *   (como blocos de aeroporto e comprimentos de composições) após ler o savegame.
+ */
+
 /**
  * Link front and rear multiheaded engines to each other
  * This is done when loading a savegame

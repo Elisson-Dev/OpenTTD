@@ -13,6 +13,20 @@
 #include "saveload_internal.h"
 #include "../safeguards.h"
 
+/* [ESTUDO - PERSISTÊNCIA DE PRNG DETERMINÍSTICO PARA SCRIPTS (CHUNK SRND)]
+ * No OpenTTD, a simulação (incluindo IAs e GameScripts) precisa ser 100% determinística
+ * para evitar dessincronizações (desyncs) em partidas multiplayer e permitir reloads fiéis.
+ * - `_randomizer_desc` mapeia os dois inteiros de 32 bits (`state[0]`, `state[1]`) que
+ *   compõem o estado interno de `Randomizer` usando `SaveLoad::Variable<VarFileType::U32>`
+ *   e a macro `SLE_OBJECT_ADDRESS` para obter o endereço do membro sem ponteiros crus manuais.
+ * - `SRNDChunkHandler` segue o padrão Strategy/Template Method ao herdar de `ChunkHandler`
+ *   com `ChunkType::Table` e sobrescrever `Save()` e `Load()` (`const override`).
+ * - Em `Save()`/`Load()`, `SlTableHeader` grava/lê o esquema da tabela no savegame,
+ *   enquanto `SlSetArrayIndex`/`SlIterateArray` associam cada registro ao respectivo `Owner`.
+ * - Ao final, `ChunkHandlerRef` e `extern const ChunkHandlerTable` registram o handler
+ *   no catálogo global de chunks de forma estática, sem alocação dinâmica na inicialização.
+ */
+
 static const SaveLoad _randomizer_desc[] = {
 	SaveLoad::Variable<VarFileType::U32>("state[0]", SLE_OBJECT_ADDRESS(Randomizer, state[0])),
 	SaveLoad::Variable<VarFileType::U32>("state[1]", SLE_OBJECT_ADDRESS(Randomizer, state[1])),

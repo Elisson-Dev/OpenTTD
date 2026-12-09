@@ -13,6 +13,17 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - CONFIGURAÇÃO POR VARIÁVEIS DE AMBIENTE E STD::OPTIONAL]
+ * Centraliza a resolução dos endereços de infraestrutura oficial do OpenTTD (Game Coordinator,
+ * STUN, servidor de conteúdo BaNaNaS, mirror HTTP e telemetria) permitindo sobrescrita em
+ * tempo de execução via variáveis de ambiente (`OTTD_*`), ideal para testes e servidores locais.
+ * - `std::optional::value_or()` (C++17): `GetEnv(...)` retorna um `std::optional<std::string_view>`;
+ *   chamar `.value_or("...")` fornece o domínio/URI de produção de forma expressiva e segura,
+ *   eliminando verificações manuais de ponteiro nulo (`nullptr`) de `getenv()`.
+ * - Retorno `std::string_view`: evita alocações dinâmicas no heap, pois tanto o ambiente do
+ *   processo quanto os literais de string possuem tempo de vida estático/duradouro.
+ */
+
 /**
  * Get the connection string for the game coordinator from the environment variable OTTD_COORDINATOR_CS,
  * or when it has not been set a hard coded default DNS hostname of the production server.

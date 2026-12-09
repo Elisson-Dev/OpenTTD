@@ -14,6 +14,25 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - PADRAO STRATEGY/ITERATOR E ESTABILIDADE DE ITERADORES NA STL]
+ * Este arquivo implementa ScriptList e sua familia polimorfica de ordenadores
+ * (ScriptListSorter e subclasses concretas por valor ou por item, crescente
+ * ou decrescente).
+ * - Polimorfismo e Template Method: ScriptListSorter define o contrato
+ *   abstrato (metodos virtuais puros Begin(), FindNext(), RetargetIterator())
+ *   e um destrutor virtual = default, delegando o percurso real as subclasses
+ *   armazenadas via std::unique_ptr<ScriptListSorter>.
+ * - C++17 std::optional: item_next usa std::optional<SQInteger> (std::nullopt)
+ *   para distinguir "sem proximo elemento" do valor inteiro valido 0.
+ * - Lookahead seguro contra remocao: o sorter sempre mantem item_next
+ *   pre-calculado; quando Remove(item) e chamado durante a iteracao, ele
+ *   avanca apenas se o item removido for justamente item_next.
+ * - Por que nao usar std::reverse_iterator no modo decrescente? Em containers
+ *   associativos (std::map/std::set), um reverse_iterator aponta internamente
+ *   para o elemento seguinte, podendo ser invalidado ao apagar um vizinho;
+ *   usar const_iterator com --iter garante estabilidade durante remocoes.
+ */
+
 /**
  * Base class for any ScriptList sorter.
  */

@@ -16,6 +16,23 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - COMPOSICAO DE SPRITES DE TILE (MUNDO 3D X GUI 2D)]
+ * Este arquivo implementa o renderizador generico de sequencias de sprites
+ * (`DrawCommonTileSeq` para o mapa isometrico e `DrawCommonTileSeqInGUI` para
+ * previews na interface), usado por estacoes, depositos, industrias e casas.
+ *
+ * Destaques de C++ e Arquitetura:
+ * - Hierarquia Pai/Filho em layout plano: percorre `std::span<const DrawTileSeqStruct>`
+ *   separando sprites pai (com bounding box 3D para ordenacao de profundidade
+ *   via `AddSortableSpriteToDraw`) de sprites filho ancorados ao pai anterior
+ *   (ou desenhados como sprite de solo se nenhum pai apareceu ainda).
+ * - Flags embutidas em bits (`SPRITE_MODIFIER_CUSTOM_SPRITE`, `SPRITE_MODIFIER_OPAQUE`):
+ *   economizam memoria por sprite combinando o ID numerico e modificadores de
+ *   NewGRF/transparencia num mesmo inteiro `SpriteID`.
+ * - Desacoplamento de escala: na GUI, `RemapCoords`, `UnScaleGUI` e
+ *   `ScaleSpriteTrad` convertem coordenadas isometricas em pixels de janela.
+ */
+
 
 /**
  * Draws a tile sprite sequence.

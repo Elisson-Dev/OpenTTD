@@ -10,6 +10,20 @@
 #ifndef WIDGETS_ROAD_WIDGET_H
 #define WIDGETS_ROAD_WIDGET_H
 
+/* [ESTUDO - SIMETRIA DE WIDGETS RODOVIARIOS E ORIENTACOES DINAMICAS]
+ * Define os identificadores (WidgetID) das tres janelas de construcao
+ * rodoviaria e de bondes: barra de ferramentas, depositos e paradas.
+ * - Coesao modular e convencao de prefixos: espelha a organizacao de
+ *   `rail_widget.h`, adotando `WID_ROT_`, `WID_BROD_` e `WID_BROS_` para
+ *   impedir colisoes de simbolos no escopo global entre enums sem escopo.
+ * - Controle de layout adaptativo: `WID_BROS_AVAILABLE_ORIENTATIONS` e um
+ *   widget seletor (NWID_SELECTION) que alterna a grade entre 6 orientacoes
+ *   (4 terminais NE/SE/SW/NW + 2 passantes X/Y, para onibus/caminhoes) ou
+ *   apenas 2 orientacoes passantes (X/Y, para paradas de bonde/tram).
+ * - Separacao de responsabilidades: declara apenas a geometria logica dos
+ *   controles, deixando o desenho e comandos de construcao em `road_gui.cpp`.
+ */
+
 /** Widgets of the #BuildRoadToolbarWindow class. */
 enum RoadToolbarWidgets : WidgetID {
 	/* Name starts with RO instead of R, because of collision with RailToolbarWidgets */

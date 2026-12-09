@@ -10,6 +10,21 @@
 #ifndef WIDGETS_NEWGRF_DEBUG_WIDGET_H
 #define WIDGETS_NEWGRF_DEBUG_WIDGET_H
 
+/* [ESTUDO - FERRAMENTAS DE DEPURACAO DE NEWGRF E FAIXA DE ZOOM EM COMPILE-TIME]
+ * Este cabeçalho define os contratos de duas ferramentas voltadas a criadores
+ * de NewGRFs: `NewGRFInspectWindow` (inspetor hierárquico de variáveis,
+ * cadeias de veículos e objetos pai via `WID_NGRFI_PARENT`) e
+ * `SpriteAlignerWindow` (alinhador interativo de sprites com offsets absolutos
+ * e relativos, mira crosshair e seletor visual).
+ *
+ * Recurso de C++ em destaque em `SpriteAlignerWidgets : WidgetID`:
+ * `WID_SA_ZOOM_LAST = WID_SA_ZOOM + to_underlying(ZoomLevel::Max)` calcula em
+ * tempo de compilação o último ID da faixa de botões de zoom diretamente a
+ * partir da enumeração forte `ZoomLevel`. Se novos níveis de zoom forem
+ * adicionados ao motor, a faixa de widgets se ajusta automaticamente sem
+ * risco de dessincronização ou sobrecarga em tempo de execução.
+ */
+
 /** Widgets of the #NewGRFInspectWindow class. */
 enum NewGRFInspectWidgets : WidgetID {
 	WID_NGRFI_CAPTION,   ///< The caption bar of course.

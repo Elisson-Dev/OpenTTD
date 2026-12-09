@@ -13,6 +13,17 @@
 #include "../newgrf_commons.h"
 #include "saveload.h"
 
+/* [ESTUDO - CLASSE BASE REUTILIZÁVEL COM REFERÊNCIA NÃO-PROPRIETÁRIA]
+ * Este cabeçalho define NewGRFMappingChunkHandler, uma classe base intermediária
+ * entre ChunkHandler e os handlers específicos de mapeamento NewGRF (como aeroportos
+ * em airport_sl.cpp e objetos em object_sl.cpp).
+ * - Injeção de dependência por referência: o membro OverrideManagerBase &mapping é
+ *   vinculado na lista de inicialização do construtor (sem cópia e sem posse de
+ *   memória), pois o gerenciador já vive durante toda a execução do programa.
+ * - Redução de boilerplate: subclasses concretas fornecem apenas o ChunkId de 4
+ *   caracteres e a referência ao seu OverrideManagerBase, herdando Save() e Load().
+ */
+
 /** Chunk handler for data of the OverrideManagerBase. */
 struct NewGRFMappingChunkHandler : ChunkHandler {
 	OverrideManagerBase &mapping; ///< The override manager to save/load.

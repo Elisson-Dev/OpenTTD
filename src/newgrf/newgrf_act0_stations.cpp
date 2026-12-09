@@ -16,6 +16,20 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - ACTION 0 DE ESTACOES, LAYOUTS DE SPRITES E SEMANTICA DE MOVE]
+ * Este arquivo processa a Action 0x00 para estacoes ferroviarias (StationSpec),
+ * uma das features mais ricas do NewGRF, definindo layouts de sprites 3D,
+ * layouts customizados de plataformas, animacoes e restricoes de construcao.
+ * - Construcao eficiente de containers: usa reserve(), emplace_back() para
+ *   construir objetos in-place sem copias extras, e std::move(tmp_layout) para
+ *   transferir o vetor temporario de bounding boxes (DrawTileSeqStruct) em O(1).
+ * - Lookahead no fluxo binario: buf.HasData(4) && buf.PeekDWord() == 0 inspeciona
+ *   os proximos 4 bytes sem consumi-los para reutilizar sprites padrao de trilhos.
+ * - Invariantes de dominio: layouts de sprites devem vir em pares (eixos X e Y),
+ *   entao um tamanho impar e corrigido com pop_back(); em layouts customizados
+ *   (0x0E), o bit de eixo (bit 0) e zerado com mascara bitwise (~1U).
+ */
+
 /** The maximum amount of stations a single GRF is allowed to add */
 static const uint NUM_STATIONS_PER_GRF = UINT16_MAX - 1;
 

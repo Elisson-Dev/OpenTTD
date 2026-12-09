@@ -16,6 +16,23 @@
 #include "network/core/tcp_content_type.h"
 #include "timer/timer_game_calendar.h"
 
+/* [ESTUDO - MODELO DE DADOS DO FIOS, RAII (unique_ptr) E TIPOS VOCABULÁRIO C++17]
+ * Este cabeçalho define os contratos de dados usados pelas janelas de salvar,
+ * carregar e inspecionar arquivos de jogo no OpenTTD.
+ *
+ * - `enum class DirectoryCreateResult : uint8_t`: enum com escopo (C++11) evita
+ *   colisão de nomes e conversões implícitas para `int`, ocupando apenas 1 byte.
+ * - `using CompanyPropertiesMap = std::map<uint, std::unique_ptr<CompanyProperties>>`:
+ *   alias moderno combinado a RAII (`std::unique_ptr`), garantindo liberação
+ *   automática de memória quando `LoadCheckData` é limpo ou destruído.
+ * - `LoadCheckData` (DTO de pré-visualização): armazena metadados extraídos no
+ *   modo `SL_LOAD_CHECK` (dimensões do mapa, companhias, NewGRFs e `Gamelog`)
+ *   sem precisar carregar o jogo inteiro na simulação.
+ * - `std::optional` e `std::tuple`: expressam retornos potencialmente ausentes
+ *   (`FiosGetDiskFreeSpace`, `FindScenario`) e múltiplos valores tipados nos
+ *   callbacks de varredura sem recorrer a parâmetros de saída por ponteiro.
+ */
+
 
 /** Special values for save-load window for the data parameter of #InvalidateWindowData. */
 enum SaveLoadInvalidateWindowData : uint8_t {

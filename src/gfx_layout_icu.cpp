@@ -27,6 +27,23 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - LAYOUT DE TEXTO COMPLEXO COM ICU + HARFBUZZ, SPAN E MOVE SEMANTICS]
+ * Implementa o motor de layout tipografico internacionalizado do OpenTTD,
+ * combinando ICU (algoritmo bidirecional BiDi, deteccao de scripts e quebra de
+ * linhas) com HarfBuzz/FreeType (shaping de glifos, ligaduras e posicionamento
+ * subpixel em unidades de 1/64 de pixel — `FONT_SCALE = 64.0`).
+ *
+ * Recursos de C++17/20 e Padroes de Projeto:
+ * - Polimorfismo com `override` e posse exclusiva (`std::unique_ptr<const Line>`):
+ *   `ICUParagraphLayout`, `ICUVisualRun` e `ICULine` concretizam as interfaces
+ *   abstratas de `ParagraphLayouter`, isolando as dependencias de ICU/HarfBuzz.
+ * - Visoes sem copia (`std::span<const GlyphID>`, C++20): expoem vetores internos
+ *   de glifos e posicoes como fatias somente-leitura, evitando copias por linha.
+ * - Semantica de movimento (`std::vector<ICURun> &&runs` + `std::move(runs)`) e
+ *   `reserve()` + `emplace_back()` em `ICUVisualRun`, alem de calculo de pares
+ *   substitutos UTF-16 (`c >= 0x010000U ? 2 : 1`) em `GetInternalCharLength()`.
+ */
+
 /** HarfBuzz FreeType integration sets the font scaling, which is always in 1/64th of a pixel. */
 constexpr float FONT_SCALE = 64.0;
 

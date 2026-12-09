@@ -10,6 +10,23 @@
 #ifndef STORY_BASE_H
 #define STORY_BASE_H
 
+/*
+ * [ESTUDO - MODELAGEM 1-PARA-N EM POOLS, ORDENACAO ESTAVEL E BIT-PACKING]
+ * O "Livro de Historias" (Story Book) permite que GameScripts exibam paginas
+ * interativas com textos, metas, localizacoes no mapa e botoes clicaveis.
+ *
+ * Padroes de engenharia de software demonstrados aqui:
+ * 1. Relacao 1-para-N entre dois Pools: `StoryPage` (pagina) e
+ *    `StoryPageElement` (cada paragrafo/botao, apontando para `StoryPageID page`).
+ *    O destrutor `~StoryPage()` remove em cascata os elementos filhos.
+ * 2. `sort_value` monotonicamente crescente: como IDs de Pool sao reciclados ao
+ *    deletar paginas antigas, nao se pode ordenar pelo ID. Um contador global
+ *    (`_story_page_next_sort_value`) garante a ordem cronologica de criacao.
+ * 3. `StoryPageButtonData`: encapsula o empacotamento de cor, flags, cursor e
+ *    tipo de veiculo dentro de um unico campo `uint32_t referenced_id`, com
+ *    metodos `Set*`, `Get*` e `Validate*` para manter a integridade dos dados
+ *    vindos de scripts externos.
+ */
 #include "company_type.h"
 #include "story_type.h"
 #include "strings_type.h"

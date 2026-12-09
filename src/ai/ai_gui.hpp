@@ -7,6 +7,16 @@
 
 /** @file ai_gui.hpp %Window for configuring the AIs. */
 
+/* [ESTUDO - CABECALHO MINIMALISTA E ENCAPSULAMENTO DE MODULO EM C++]
+ * Este cabeçalho expõe apenas a função de entrada `ShowAIConfigWindow()`, ocultando
+ * completamente a estrutura `AIConfigWindow`, o `WindowDesc` e a árvore de widgets
+ * dentro de `ai_gui.cpp`.
+ * - Baixo acoplamento e compilação rápida: arquivos que apenas abrem a janela de IA
+ *   não precisam incluir cabeçalhos pesados de widgets, strings ou `AIConfig`.
+ * - Include guards (`#ifndef AI_GUI_HPP` / `#define AI_GUI_HPP`): impedem redefinição
+ *   caso o cabeçalho seja incluído múltiplas vezes na mesma unidade de tradução.
+ */
+
 #ifndef AI_GUI_HPP
 #define AI_GUI_HPP
 

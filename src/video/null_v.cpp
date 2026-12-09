@@ -16,6 +16,20 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - DRIVER DE VIDEO NULL (PADRAO NULL OBJECT PARA TESTES E BENCHMARKS)]
+ * Implementa o driver de video "null", usado em testes automatizados, CI e
+ * benchmarks de desempenho onde nao ha janela nem renderizacao grafica.
+ * Arquitetura e conceitos de C++ presentes:
+ * - Padrao Null Object: Stop, MakeDirty, ChangeResolution e ToggleFullscreen
+ *   cumprem a interface de VideoDriver sem realizar trabalho grafico, e
+ *   _screen.dst_ptr permanece nullptr enquanto BlitterFactory::SelectBlitter("null")
+ *   desliga completamente o pipeline de blitting.
+ * - Execucao deterministica: Start() le o parametro "ticks" via GetDriverParamInt()
+ *   e MainLoop() avanca exatamente esse numero de ciclos (::GameLoop, ::InputLoop,
+ *   ::UpdateWindows), encerrando com DoExitSave() se autosave_on_exit estiver ativo.
+ * - Retorno std::optional<std::string_view> (std::nullopt = sucesso sem erro).
+ */
+
 /** Factory for the null video driver. */
 static FVideoDriver_Null iFVideoDriver_Null;
 

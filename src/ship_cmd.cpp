@@ -42,6 +42,21 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - SIMULACAO DE NAVIOS, ESPECIALIZACAO DE TEMPLATE E BUSCA EM REGIOES]
+ * Este arquivo concentra a logica de simulacao dos navios: resolucao da classe de agua
+ * por tile, selecao de sprites (padrao e NewGRF), busca de estaleiros/depositos por
+ * regioes aquaticas, movimentacao e construcao de embarcacoes.
+ *
+ * Recursos de C++ e tecnicas de desempenho presentes:
+ * - `constexpr int`: constantes avaliadas em tempo de compilacao para limites de busca.
+ * - Especializacao explicita de template (`template <> bool IsValidImageIndex<VehicleType::Ship>`):
+ *   fornece validacao especifica de indice de sprite para a categoria Navio.
+ * - `to_underlying(...)` e flags tipadas (`this->flags.Test(...)`): convertem `enum class`
+ *   de forma explicita e segura para deslocamentos de sprites e estados do veiculo.
+ * - Reuso de containers `static` (`std::unordered_set`, `std::deque`) em `FindClosestShipDepot`:
+ *   reduz realocacoes de memoria no heap durante buscas em largura (BFS) repetidas.
+ */
+
 /** Max distance in tiles (as the crow flies) to search for depots when user clicks "go to depot". */
 constexpr int MAX_SHIP_DEPOT_SEARCH_DISTANCE = 80;
 

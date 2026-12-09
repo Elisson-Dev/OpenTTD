@@ -10,6 +10,19 @@
 #ifndef CARGOMONITOR_H
 #define CARGOMONITOR_H
 
+/*
+ * [ESTUDO - CHAVE COMPOSTA EM 32 BITS (`CargoMonitorID`) E `OverflowSafeInt32`]
+ * GameScripts podem monitorar quantas toneladas de carga uma empresa coletou ou
+ * entregou em certa cidade ou industria. Em vez de usar uma struct de 4 campos
+ * como chave no `std::map`, este arquivo empacota tudo em um unico `uint32_t`:
+ * - bits 0..15: ID da cidade ou industria
+ * - bit 16: 1 = industria, 0 = cidade (tag discriminadora)
+ * - bits 19..24: tipo de carga (`CCB_CARGO_TYPE_LENGTH = 6`)
+ * - bits 25..28: empresa (`CCB_COMPANY_LENGTH = 4`)
+ *
+ * Os `static_assert` garantem em tempo de compilacao que os campos sempre cabem,
+ * e o valor do mapa usa `OverflowSafeInt32` para evitar estouro de contador.
+ */
 #include "cargo_type.h"
 #include "source_type.h"
 #include "core/overflowsafe_type.hpp"

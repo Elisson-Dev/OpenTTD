@@ -10,6 +10,18 @@
 #ifndef WIDGETS_SCREENSHOT_WIDGET_H
 #define WIDGETS_SCREENSHOT_WIDGET_H
 
+/* [ESTUDO - CONTRATO MINIMALISTA DE ACOES DE CAPTURA DE TELA]
+ * Define os seis botoes da janela ScreenshotWindow, que expoe diferentes
+ * modos de exportacao visual do mapa e do viewport do OpenTTD.
+ * - Enum tipado (C++11): `enum ScreenshotWindowWidgets : WidgetID` associa
+ *   cada modo de captura (tela atual, zoom aproximado, zoom padrao, mapa
+ *   inteiro, mapa de relevo/heightmap e minimapa) a um identificador inteiro.
+ * - Baixo acoplamento (MVC / separacao UI-Nucleo): este header nao conhece
+ *   formatos de arquivo (PNG, BMP, PCX) nem rotinas de renderizacao off-screen;
+ *   ele atua como tabela de despacho simbolica entre os botoes da janela e
+ *   as funcoes de captura implementadas em `screenshot.cpp`.
+ */
+
 /** Widgets of the #ScreenshotWindow class. */
 
 enum ScreenshotWindowWidgets : WidgetID {

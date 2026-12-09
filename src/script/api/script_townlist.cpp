@@ -13,6 +13,19 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - POPULACAO GENERICA DE LISTAS POR TEMPLATE E ENUMRANGE]
+ * Implementa as listas de cidades (ScriptTownList) e de efeitos de carga em
+ * cidades (ScriptTownEffectList) com codigo extremamente conciso e reutilizavel.
+ * - Programacao generica (template): ScriptList::FillList<Town>(vm, this)
+ *   abstrai a iteracao sobre o pool de entidades Town e aplica opcionalmente
+ *   um valuator passado na pilha da VM Squirrel (HSQUIRRELVM), evitando duplicar
+ *   lacos de preenchimento em cada classe de lista da API.
+ * - Iteracao segura sobre enums: ScriptTownEffectList usa EnumRange combinado
+ *   com range-based for (C++11+) sobre TownAcceptanceEffect::End, eliminando
+ *   aritmetica manual de inteiros e conversoes propensas a erro.
+ * - Conversao explicita: to_underlying(i) extrai o valor inteiro subjacente do
+ *   enum class para registra-lo como item manipulavel na ScriptList.
+ */
 ScriptTownList::ScriptTownList(HSQUIRRELVM vm)
 {
 	ScriptList::FillList<Town>(vm, this);

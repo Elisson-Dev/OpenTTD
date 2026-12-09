@@ -16,6 +16,17 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - RESOLUCAO DE VARIAVEIS NEWGRF DE CIDADES]
+ * Implementa a ponte entre o estado interno de uma cidade (Town) e as variáveis
+ * consultadas por scripts NewGRF (casas, estações, indústrias e objetos próximos).
+ * Em C++20, observe os helpers estáticos com parâmetro "auto proj" (abbreviated
+ * function template): combinados com std::invoke e ponteiros-para-membro (como
+ * &Town::SuppliedHistory::production), permitem reaproveitar a lógica de busca de
+ * histórico de carga sem duplicar código para produção, transporte ou aceitação.
+ * Em TownScopeResolver::GetVariable, o switch traduz cada código hexadecimal da
+ * especificação NewGRF para campos da cidade, usando ClampTo<T> (saturação segura)
+ * e GB (extração de bits) para manter compatibilidade com registradores de 8/16 bits.
+ */
 /**
  * Get cargo production/transport history for a town via cargo label.
  * @param t Town to query.

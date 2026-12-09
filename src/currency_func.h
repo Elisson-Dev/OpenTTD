@@ -13,6 +13,18 @@
 #include "currency_type.h"
 #include "settings_type.h"
 
+/* [ESTUDO - INTERFACE FUNCIONAL E REFERENCIAS CONSTANTES]
+ * Seguindo a convenção arquitetural do OpenTTD de separar tipos (`*_type.h`) de funções
+ * (`*_func.h`), este cabeçalho expõe a API pública para consulta e reinicialização das
+ * moedas do jogo sem acoplar os chamadores aos detalhes de implementação de `currency.cpp`.
+ * Observe o contraste de const-correctness nas funções `inline` de custo zero:
+ * `GetCurrency()` retorna `const CurrencySpec &` (acesso somente leitura à moeda ativa,
+ * evitando cópia da struct com `std::string`s), enquanto `GetCustomCurrency()` retorna
+ * `CurrencySpec &` mutável para permitir que a tela de opções edite a moeda personalizada.
+ * O `extern` compartilha a tabela global `_currency_specs` entre unidades de tradução e
+ * `ResetCurrencies(bool preserve_custom = true)` usa argumento padrão para simplificar chamadas.
+ */
+
 extern EnumIndexArray<CurrencySpec, Currency, Currency::End> _currency_specs;
 
 /**

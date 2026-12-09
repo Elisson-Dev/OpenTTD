@@ -41,6 +41,20 @@
 
 #include "../safeguards.h"
 
+/*
+ * [ESTUDO - ADAPTADOR DE FORMATOS LEGADOS (TTO / TTD / TTDPATCH)]
+ * Este arquivo traduz e corrige savegames classicos do Transport Tycoon Original,
+ * TTD e TTDPatch para a representacao interna moderna do OpenTTD.
+ * Conceitos de C++ e arquitetura demonstrados:
+ * 1) Padrao Adapter em camadas: funcoes `static` internas (como `FixTTDMapArray`,
+ *    `FixTTDDepots` e `FixOldTowns`) normalizam bytes antigos do mapa (`m2`..`m5`),
+ *    sinais e nomes de cidades para que `AfterLoadGame` finalize a migracao.
+ * 2) Funcoes lambda modernas: em `RemapOldTownName`, uma lambda local com tipo
+ *    de retorno explicito (`-> uint32_t`) encapsula o calculo de remapeamento.
+ * 3) Operacoes bit a bit (`GB`, deslocamentos e mascaras `& 0xF`): decodificam
+ *    flags compactadas de jogos de 1994/1995 preservando a compatibilidade.
+ */
+
 static bool _read_ttdpatch_flags;    ///< Have we (tried to) read TTDPatch extra flags?
 static uint16_t _old_extra_chunk_nums; ///< Number of extra TTDPatch chunks
 

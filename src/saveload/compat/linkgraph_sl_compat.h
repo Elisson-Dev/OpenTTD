@@ -12,6 +12,18 @@
 
 #include "../saveload.h"
 
+/*
+ * [ESTUDO - SERIALIZACAO DE GRAFOS (CARGODIST) E DETERMINISMO MULTITHREAD]
+ * O LinkGraph (sistema CargoDist de distribuicao automatica de cargas) modela a rede de
+ * transporte como um grafo direcionado serializado em tres camadas: grafo (`_linkgraph_sl_compat`),
+ * nos por estacao (`_linkgraph_node_sl_compat`) e arestas com capacidade/uso (`_linkgraph_edge_sl_compat`).
+ * - Determinismo com threads em segundo plano: o calculo de rotas roda assincronamente em
+ *   `LinkGraphJob`, mas jogos multiplayer exigem resultados bit-a-bit identicos. Por isso
+ *   `_linkgraph_job_sl_compat` salva um snapshot completo das configuracoes (`linkgraph.*`) e a
+ *   data deterministica de integracao (`join_date`), em que o resultado sera mesclado ao jogo.
+ * - `_linkgraph_schedule_sl_compat` persiste as filas `schedule` (pendentes) e `running` (em
+ *   execucao), garantindo que recarregar um savegame retome exatamente o mesmo agendamento.
+ */
 /** Original field order for SlLinkgraphEdge. */
 const SaveLoadCompat _linkgraph_edge_sl_compat[] = {
 	SLC_NULL(4, SaveLoadVersion::MinVersion, SaveLoadVersion::LinkgraphLocationDisasterStore),

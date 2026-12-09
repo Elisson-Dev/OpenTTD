@@ -7,6 +7,14 @@
 
 /** @file subsidy_type.h Basic types related to subsidies. */
 
+/*
+ * [ESTUDO - DOMÍNIO & BITSET: Subsídios de Transporte (`SubsidyID`)]
+ * Subsídios incentivam empresas a conectar duas localidades (cidade ou indústria)
+ * oferecendo pagamento multiplicado temporariamente. `PartsOfSubsidy` é um
+ * `EnumBitSet` de 2 bits (`Source` e `Destination`) que marca se uma cidade ou
+ * indústria participa de algum subsídio ativo (como origem, destino ou ambos!).
+ */
+
 #ifndef SUBSIDY_TYPE_H
 #define SUBSIDY_TYPE_H
 

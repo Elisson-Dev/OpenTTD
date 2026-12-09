@@ -41,6 +41,19 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - CLIENTE DE CONTEUDO ONLINE (BANANAS), DESPACHO E DEPENDENCIAS]
+ * Implementa o protocolo de catalogo e download de conteudo online (NewGRFs, IAs,
+ * GameScripts, bases graficas/sonoras e cenarios), incluindo grafo de dependencias.
+ * - Despacho por ponteiro de funcao: o alias 'using HasContentProc = bool(...)' e
+ *   GetHasContentProcforContentType() desacoplam a verificacao local de cada tipo
+ *   de conteudo sem acoplar o protocolo a detalhes de cada subsistema.
+ * - C++23 std::byteswap: inverte a ordem dos bytes (endianness) do unique_id ao
+ *   consultar configuracoes NewGRF vindas da rede.
+ * - Desempenho e posse de memoria: .reserve() pre-aloca vetores de dependencias/tags
+ *   antes do loop; std::make_unique<ContentInfo>() e movido com std::move() para
+ *   this->infos, preservando ponteiros estaveis para a interface grafica.
+ */
+
 extern bool HasScenario(const ContentInfo &ci, bool md5sum);
 
 /** The client we use to connect to the server. */

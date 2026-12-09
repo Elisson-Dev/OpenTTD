@@ -12,6 +12,23 @@
 #include "../core/string_inplace.hpp"
 #include "../safeguards.h"
 
+/* [ESTUDO - MODIFICACAO IN-PLACE SEM ALOCACAO COM std::array E DOIS CURSORES]
+ * Este teste exercita `InPlaceReplacement`, uma utilidade do core do OpenTTD
+ * projetada para ler e sobrescrever dados dentro do MESMO buffer de memoria
+ * sem alocar um segundo buffer no heap (zero-allocation transformation).
+ *
+ * Como funciona a seguranca de memoria desse padrao:
+ * - `std::array<char, 4> buffer{1, 2, 3, 4}` aloca 4 bytes diretamente na stack.
+ * - `InPlaceReplacement` coordena dois componentes sobre esse mesmo array:
+ *   `consumer` (cursor de leitura) e `builder` (cursor de escrita).
+ * - A invariante principal verificada por cada `CHECK` e que o `builder` so
+ *   pode escrever no espaco ja consumido pelo `consumer` (`GetBytesUnused()`):
+ *   antes de ler qualquer byte, `GetBytesUnused() == 0`; apos ler 2 bytes via
+ *   `ReadUint16LE()`, exatamente 2 bytes ficam liberados para `PutUint8(11)` e
+ *   `PutUint8(12)`, garantindo que dados ainda nao lidos (`buffer[2]` e `[3]`)
+ *   jamais sejam corrompidos.
+ */
+
 TEST_CASE("InPlaceReplacement")
 {
 	std::array<char, 4> buffer{1, 2, 3, 4};

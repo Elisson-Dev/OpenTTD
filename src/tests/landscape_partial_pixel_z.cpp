@@ -16,6 +16,21 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - TESTES UNITARIOS COM CATCH2: INVARIANTES ALGEBRICOS E TABELAS]
+ * Esta suite valida GetPartialPixelZ(x, y, slope), que calcula a altura Z de
+ * cada sub-pixel dentro de um tile 16x16 (TILE_SIZE) sob diferentes inclinacoes
+ * (Slope). O arquivo combina duas estrategias complementares com Catch2
+ * (TEST_CASE / CHECK):
+ * 1) Testes baseados em propriedades (CheckPartialPixelZSlopeAddition): garante
+ *    aditividade linear em todos os 256 pontos (x, y) — por exemplo, somar um
+ *    declive de 1 canto ao declive oposto de 3 cantos deve produzir exatamente
+ *    SLOPE_ELEVATED, e o mesmo vale para HalftileSlope e declives ingremes.
+ * 2) Testes por tabela de referencia (CheckPartialPixelZ): recebe um
+ *    std::array<int, TILE_SIZE * TILE_SIZE> (256 alturas esperadas) e extrai
+ *    coordenadas x e y do indice linear i via manipulacao de bits GB(i, 4, 4)
+ *    e GB(i, 0, 4).
+ */
+
 /**
  * Check whether the addition of two slope's GetPartialPixelZ values results in
  * the GetPartialPixelZ values of the expected slope.

@@ -14,6 +14,18 @@
 #include "script_company.hpp"
 #include "../../industry_type.h"
 
+/* [ESTUDO - API EXCLUSIVA DE GAME SCRIPT (@api game) E PROTOCOLO DE MONITORAMENTO]
+ * `ScriptCargoMonitor` define a interface de monitoramento de fluxo de cargas voltada
+ * especificamente a Game Scripts (cenarios, objetivos de cidade e campanhas).
+ * - Restricao de escopo via `@api game`: diferentemente de classes `@api ai game`, o
+ *   exportador gera bindings somente para o ambiente `GS` (Game Script), impedindo que
+ *   AIs concorrentes espionem entregas detalhadas de outras companhias.
+ * - Protocolo stateful sob demanda (opt-in): em vez de o motor contabilizar todas as
+ *   combinacoes possiveis de (companhia, carga, cidade/industria) o tempo todo, o script
+ *   ativa apenas as triplas de interesse passando `keep_monitoring = true` e coleta deltas
+ *   periodicamente, mantendo baixo overhead de CPU/memoria e persistencia em savegames.
+ */
+
 /**
  * Class that handles all cargo movement monitoring related functions.
  *

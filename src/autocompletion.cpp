@@ -13,6 +13,22 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - MAQUINA DE ESTADOS DO TAB E FATIAMENTO SEM COPIA (STRING_VIEW)]
+ * Este arquivo mostra dois conceitos praticos muito comuns em C++ moderno:
+ *
+ * 1. Maquina de estados simples em AutoComplete():
+ *    No primeiro TAB (suggestions vazio), coleta as sugestoes e aplica o
+ *    indice 0; nos TABs seguintes, avanca current_suggestion_index com pre-
+ *    incremento (++). Ao esgotar a lista, restaura o texto original salvo em
+ *    initial_buf e reinicia o estado com Reset().
+ * 2. Invariante de tempo de vida com std::string_view em InitSuggestions():
+ *    Observe que o parametro "text" e primeiro copiado para "this->initial_buf"
+ *    (std::string proprietaria) e so depois "this->query" e "this->prefix" sao
+ *    criados a partir de initial_buf usando substr() e remove_prefix() sem
+ *    novas alocacoes. Se apontassem para o parametro temporario "text",
+ *    virariam referencias pendentes (dangling views) assim que o texto do
+ *    Textbuf fosse alterado!
+ */
 /**
  * @return true, if the textbuf was updated.
  */

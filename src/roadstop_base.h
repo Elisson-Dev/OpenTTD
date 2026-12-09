@@ -10,6 +10,22 @@
 #ifndef ROADSTOP_BASE_H
 #define ROADSTOP_BASE_H
 
+/*
+ * [ESTUDO - PARADAS RODOVIARIAS: LISTA INTRUSIVA, `friend` E SOBRECARGA `const`]
+ * Cada ponto de onibus ou doca de caminhao e um `RoadStop` alocado em pool.
+ * Uma estacao pode ter varias paradas encadeadas em uma lista ligada intrusiva
+ * pelo ponteiro `RoadStop *next`.
+ *
+ * Destaques didaticos de C++ neste arquivo:
+ * - Struct aninhada `Entry` com `friend struct RoadStop;`: esconde `length` e
+ *   `occupied` em `private` para codigo externo, liberando escrita apenas para
+ *   `RoadStop` (encapsulamento fino).
+ * - Paradas passantes (drive-through) adjacentes compartilham o mesmo objeto
+ *   `Entries` (leste/oeste); a flag `BaseEntry` marca qual parada e a "dona"
+ *   responsavel por liberar esse ponteiro no destrutor `~RoadStop()`.
+ * - Sobrecarga `const` / nao-`const` em `GetEntry(DiagDirection)`: permite ler
+ *   a entrada em objetos constantes e modifica-la em objetos mutaveis.
+ */
 #include "station_type.h"
 #include "core/pool_type.hpp"
 #include "vehicle_type.h"

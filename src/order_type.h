@@ -7,6 +7,19 @@
 
 /** @file order_type.h Types related to orders. */
 
+/*
+ * [ESTUDO - DOMÍNIO: A "Mini-Linguagem" de Ordens dos Veículos]
+ * No OpenTTD, todo trem, ônibus, caminhão, navio ou avião segue uma lista
+ * cíclica de instruções (`OrderList`) que funciona como um pequeno programa:
+ * - `OT_GOTO_STATION` / `OT_GOTO_DEPOT` / `OT_GOTO_WAYPOINT`: ir até destinos;
+ * - `OrderLoadType` / `OrderUnloadType`: carregar totalmente, transferir carga
+ *   para baldeação (integrando com CargoDist / Etapa 10!) ou não descarregar;
+ * - `OT_CONDITIONAL`: desvios condicionais (`if/goto`!) baseados em
+ *   `OrderConditionVariable` (% de carga, confiabilidade, idade) e
+ *   `OrderConditionComparator` (`==`, `<`, `>`, etc.);
+ * - `OrderDepotAction::Unbunch`: espaçamento automático de veículos no depósito!
+ */
+
 #ifndef ORDER_TYPE_H
 #define ORDER_TYPE_H
 
@@ -18,6 +31,14 @@
 typedef uint8_t VehicleOrderID;  ///< The index of an order within its current vehicle (not pool related)
 using OrderListID = PoolID<uint16_t, struct OrderListIDTag, 64000, 0xFFFF>;
 
+/*
+ * [ESTUDO - C++: Wrapper Polivalente com `constexpr` (`DestinationID`)]
+ * Uma ordem pode apontar tanto para uma Estação (`StationID`) quanto para um
+ * Depósito (`DepotID`), ou até guardar bits de condição. Em vez de usar um
+ * `uint16_t` solto, `DestinationID` encapsula o valor com construtores
+ * `constexpr` tipados e métodos explícitos (`ToDepotID()`, `ToStationID()`),
+ * tornando clara a intenção em cada ponto do código.
+ */
 struct DestinationID {
 	using BaseType = uint16_t;
 	BaseType value = 0;

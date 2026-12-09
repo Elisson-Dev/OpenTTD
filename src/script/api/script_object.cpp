@@ -23,6 +23,23 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - CONTAGEM DE REFERENCIAS INTRUSIVA, CONTEXTO ATIVO E RAII]
+ * Implementa a infraestrutura central compartilhada por todas as classes da
+ * API de scripts (SimpleCountedObject e ScriptObject).
+ * - Contagem intrusiva com excecao segura: SimpleCountedObject::Release()
+ *   decrementa ref_count e, ao zerar, chama o gancho virtual FinalRelease()
+ *   antes de delete this. O bloco try/catch (...) garante que a memoria seja
+ *   liberada mesmo se FinalRelease() lancar excecao (como em ScriptTestMode),
+ *   ja que destrutores C++ nao devem propagar excecoes.
+ * - Contexto de execucao via RAII: ActiveInstance empilha a ScriptInstance
+ *   atual (e seu alocador via alc_scope) no construtor e restaura last_active
+ *   no destrutor; DisableDoCommandScope herda AutoRestoreBackup<bool> para
+ *   bloquear DoCommand temporariamente em um escopo.
+ * - Armazenamento por instancia: todos os getters/setters estaticos operam
+ *   sobre GetStorage() da instancia ativa, usando std::move em buffers de
+ *   retorno (SetLastCommandResData) para evitar copias de dados de comando.
+ */
+
 void SimpleCountedObject::Release()
 {
 	int32_t res = --this->ref_count;

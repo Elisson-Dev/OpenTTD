@@ -17,6 +17,19 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - MIGRAÇÃO SOMENTE-LEITURA DE CHUNKS LEGADOS]
+ * Este arquivo ilustra um ChunkHandler somente-leitura (ChunkType::ReadOnly) usado
+ * exclusivamente para carregar regras antigas de autossubstituição (chunk "ERNW")
+ * em um pool temporário (_old_engine_renew_saveload_pool) para conversão posterior.
+ * - C++17 static inline const: permite definir o array description[] diretamente dentro
+ *   da struct ERNWChunkHandler sem precisar repetir a definição fora da classe.
+ * - Mapeamento de membros e evolução de tipo: SLE_OBJECT_ADDRESS vincula campos aninhados
+ *   (ex.: value.from) ao formato em disco, alternando o campo "next" entre U16 e U32
+ *   conforme SaveLoadVersion::MoreCargoPackets.
+ * - Normalização de invariantes: ajusta group_id (ALL_GROUP / DEFAULT_GROUP) e
+ *   replace_when_old ao ler versões antigas que ainda não possuíam esses conceitos.
+ */
+
 /** Temporary storage for conversion from old engine renew pool. */
 OldEngineRenewPool _old_engine_renew_saveload_pool;
 

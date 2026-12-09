@@ -22,6 +22,20 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - BACKEND SOFTWARE SDL3 (SDL_SURFACE, SHADOW BUFFER E PALETA)]
+ * Especializa VideoDriver_SDL_Base para renderizacao via CPU usando superficies
+ * 2D da SDL3, separando a apresentacao de pixels da gestao de janela e eventos.
+ * Pontos arquiteturais e tecnicos:
+ * - Shadow Surface em 8bpp: em AllocateBackingStore(), quando o blitter usa
+ *   8 bits por pixel, aloca-se uma superficie intermediaria SDL_PIXELFORMAT_INDEX8
+ *   (_sdl_rgb_surface) associada a uma SDL_Palette de 256 cores; em 32bpp desenha-se
+ *   diretamente na superficie da janela (_sdl_real_surface).
+ * - Atualizacao incremental: Paint() mede o frame via RAII (PerformanceMeasurer),
+ *   aplica animacao de paleta (VideoBackend ou Blitter) e transfere apenas o
+ *   retangulo sujo (dirty_rect) com SDL_BlitSurface e SDL_UpdateWindowSurfaceRects.
+ * - Calculo de pitch: converte _sdl_surface->pitch (em bytes) para pixels dividindo por (bpp / 8).
+ */
+
 static FVideoDriver_SDL_Default iFVideoDriver_SDL_Default; ///< The default, non-GL, SDL video driver.
 
 static SDL_Surface *_sdl_surface; ///< The surface to draw on/to.

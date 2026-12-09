@@ -18,6 +18,23 @@
 
 #include "../safeguards.h"
 
+/*
+ * [ESTUDO - ACTION 0x0F (GERADOR DE NOMES DE CIDADES) E emplace_back() DO C++17]
+ * A Action 0x0F (FeatureTownName) carrega gramáticas probabilísticas usadas para gerar
+ * nomes de cidades personalizados. Cada definição (id de 7 bits) contém listas de partes
+ * que podem ser textos literais ou referências encadeadas a definições intermediárias;
+ * o bit 7 de id marca uma definição final (estilo selecionável pelo jogador).
+ *
+ * Recursos de C++ moderno e engenharia ilustrados aqui:
+ * - Uso idiomático de C++17: emplace_back() retorna uma referência ao elemento recém-criado
+ *   (NamePartList &partlist = ...emplace_back(); e NamePart &part = ...emplace_back();),
+ *   combinado com reserve() prévio para evitar realocações de std::vector;
+ * - Codificação compacta em bits (HasBit/ClrBit/GB): o bit 7 de part.prob distingue
+ *   referência a outra lista (ref_id) de texto literal, enquanto os bits 0..6 somam em maxprob;
+ * - Tratamento transacional de erro: ao encontrar ref_id inexistente, DelGRFTownName() e
+ *   DisableGrf() limpam o estado parcial antes de retornar.
+ */
+
 /**
  * Action 0x0F - Define Town names.
  * @param buf Reader of the NewGRF.

@@ -15,6 +15,17 @@
 #include "../../slope_type.h"
 #include "../../transport_type.h"
 
+/* [ESTUDO - FACHADA TOPOGRAFICA, BITMASKS DE DECLIVE E TO_UNDERLYING]
+ * ScriptTile (herdada de ScriptObject, @api ai game) concentra consultas
+ * topograficas, climaticas e operacoes de terraformacao sobre TileIndex.
+ * Em C++, o cabecalho traduz diversos enums internos do nucleo para Squirrel:
+ * Corner e TransportType usam to_underlying(...) sobre enum class fortemente
+ * tipados, enquanto Slope preserva a representacao em mascara de bits dos
+ * quatro cantos elevados (N, S, E, W) e declives ingremes, acrescendo sentinelas
+ * proprios da API (SLOPE_INVALID = 0xFFFF, TRANSPORT_INVALID = -1).
+ * ErrorMessages reserva uma faixa exclusiva de codigos via deslocamento <<.
+ */
+
 /**
  * Class that handles all tile related functions.
  * @api ai game

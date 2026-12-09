@@ -16,6 +16,23 @@
 #include "../spriteloader/sprite_file_type.hpp"
 #include "newgrf_bytereader.h"
 
+/*
+ * [ESTUDO - ARQUITETURA INTERNA DO CARREGADOR NEWGRF: TEMPLATES, ESTADO E OPERATOR <=>]
+ * Este cabeçalho é a espinha dorsal compartilhada entre todos os módulos em src/newgrf/.
+ * Ele define os contratos de despacho estático das Actions e Features, o estado temporário
+ * de carregamento (_cur_gps) e utilitários internos de tradução e leitura de layouts.
+ *
+ * Recursos de C++20 e padrões arquiteturais em destaque:
+ * - Polimorfismo estático (zero overhead de vtable) com templates de parâmetro não-tipo:
+ *   GrfChangeInfoHandler<GrfSpecFeature> e GrfActionHandler<uint8_t> são especializados
+ *   em cada arquivo newgrf_act*.cpp para os estágios FileScan..Activation;
+ * - GrfProcessingState encapsula spritesets em EnumIndexArray<std::map<uint, SpriteSet>, ...>
+ *   (array indexado com segurança de tipo pelo enum GrfSpecFeature) e spritegroups em
+ *   std::array fixo, com invariantes verificadas por assert() nos acessores const;
+ * - Operador spaceship do C++20 em GRFLocation (constexpr auto operator<=>(...) const = default;):
+ *   sintetiza automaticamente todas as comparações relacionais para uso como chave de std::map.
+ */
+
 /** Possible return values for the GrfChangeInfoHandler functions */
 enum class ChangeInfoResult : uint8_t {
 	Success, ///< Variable was parsed and read

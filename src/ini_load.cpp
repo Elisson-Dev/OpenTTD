@@ -14,6 +14,19 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - PARSER DESACOPLADO, LAMBDAS E CONST-CORRECTNESS]
+ * Este arquivo implementa a representacao em memoria (`IniLoadFile` -> `IniGroup` -> `IniItem`)
+ * e o parser de arquivos `.ini` sem depender diretamente do disco nem da GUI.
+ * Conceitos de C++ modernos e arquitetura em destaque:
+ * 1) Desacoplamento (Template Method): `IniLoadFile` define a logica de leitura e manipulacao
+ *    de grupos/chaves, delegando abertura de arquivo e relato de erros a metodos virtuais
+ *    sobrescritos por subclasses (como `IniFile`), o que facilita testes unitarios em memoria.
+ * 2) Zero alocacoes desnecessarias: parametros `std::string_view` permitem buscas por nome sem
+ *    criar `std::string` temporarias, e `emplace`/`emplace_back` constroem objetos in-place.
+ * 3) Lambda e `const` overloading: `RemoveItem` usa uma expressao lambda em `std::list::remove_if`,
+ *    enquanto `GetGroup` oferece versoes `const` e nao-`const` preservando imutabilidade quando
+ *    chamado a partir de referencias somente-leitura.
+ */
 /**
  * Construct a new in-memory item of an Ini file.
  * @param name   the name of the item

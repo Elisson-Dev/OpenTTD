@@ -12,6 +12,14 @@
 
 #include "script_list.hpp"
 
+/* [ESTUDO - REUSO POR HERANCA EM LISTAS DE TIPOS DA API SQUIRREL]
+ * Assim como outras listas especializadas do OpenTTD, ScriptRailTypeList herda de
+ * ScriptList para reutilizar todo o motor de ordenacao, filtragem e avaliacao
+ * (Valuate) ja exposto ao Squirrel, fornecendo apenas o construtor que descobre
+ * os tipos de trilho disponiveis para a empresa atual ou no modo Deity.
+ * Essa separacao mantem o cabecalho minimo e isola a dependencia de rail.h no .cpp.
+ */
+
 /**
  * Creates a list of all available railtypes.
  * @api ai game

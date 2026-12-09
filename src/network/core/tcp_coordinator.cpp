@@ -13,6 +13,19 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - ROTEADOR DO GAME COORDINATOR, NAT TRAVERSAL E LOTE LIMITADO]
+ * Arquitetura: Implementa o despachante de pacotes TCP entre cliente/servidor
+ * e o Game Coordinator (servico central que substitui o antigo master server,
+ * gerenciando listagem publica, codigos de convite e travessia de NAT via STUN/TURN).
+ * Padroes e C++ moderno:
+ * - Dispatch polimorfico fail-closed: HandlePacket() converte o byte inicial para
+ *   PacketCoordinatorType e roteia via switch para metodos virtuais Receive*(),
+ *   cujas implementacoes padrao rejeitam pacotes inesperados (ReceiveInvalidPacket).
+ * - Controle de fluxo em ReceivePackets(): processa no maximo MAX_PACKETS_TO_RECEIVE
+ *   (42) pacotes por tick usando std::unique_ptr<Packet>, evitando que listas
+ *   extensas de servidores travem a renderizacao da interface grafica.
+ */
+
 /**
  * Handle the given packet, i.e. pass it to the right.
  * parser receive command.

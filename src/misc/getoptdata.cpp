@@ -12,6 +12,21 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - PARSER PORTAVEL DE LINHA DE COMANDO COM STD::SPAN E STRING_VIEW]
+ * Em vez de depender de getopt()/getopt_long() do POSIX (indisponivel
+ * nativamente em todas as plataformas, como Windows), o OpenTTD implementa
+ * GetOptData como uma pequena maquina de estados sobre os argumentos argv:
+ * - Usa visoes nao-proprietarias modernas: arguments.subspan(1) avanca na lista
+ *   de argumentos sem copiar strings, e std::string_view (remove_prefix / substr)
+ *   fatiou opcoes curtas agrupadas (ex.: "-abc" ou "-d2") guardando o restante
+ *   em this->cont.
+ * - A sobrecarga GetOpt() identifica opcoes longas (correspondencia exata) vs.
+ *   curtas (um caractere) e delega para GetOpt(const OptionData &), que trata
+ *   ODF_NO_VALUE, ODF_HAS_VALUE e ODF_OPTIONAL_VALUE (cuidando para nao consumir
+ *   uma proxima flag iniciada por '-' como valor opcional) e usa NOT_REACHED()
+ *   como guarda defensiva no default do switch.
+ */
+
 /**
  * Find the next option.
  * @return Function returns one

@@ -18,6 +18,22 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - DECODIFICACAO BINARIA DE PROPRIEDADES NEWGRF PARA AERONAVES]
+ * Este modulo implementa o tratamento de Action 0x00 especifico para aeronaves
+ * (GrfSpecFeature::Aircraft), traduzindo bytes do fluxo ByteReader (ReadByte,
+ * ReadWord, ReadDWord, ReadExtendedByte) para as estruturas EngineInfo e
+ * AircraftVehicleInfo (obtida de forma segura via e->VehInfo<AircraftVehicleInfo>()).
+ * Destaques de C++ e engenharia do dominio:
+ * - Manipulacao de subcampos de bits: SB() e AssignBit() gravam flags compactas
+ *   de subtipo (AIR_HELI, AIR_CTOL, AIR_FAST) e mascaras de callback.
+ * - Tipagem forte sobre inteiros brutos: construtores explicitos como
+ *   EngineMiscFlags{}, CargoClasses{}, EngineID{} e TimerGameCalendar::Date()
+ *   impedem mistura acidental de unidades ou bitmasks.
+ * - Tabelas de traducao de carga (CTT, props 0x1D/0x1E): usa referencia local
+ *   CargoTypes &ctt com operador ternario para preencher inclusao ou exclusao
+ *   sem duplicar o loop de leitura.
+ */
+
 /**
  * Define properties for aircraft
  * @param first Local ID of the first vehicle.

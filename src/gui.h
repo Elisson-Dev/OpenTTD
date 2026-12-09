@@ -19,6 +19,20 @@
 #include "story_type.h"
 #include "company_type.h"
 
+/* [ESTUDO - CABECALHO AGREGADOR LEGADO VS. MODULARIZACAO DE INTERFACES]
+ * Como indica o proprio comentario original no topo ("GUI functions that
+ * shouldn't be here"), este arquivo e um exemplo real de divida tecnica
+ * arquitetural em projetos de longa vida: ele concentra declaracoes de
+ * abertura de janelas implementadas em mais de uma dezena de arquivos *_gui.cpp
+ * distintos (main_gui, town_gui, industry_gui, bridge_gui, etc.).
+ * Ainda assim, aplica boas praticas de C++ para minimizar o custo de compilacao:
+ * - Forward declaration (struct Window;) em vez de incluir window_gui.h inteiro.
+ * - Inclusao apenas de cabecalhos *_type.h e uso de valores padrao em parametros
+ *   (como INVALID_TILE e StoryPageID::Invalid()) para simplificar a API.
+ * Comparar este arquivo com cabecalhos focados como goal_gui.h e group_gui.h
+ * mostra como o OpenTTD vem migrando gradualmente para interfaces mais coesas.
+ */
+
 struct Window;
 
 /* main_gui.cpp */

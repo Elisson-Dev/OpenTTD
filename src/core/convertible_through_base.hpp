@@ -10,6 +10,21 @@
 #ifndef CONVERTIBLE_THROUGH_BASE_HPP
 #define CONVERTIBLE_THROUGH_BASE_HPP
 
+/*
+ * [ESTUDO - CONCEPTS C++20 COM `requires` COMPOSTO E CONTAINER INDEXADO POR TIPO FORTE]
+ * Este arquivo e um exemplo didatico de livro sobre C++20 Concepts:
+ * 1. `concept ConvertibleThroughBase`: define um contrato em tempo de compilacao
+ *    exigindo que um tipo `T` possua:
+ *    - um tipo interno `typename T::BaseType;` (requisito de tipo), e
+ *    - um metodo `a.base()` marcado `noexcept` cujo retorno seja conversivel
+ *      para `int64_t` (requisito composto `{ expr } noexcept -> conceito`).
+ *    (Tanto `StrongType` quanto `BaseBitSet` satisfazem este concept, permitindo
+ *    que `fmt::formatter` em `format.hpp` os formate automaticamente!)
+ * 2. `TypedIndexContainer<Container, Index>`: herda de um container (ex.:
+ *    `std::vector` ou `std::array`), PROIBE indexacao por `size_t` cru usando
+ *    `= delete`, e so aceita chaves do tipo forte `Index`, convertendo-as via
+ *    `pos.base()`. Bugs de trocar dois indices inteiros viram erro de compilacao!
+ */
 /**
  * A type is considered 'convertible through base()' when it has a 'base()'
  * function that returns something that can be converted to int64_t.

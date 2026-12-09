@@ -32,6 +32,21 @@
 
 #include "safeguards.h"
 
+/*
+ * [ESTUDO - JANELA DO LIVRO DE HISTORIAS, `GUIList` E CACHE `mutable`]
+ * `StoryBookWindow` renderiza paginas interativas criadas por GameScripts
+ * (textos, metas, botoes de acao e localizacoes no mapa).
+ *
+ * Conceitos C++ modernos aplicados nesta GUI:
+ * - `typedef GUIList<const StoryPage *>`: reutiliza o container generico
+ *   ordenavel para gerenciar paginas e elementos com reconstrucao sob demanda
+ *   (`NeedRebuild()` / `RebuildDone()` / `Sort()`).
+ * - `mutable LayoutCache layout_cache`: o qualificador `mutable` permite
+ *   preencher o cache de retangulos (`Rect bounds`) mesmo dentro de metodos
+ *   `const` como `DrawWidget()`, preservando const-correctness logica.
+ * - `static const std::initializer_list<...>`: armazena ponteiros constantes
+ *   para as funcoes de ordenacao compartilhadas por todas as instancias.
+ */
 static CursorID TranslateStoryPageButtonCursor(StoryPageButtonCursor cursor);
 
 typedef GUIList<const StoryPage*> GUIStoryPageList;

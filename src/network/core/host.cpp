@@ -14,6 +14,20 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - ENUMERAÇÃO DE INTERFACES DE REDE, BITWISE E ALGORITMOS STL]
+ * Descobre os endereços de broadcast IPv4 de todas as interfaces locais do sistema para
+ * alimentar a busca de servidores em LAN (`NetworkFindBroadcastIPs`).
+ * - Adaptação por plataforma via `#ifdef _WIN32`: no Windows usa `WSAIoctl` com
+ *   `SIO_GET_INTERFACE_LIST` dobrando dinamicamente um `std::vector<INTERFACE_INFO>` até
+ *   caber, copia bytes com `std::copy_n` (`std::byte`) e calcula o broadcast bit a bit
+ *   (`ip | ~netmask`); em POSIX percorre a lista encadeada de `getifaddrs()` e libera via
+ *   `freeifaddrs()`.
+ * - Deduplicação idiomática em C++: usa `std::none_of` com expressão lambda capturando `addr`
+ *   por referência (`[&addr]`) para evitar inserir endereços repetidos, movendo com `std::move`.
+ * - Encapsulamento: `NetworkFindBroadcastIPsInternal` é `static` (visível só neste arquivo),
+ *   enquanto a função pública aplica a porta padrão (`NETWORK_DEFAULT_PORT`) e registra no log.
+ */
+
 /**
  * Internal implementation for finding the broadcast IPs.
  * This function is implemented multiple times for multiple targets.

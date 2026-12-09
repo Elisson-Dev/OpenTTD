@@ -18,6 +18,24 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - BLITTER 32BPP ANIMADO COMPLETO COM SIMD SSE4.1]
+ * Este arquivo implementa a versão totalmente vetorizada em SSE4.1 do blitter 32bpp com
+ * animação de paleta, processando 2 pixels RGBA (64 bits) por iteração no loop principal.
+ *
+ * Recursos de C++ e arquitetura de alta performance em destaque:
+ * 1. Metaprogramação com múltiplos parâmetros de template (`mode`, `read_mode`, `bt_last`,
+ *    `translucent`, `animated`): gera variações especializadas de `Draw()` sem ramificações
+ *    dinâmicas caras dentro do loop interno, eliminando trabalho quando o sprite não tem
+ *    translucidez (`!translucent`) ou animação (`!animated`).
+ * 2. `GNU_TARGET("sse4.1")` + intrínsecos SIMD: carrega 2 pixels de origem e destino com
+ *    `_mm_loadl_epi64`, aplica composição alfa simultânea em `AlphaBlendTwoPixels` e grava
+ *    o resultado com `_mm_storel_epi64`, mantendo constantes de máscara em registradores `__m128i`.
+ * 3. Margens pré-calculadas (`ReadMode::WithMargin`): lê offsets no início de cada linha
+ *    (`src_rgba_line[0]` e `[1]`) para saltar bordas transparentes esquerda/direita do sprite.
+ * 4. Uso pragmático de `goto` em hot paths: salta diretamente para `bmno_full_opacity` ou
+ *    `bmno_full_transparency` quando ambos os pixels são totalmente opacos ou transparentes.
+ */
+
 /** Instantiation of the SSE4 32bpp blitter factory. */
 static FBlitter_32bppSSE4_Anim iFBlitter_32bppSSE4_Anim;
 

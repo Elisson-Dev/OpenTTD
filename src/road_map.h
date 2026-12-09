@@ -7,6 +7,19 @@
 
 /** @file road_map.h Map accessors for roads. */
 
+/*
+ * [ESTUDO - MAP ACCESSORS: Estrada + Bonde + Passagem de Nível no Mesmo Tile!]
+ * Assim como `rail_map.h`, este header esconde os bits crus `m1`..`m8` de um
+ * tile `TileType::Road` atrás de funções `inline` seguras por `assert`.
+ *
+ * O detalhe engenhoso aqui é que **um único tile pode ter Estrada E Bonde ao
+ * mesmo tempo**, cada um com seu próprio desenho e tipo NewGRF:
+ * - `t.m5()` bits 6..7 -> `RoadTileType` (`Normal`, `Crossing` ou `Depot`);
+ * - `t.m5()` bits 0..3 -> `RoadBits` da estrada; `t.m3()` bits 0..3 -> do bonde;
+ * - `t.m4()` bits 0..5 -> `RoadType` da estrada (64 tipos);
+ * - `t.m8()` bits 6..11 -> `RoadType` do bonde (64 tipos)!
+ */
+
 #ifndef ROAD_MAP_H
 #define ROAD_MAP_H
 
@@ -337,6 +350,15 @@ inline bool IsOneWayRoadTile(Tile t)
 	return false;
 }
 
+/*
+ * [ESTUDO - ECONOMIA DE BITS EM PASSAGENS DE NÍVEL (`RoadTileType::Crossing`)]
+ * Numa passagem de nível (estrada cruzando ferrovia), a estrada e o trilho são
+ * SEMPRE perpendiculares! Por isso o tile guarda apenas **1 único bit** para o
+ * eixo da estrada (`GB(t.m5(), 0, 1)`), e `GetCrossingRailAxis` deduz o eixo
+ * do trilho com `OtherAxis(...)` sem gastar nenhum bit extra!
+ * Logo abaixo, o bit 4 de `m5` guarda a reserva PBS do trem (`HasCrossingReservation`)
+ * e o bit 5 indica se a cancela está fechada (`IsCrossingBarred`)!
+ */
 /**
  * Get the road axis of a level crossing.
  * @param t The tile to query.

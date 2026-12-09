@@ -14,6 +14,20 @@
 #include "newgrf.h"
 #include "tile_type.h"
 
+/* [ESTUDO - GUARDA RAPIDA INLINE, RETORNO EM std::pair E INTERFACE DE CALLBACKS GENERICOS]
+ * Este header declara os eventos de construcao de IA e as funcoes publicas para registrar,
+ * resetar e disparar callbacks genericos NewGRF (compra de IA e sons ambientes).
+ *
+ * Conceitos de C++ e otimizacao em destaque:
+ * 1. Fast-path inline (AmbientSoundEffect): verifica o bit global GrfMiscBit::AmbientSoundCallback
+ *    inline antes de chamar AmbientSoundEffectCallback(). Quando nenhum NewGRF ativo usa som
+ *    ambiente, o compilador reduz a chamada a um unico teste de bit, evitando overhead no
+ *    laco de simulacao de tiles.
+ * 2. std::pair<const GRFFile *, uint16_t> em GetAiPurchaseCallbackResult(): retorna em um
+ *    unico valor composto tanto o resultado do callback quanto o ponteiro para o GRFFile
+ *    vencedor da cadeia, necessario para interpretar IDs locais daquele GRF.
+ */
+
 struct SpriteGroup;
 
 /** AI events for asking the NewGRF for information. */

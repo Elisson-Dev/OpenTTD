@@ -41,6 +41,18 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - GUI DE AEROPORTOS, LAMBDAS E COMANDOS TEMPLATIZADOS]
+ * Este arquivo implementa a barra de construcao e o seletor de aeroportos sobre
+ * o sistema de janelas do OpenTTD (`BuildAirToolbarWindow` herda de `Window` e
+ * sobrescreve eventos virtuais com `override`, usando `[[maybe_unused]]` do C++17
+ * para parametros nao utilizados de interfaces fixas).
+ * Em `PlaceAirport`, uma lambda com captura por valor (`[=]`) encapsula os dois
+ * modos do sistema de comandos tipados por template: `Command<...>::Do` realiza
+ * um teste sincrono de viabilidade, enquanto `Command<...>::Post` agenda a
+ * construcao real e associa o callback `CcBuildAirport` para som e limpeza do
+ * cursor. Variaveis `static` em escopo de arquivo preservam a ultima selecao do
+ * jogador entre aberturas da janela sem expor estado global a outros modulos.
+ */
 
 static AirportClassID _selected_airport_class; ///< the currently visible airport class
 static int _selected_airport_index;            ///< the index of the selected airport in the current class or -1

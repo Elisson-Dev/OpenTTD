@@ -7,6 +7,19 @@
 
 /** @file string_func.h Functions related to low-level strings. */
 
+/*
+ * [ESTUDO - STRINGS SEGURAS EM C++ MODERNO (`string_func.h`)]
+ * Em C antigo, manipular texto com `strcpy`/`sprintf` era uma das maiores fontes
+ * de bugs de segurança (*buffer overflow*). Observe como o OpenTTD moderno usa
+ * tipos da STL (`std::span<char>`, `std::string_view`, `std::string`,
+ * `std::optional`) para trabalhar com texto de forma rápida e segura:
+ * - `std::span<char>`: sempre carrega ponteiro + tamanho do buffer;
+ * - `std::string_view`: lê fatias de texto sem copiar memória;
+ * - `StrNaturalCompare`: ordenação "natural" para humanos ("Trem 2" vem ANTES
+ *   de "Trem 10", ao contrário da ordenação alfabética ingênua onde '1' < '2');
+ * - Decodificação de pares substitutos UTF-16 (usado em APIs do Windows/macOS).
+ */
+
 #ifndef STRING_FUNC_H
 #define STRING_FUNC_H
 
@@ -19,6 +32,16 @@ std::string FormatArrayAsHex(std::span<const uint8_t> data);
 void StrMakeValidInPlace(char *str, StringValidationSettings settings = StringValidationSetting::ReplaceWithQuestionMark);
 void StrMakeValidInPlace(std::string &str, StringValidationSettings settings = StringValidationSetting::ReplaceWithQuestionMark);
 
+/*
+ * [ESTUDO - C++11 MOVE SEMANTICS: Sobrecarga para `std::string &&` (Zero Alocação!)]
+ * Repare nas duas sobrecargas de `StrMakeValid`:
+ * 1. `StrMakeValid(std::string_view str, ...)`: recebe uma visão somente-leitura,
+ *    então precisa alocar e devolver uma nova `std::string` sanitizada;
+ * 2. `StrMakeValid(std::string &&str, ...)`: quando o chamador passa uma string
+ *    temporária (*rvalue*, ex: resultado de outra função), esta versão reaproveita
+ *    o MESMO buffer na memória (`StrMakeValidInPlace`) e o devolve movido com
+ *    `std::move(str)` — economizando uma alocação inteira na heap!
+ */
 [[nodiscard]] std::string StrMakeValid(std::string_view str, StringValidationSettings settings = StringValidationSetting::ReplaceWithQuestionMark);
 [[nodiscard]] inline std::string StrMakeValid(std::string &&str, StringValidationSettings settings = StringValidationSetting::ReplaceWithQuestionMark)
 {
@@ -53,6 +76,15 @@ bool IsValidChar(char32_t key, CharSetFilter afilter);
 
 size_t Utf8StringLength(std::string_view str);
 
+/*
+ * [ESTUDO - CODIFICAÇÃO UTF-16: Pares Substitutos (*Surrogate Pairs*)]
+ * Diferente do UTF-8 (1 a 4 bytes), o **UTF-16** (usado nativamente pelo Windows)
+ * usa unidades de 16 bits (`uint16_t`). Como 16 bits só alcançam 65.536 valores
+ * (`0x0000..0xFFFF`), caracteres acima disso (como emojis) são divididos em DOIS
+ * valores especiais chamados *lead surrogate* (`0xD800..0xDBFF`) e *trail surrogate*
+ * (`0xDC00..0xDFFF`). `Utf16DecodeSurrogate` remonta os 20 bits originais com
+ * deslocamento (`<< 10`) e soma `0x10000`.
+ */
 /**
  * Is the given character a lead surrogate code point?
  * @param c The character to test.
@@ -154,6 +186,13 @@ inline bool IsNonbreakingWhitespace(char32_t c)
 		|| c == 0x2060; /* WORD JOINER */
 }
 
+/*
+ * [ESTUDO - C++17: `std::optional<std::string_view>` no lugar de ponteiro `nullptr`]
+ * A função C tradicional `getenv()` retorna `const char *` (que pode ser `nullptr`
+ * e causar crash se esquecermos de testar). `GetEnv` encapsula isso em
+ * `std::optional<std::string_view>`, forçando quem chama a tratar o caso de
+ * variável ausente com clareza (`if (auto val = GetEnv("..."); val.has_value())`).
+ */
 std::optional<std::string_view> GetEnv(const char *variable);
 
 #endif /* STRING_FUNC_H */

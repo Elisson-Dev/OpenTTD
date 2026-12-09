@@ -14,6 +14,23 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - ITERAÇÃO DE POOLS E ASSIMETRIA ENTRE DEPÓSITOS E HANGARES]
+ * O construtor de ScriptDepotList preenche a lista herdada de ScriptList com os
+ * índices de ladrilho (.base()) dos depósitos pertencentes à empresa atual (ou
+ * de todas as empresas, quando em modo Deity).
+ *
+ * Pontos interessantes de arquitetura e C++:
+ * - Assimetria do modelo de dados do OpenTTD: depósitos rodoviários, ferroviários
+ *   e navais ficam no pool global Depot (percorrido com Depot::Iterate()), mas
+ *   hangares de aeronaves fazem parte da estrutura Airport de cada Station
+ *   (percorrido com Station::Iterate()), exigindo um ramo dedicado no switch.
+ * - Range-based for sobre pools do motor: evita índices manuais e pula slots
+ *   vazios automaticamente.
+ * - EnforceDeityOrCompanyModeValid_Void(): macro de pré-condição para funções
+ *   sem retorno (como construtores), abortando a população da lista com segurança
+ *   se o contexto de empresa for inválido.
+ */
+
 ScriptDepotList::ScriptDepotList(ScriptTile::TransportType transport_type)
 {
 	EnforceDeityOrCompanyModeValid_Void();

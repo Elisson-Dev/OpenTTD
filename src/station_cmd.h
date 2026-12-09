@@ -20,6 +20,21 @@
 #include "tilearea_airportlayout.h"
 #include "tilearea_wrapper.h"
 
+/* [ESTUDO - COMANDOS DE ESTAÇÕES E COMMAND TRAITS]
+ * Este cabeçalho concentra o contrato de comandos de rede (Command Pattern) para
+ * construir, remover, renomear e operar estações, aeroportos, docas e paradas.
+ * Recursos de C++ e arquitetura em destaque:
+ * 1. Forward declarations (`struct Town; struct AirportSpec;`): evitam incluir
+ *    cabeçalhos pesados quando apenas ponteiros são usados nas assinaturas.
+ * 2. Retorno múltiplo via `std::tuple<CommandCost, StationID>` em `CmdMoveStationName`:
+ *    permite devolver tanto o custo/erro quanto dados extras ao callback cliente
+ *    (`CcMoveStationName`) sem parâmetros de saída mutáveis.
+ * 3. `DEF_CMD_TRAIT`: macro que gera especializações de template ligando cada valor
+ *    do enum `Commands` à função `Cmd*`, às `CommandFlags` (`Auto`, `NoWater`) e à
+ *    categoria `CommandType`, garantindo validação e sincronização determinística
+ *    entre clientes e servidor no multiplayer.
+ */
+
 struct Town;
 struct AirportSpec;
 

@@ -36,6 +36,20 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - DRIVER DE VIDEO ALLEGRO, DIRTY RECTANGLES E PALETA]
+ * Implementa o backend grafico baseado na biblioteca Allegro 4, compilado
+ * condicionalmente com #ifdef WITH_ALLEGRO.
+ * Destaques arquiteturais e de C++ moderno:
+ * - Dirty Rectangles: MakeDirty() registra ate std::size(_dirty_rects) regioes
+ *   alteradas; Paint() transfere apenas essas areas com blit() ou faz blit da
+ *   tela inteira quando o limite estoura, reduzindo banda de memoria.
+ * - RAII para telemetria: PerformanceMeasurer mede o tempo de Paint() no escopo.
+ * - Paleta e Blitter: CheckPaletteAnim() coordena a animacao de paleta entre o
+ *   backend (UpdatePalette converte RGB 8-bit para 6-bit do Allegro via / 4) e o
+ *   Blitter atual; GetVideoModes() deduplica resolucoes com std::ranges::find (C++20).
+ * - Registro automatico: static FVideoDriver_Allegro registra o driver na inicializacao.
+ */
+
 static FVideoDriver_Allegro iFVideoDriver_Allegro;
 
 static BITMAP *_allegro_screen;

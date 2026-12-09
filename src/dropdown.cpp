@@ -29,6 +29,21 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - FACTORY METHODS COM UNIQUE_PTR E WIDGET DROPDOWN DINAMICO]
+ * Este arquivo implementa as fábricas de itens de menu e a janela `DropdownWindow`, usada
+ * por toda a interface do OpenTTD para listas suspensas com ícones, caixas de seleção,
+ * divisores e filtragem interativa por texto.
+ * Conceitos-chave de C++ moderno e design de GUI:
+ * - *Factory Methods* polimórficos (`MakeDropDownList*Item`): constroem subclasses concretas
+ *   via `std::make_unique` e retornam `std::unique_ptr<DropDownListItem>`, garantindo posse
+ *   exclusiva (RAII) e evitando `new`/`delete` manuais; sobrecargas aceitam `std::string &&`
+ *   para transferir strings sem cópia.
+ * - Árvore declarativa com planos selecionáveis (`NWID_SELECTION` + `SetDisplayedPlane`),
+ *   que alterna a visibilidade da caixa de filtro e da barra de rolagem em tempo real.
+ * - Uso de `mutable StringFilter` (estado auxiliar modificável em consultas `const`) e
+ *   `std::string * const persistent_filter_text` (ponteiro não-proprietário constante).
+ */
+
 /**
  * Creates new #DropDownListDividerItem.
  * @return Unique pointer to newly created drop down item.

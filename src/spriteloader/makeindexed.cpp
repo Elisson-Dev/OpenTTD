@@ -15,6 +15,24 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - CONVERSAO IN-PLACE DE PIXELS 32BPP PARA PALETA 8BPP E PADRAO DECORATOR]
+ * O OpenTTD suporta tanto blitters 32bpp (RGBA completo) quanto 8bpp (cores
+ * indexadas em uma paleta de 256 entradas). Este arquivo implementa a ponte
+ * quando um sprite 32bpp precisa ser exibido por um blitter 8bpp.
+ *
+ * 1. Aritmetica de ponteiros e processamento in-place (Convert32bppTo8bpp):
+ *    Calcula-se o ponteiro sentinela pixel_end (data + largura * altura) e
+ *    percorre-se o buffer contiguo de pixels diretamente na memoria, sem
+ *    alocar uma copia. std::max({r, g, b}) usa uma initializer_list (C++11)
+ *    para achar o maior canal de brilho; se o pixel ja tiver mascara 8bpp (m),
+ *    recalcula o sombreamento (reshade); caso contrario, mapeia transparência
+ *    (alpha < 128) para 0 ou busca a cor mais proxima na paleta atual.
+ *
+ * 2. Padrao Decorator (SpriteLoaderMakeIndexed::LoadSprite):
+ *    Em vez de reescrever a leitura de arquivos GRF, SpriteLoaderMakeIndexed
+ *    envolve outro carregador (this->baseloader), delega a carga em 32bpp e
+ *    pos-processa cada nivel de zoom retornado convertendo-o para 8bpp.
+ */
 /**
  * Convert in place a 32bpp sprite to 8bpp.
  * @param sprite Sprite to convert.

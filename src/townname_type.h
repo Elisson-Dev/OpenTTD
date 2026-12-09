@@ -7,6 +7,16 @@
 
 /** @file townname_type.h Definition of structures used for generating town names. */
 
+/* [ESTUDO - TIPOS DE PARÂMETROS E CONJUNTO DE UNICIDADE (STD::SET)]
+ * Este cabeçalho (*_type.h) isola os tipos de dados da geração de nomes de cidades:
+ * - TownNames (alias para std::set<std::string>) oferece busca e inserção ordenadas
+ *   em O(log N) para garantir nomes únicos durante a geração inicial do mapa.
+ * - TownNameParams encapsula grfid e type, pré-calculando uma única vez se o estilo
+ *   escolhido é embutido (< BUILTIN_TOWNNAME_GENERATOR_COUNT) ou vem de um NewGRF.
+ * - Construtores sobrecarregados aceitam tanto o ID de idioma (inline) quanto um
+ *   const Town * (implementado em townname.cpp para evitar incluir town.h aqui).
+ */
+
 #ifndef TOWNNAME_TYPE_H
 #define TOWNNAME_TYPE_H
 

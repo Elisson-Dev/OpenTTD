@@ -17,6 +17,20 @@
 #include "town_type.h"
 #include "newgrf_roadstop.h"
 
+/* [ESTUDO - RETORNO EM STD::TUPLE, FLAGS DE COMANDO (DEITY/NOTEST) E TRAITS]
+ * Declara os comandos deterministicos de construcao/remocao/conversao de estradas
+ * e bondes, alem de seus metadados estaticos e callbacks pos-execucao.
+ * - Retorno composto com std::tuple: CmdRemoveLongRoad retorna
+ *   std::tuple<CommandCost, Money>, permitindo ao framework de comandos do
+ *   OpenTTD devolver tanto o resultado/custo padrao quanto valores auxiliares.
+ * - Semantica das CommandFlags em DEF_CMD_TRAIT: CommandFlag::Deity habilita
+ *   GameScripts e editor de cenarios a construir estradas de cidades; ja
+ *   CommandFlag::NoTest em RemoveRoadLong evita falsos erros na fase de teste,
+ *   pois a remocao sequencial altera a conectividade avaliada pelas cidades.
+ * - Callbacks tipados: CcRoadDepot e CcRoadStop recebem os proprios parametros
+ *   do comando confirmado para conectar acessos e tocar sons localmente.
+ */
+
 CommandCost CmdBuildLongRoad(DoCommandFlags flags, TileIndex end_tile, TileIndex start_tile, RoadType rt, Axis axis, DisallowedRoadDirections drd, bool start_half, bool end_half, bool is_ai);
 std::tuple<CommandCost, Money> CmdRemoveLongRoad(DoCommandFlags flags, TileIndex end_tile, TileIndex start_tile, RoadType rt, Axis axis, bool start_half, bool end_half);
 CommandCost CmdBuildRoad(DoCommandFlags flags, TileIndex tile, RoadBits pieces, RoadType rt, DisallowedRoadDirections toggle_drd, TownID town_id);

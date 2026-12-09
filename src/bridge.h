@@ -7,6 +7,15 @@
 
 /** @file bridge.h Header file for bridges. */
 
+/*
+ * [ESTUDO - CATÁLOGO ORIENTADO A DADOS: `BridgeSpec`]
+ * Os 13 tipos de ponte do jogo (madeira, concreto, suspensa, tubular...) vivem
+ * na tabela global `_bridge[MAX_BRIDGES]`, seguindo o padrão **Type Object**:
+ * cada `BridgeSpec` define ano de lançamento, comprimento mín/máx, velocidade
+ * máxima, multiplicador de preço, pilares por eixo (`BridgeMiddlePillarFlags`)
+ * e tabelas de sprites customizáveis via NewGRF!
+ */
+
 #ifndef BRIDGE_H
 #define BRIDGE_H
 

@@ -7,6 +7,18 @@
 
 /** @file gfx_func.h Functions related to the gfx engine. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO: DIRTY BLOCKS (REDESENHO PARCIAL) E std::variant]
+ * Em vez de redesenhar todos os milhões de pixels da tela a cada frame (o que desperdiçaria muita CPU),
+ * o OpenTTD divide a tela em pequenos blocos e só marca como "sujos" (`AddDirtyBlock`) os retângulos
+ * onde algo mudou (ex.: um trem andou, uma janela abriu). `DrawDirtyBlocks()` redesenha apenas eles!
+ *
+ * Outros destaques de C++ neste arquivo:
+ * - `std::variant<PixelColour, PaletteID>` em `GfxFillRect`: união moderna com segurança de tipos (C++17)
+ *   que guarda OU uma cor sólida OU um ID de paleta de remapeamento/transparência.
+ * - Sobrecargas convenientes recebendo `const Rect &r` em vez de 4 inteiros `(left, top, right, bottom)`.
+ */
+
 /**
  * @defgroup dirty Dirty
  *

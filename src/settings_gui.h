@@ -13,6 +13,20 @@
 #include "gfx_type.h"
 #include "dropdown_type.h"
 
+/* [ESTUDO - COMPONENTES VISUAIS DE CONFIGURACAO E ENUM CLASS]
+ * Este cabecalho expoe utilitarios compartilhados de desenho de botoes usados pelas
+ * diversas janelas de configuracao (setas esquerda/direita, cima/baixo, dropdown e bool).
+ *
+ * Conceitos de C++ em destaque:
+ * - `enum class DrawUpDownButtonState : uint8_t`: enumeracao fortemente tipada (C++11)
+ *   com tipo subjacente explícito de 1 byte; evita conversoes implicitas para `int` e
+ *   poluicao do escopo global.
+ * - Macros de dimensao dinamica (`SETTING_BUTTON_WIDTH` e `SETTING_BUTTON_HEIGHT`):
+ *   calculam o tamanho proporcional a barra de rolagem para respeitar o zoom da interface.
+ * - Template `BuildSetDropDownList<T>`: declara uma fabrica generica para montar listas
+ *   suspensas de BaseSets (graficos, sons e musicas) sem duplicar codigo.
+ */
+
 /** Width of setting buttons */
 #define SETTING_BUTTON_WIDTH  ((int)NWidgetScrollbar::GetHorizontalDimension().width * 2)
 /** Height of setting buttons */

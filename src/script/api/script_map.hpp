@@ -13,6 +13,20 @@
 #include "script_object.hpp"
 #include "../../tile_type.h"
 
+/* [ESTUDO - METRICAS DE DISTANCIA EM GRADE 2D E TILEINDEX]
+ * Declara ScriptMap (@api ai game), interface estatica para inspecionar o
+ * tamanho do mapa isometrico, converter entre coordenadas (x, y) e TileIndex
+ * linear, e calcular distancias entre tiles.
+ * - Representacao linear de grade: no OpenTTD, um tile 2D e compactado em um
+ *   unico inteiro forte (TileIndex), permitindo aritmetica de deslocamento
+ *   e baixo custo de memoria; TILE_INVALID expoe o valor sentinela .base().
+ * - Tres metricas geometricas: DistanceManhattan (|dx|+|dy|, passos em grade),
+ *   DistanceMax (max(|dx|,|dy|), distancia de Chebyshev / movimentos diagonais)
+ *   e DistanceSquare (dx^2+dy^2, evita std::sqrt para comparacoes rapidas).
+ * - Contratos em Doxygen (@pre/@post): documentam pre e pos-condicoes que
+ *   tambem alimentam a documentacao gerada da API Squirrel para autores de IA.
+ */
+
 /**
  * Class that handles all map related functions.
  * @api ai game

@@ -24,6 +24,23 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - CACHE LRU DE SPRITES, POOL CRESCENTE E GERENCIA DE MEMORIA]
+ * Este arquivo implementa o cache central de sprites graficos do OpenTTD,
+ * responsavel por abrir arquivos GRF sob demanda, indexar milhares de sprites
+ * e controlar o limite de RAM (`_sprite_cache_size`, padrao 4 MB) despejando
+ * entradas menos usadas recentemente (politica LRU com `_sprite_lru_counter`).
+ *
+ * Destaques de C++ e Arquitetura:
+ * - Alocacao em blocos alinhados (`Align(index + 1, 1024)`): expande o vetor
+ *   `_spritecache` de 1024 em 1024 entradas, amortizando realocacoes.
+ * - Propriedade exclusiva + visao somente leitura: `_sprite_files` detem cada
+ *   `SpriteFile` com `std::unique_ptr` (RAII), enquanto `GetCachedSpriteFiles`
+ *   expoe `std::span<const std::unique_ptr<SpriteFile>>` (C++20) sem copiar.
+ * - Decodificacao sob demanda e RLE (`SkipSpriteData`): o indice mantem apenas
+ *   `file` e `file_pos`, carregando e convertendo pixels pelo blitter ativo
+ *   somente quando o sprite e realmente requisitado na tela.
+ */
+
 /** Default of 4MB spritecache. */
 uint _sprite_cache_size = 4;
 

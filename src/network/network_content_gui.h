@@ -13,6 +13,19 @@
 #include "network_content.h"
 #include "../window_gui.h"
 
+/* [ESTUDO - JANELA BASE DE DOWNLOAD: HERANCA MULTIPLA E OBSERVER]
+ * Declara BaseNetworkContentDownloadStatusWindow, classe base reutilizavel para
+ * exibir o progresso de downloads de conteudo online com barra e contadores.
+ * - Heranca multipla de interface (Window + ContentCallback): combina o papel de
+ *   componente grafico (Window) com o de observador assincrono de rede
+ *   (ContentCallback::OnDownloadProgress), desacoplando rede e renderizacao.
+ * - Encapsulamento 'protected' e inicializacao inline: os contadores (total_bytes,
+ *   downloaded_bytes, cur_id = UINT32_MAX) sao inicializados na declaracao e ficam
+ *   acessiveis as subclasses especificas que customizam o fechamento ou pos-download.
+ * - 'override' e [[maybe_unused]]: garantem verificacao de assinatura virtual em
+ *   tempo de compilacao tanto para ganchos de Window quanto de ContentCallback.
+ */
+
 /** Base window for showing the download status of content */
 class BaseNetworkContentDownloadStatusWindow : public Window, ContentCallback {
 protected:

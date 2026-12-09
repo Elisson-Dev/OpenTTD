@@ -34,6 +34,18 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - SELETOR DE OBJETOS, TEMPLATE DE CALLBACKS E HERANCA DE JANELA]
+ * Implementa a janela de construção de objetos (classes, tipos, pré-visualizações
+ * de rotações/views, favoritos e badges NewGRF) reutilizando o framework PickerWindow.
+ * Padrões de projeto e C++20 em destaque:
+ * - Padrão Strategy via template: ObjectPickerCallbacks herda de
+ *   PickerCallbacksNewGRFClass<ObjectClass> e fornece uma instância estática única
+ *   (ObjectPickerCallbacks::instance) injetada no construtor de BuildObjectWindow.
+ * - std::span<const BadgeID> (C++20) retorna a lista de badges sem alocação ou cópia,
+ *   enquanto FillUsedItems popula std::set<PickerItem> percorrendo Object::Iterate().
+ * - BuildObjectWindow especializa PickerWindow sobrescrevendo GetWidgetString, OnInit
+ *   e UpdateWidgetSize com override, e usa GetWidget<NWidgetMatrix> para dimensionar views.
+ */
 struct ObjectPickerSelection {
 	ObjectClassID sel_class; ///< Selected object class.
 	uint16_t sel_type; ///< Selected object type within the class.

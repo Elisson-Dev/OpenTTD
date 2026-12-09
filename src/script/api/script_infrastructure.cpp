@@ -17,6 +17,23 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - CONSULTA DE INFRAESTRUTURA E CUSTOS DE MANUTENCAO]
+ * Este arquivo implementa os metodos estaticos de ScriptInfrastructure,
+ * expondo aos scripts Squirrel (IA e Game Script) a contagem de pecas e
+ * os custos mensais de manutencao de trilhos, estradas, sinais, canais,
+ * estacoes e aeroportos de uma empresa.
+ * - Validacao defensiva: ResolveCompanyID() normaliza IDs (incluindo
+ *   COMPANY_SELF) e o limite RAILTYPE_END / ROADTYPE_END evita acessos
+ *   fora de faixa nos vetores de infraestrutura da struct Company.
+ * - Conversao de dominio: FromScriptCompanyID() converte o ID da API de
+ *   script para o ::CompanyID interno (note o operador :: de escopo global
+ *   para desambiguar tipos internos de tipos definidos na API de script).
+ * - C++ moderno: EnumRange(::RAILTYPE_END) e EnumRange(::ROADTYPE_END)
+ *   permitem iterar enumeracoes fortemente tipadas com range-based for,
+ *   acumulando valores no tipo seguro Money apenas quando a configuracao
+ *   _settings_game.economy.infrastructure_maintenance esta ativa.
+ */
+
 
 /* static */ SQInteger ScriptInfrastructure::GetRailPieceCount(ScriptCompany::CompanyID company, ScriptRail::RailType railtype)
 {

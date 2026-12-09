@@ -10,6 +10,18 @@
 #ifndef PALETTE_FUNC_H
 #define PALETTE_FUNC_H
 
+/*
+ * [ESTUDO - PALETA INDEXADA DE 256 CORES, FAST-PATH INLINE E CONSTANTES `constexpr`]
+ * Por heranca do Transport Tycoon original, o OpenTTD usa uma paleta de 256
+ * indices (`PixelColour`): alem de permitir animacoes rapidas trocando apenas
+ * entradas da paleta (agua cintilante, luzes de aeroportos), ela organiza as
+ * cores de empresa em 8 tons (`enum class Shade`, do mais escuro ao mais claro)
+ * para recolorir veiculos e predios de cada jogador.
+ *
+ * Observe o padrao de otimizacao "Fast-Path Inline" em `AdjustBrightness`:
+ * no caso mais comum (`brightness == DEFAULT_BRIGHTNESS`), retorna imediatamente
+ * inline sem nem chamar a funcao pesada `ReallyAdjustBrightness` no `.cpp`.
+ */
 #include "gfx_type.h"
 
 extern Palette _cur_palette; ///< Current palette

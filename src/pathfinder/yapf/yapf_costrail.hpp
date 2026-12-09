@@ -18,6 +18,20 @@
 #include "yapf_type.hpp"
 #include "yapf_costbase.hpp"
 
+/* [ESTUDO - POLITICA DE CUSTO FERROVIARIO, CRTP E PRE-COMPUTACAO]
+ * `CYapfCostRailT<Types>` e a politica de calculo de custo (g(n) no A*) para
+ * trens no YAPF, combinando heranca de `CYapfCostBase` com CRTP:
+ * - `Yapf()` faz `static_cast<Tpf *>(this)` para acessar configuracoes e o
+ *   veiculo na classe final sem custo de despacho virtual (`virtual`).
+ * - No construtor, pre-computa penalidades de sinais a frente em
+ *   `std::vector<int> sig_look_ahead_costs` usando `.reserve()` e a forma de
+ *   Horner (`p0 + i * (p1 + i * p2)`), evitando recalculos no loop quente.
+ * - A struct interna `TILE` faz cache local de metadados do mapa (tipo de
+ *   tile e trilho), enquanto metodos `inline` avaliam aclives (`SlopeCost`),
+ *   curvas de 45/90 graus (`CurveCost`), chaves duplas (`SwitchCost` via
+ *   mascaras de bits) e reservas PBS em plataformas de estacao.
+ */
+
 template <class Types>
 class CYapfCostRailT : public CYapfCostBase {
 public:

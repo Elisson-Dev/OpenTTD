@@ -13,6 +13,19 @@
 #include "vehicle_type.h"
 #include "slope_func.h"
 
+/* [ESTUDO - REGRAS DE TERRENO POR BITMASK E FUNCOES INLINE]
+ * Este cabeçalho `*_func.h` agrupa as operações de GUI dos depósitos (`ShowDepotWindow`,
+ * `InitDepotWindowBlockSizes`, `DeleteDepotHighlightOfVehicle`) e a regra geométrica de
+ * construção em terreno inclinado em `CanBuildDepotByTileh()`.
+ * Note a elegância da verificação `inline` baseada em máscaras de bits (`Slope`):
+ * - `assert(tileh != SLOPE_FLAT)` documenta e valida em debug a pré-condição de que
+ *   terrenos planos já foram tratados antes.
+ * - `InclinedSlope(direction)` retorna a bitmask dos dois cantos da entrada do depósito.
+ * - Em encostas íngremes (`IsSteepSlope`), exige que ambos os cantos estejam elevados
+ *   (`(tileh & entrance_corners) == entrance_corners`); em encostas comuns, basta ao menos
+ *   um (`!= 0`), substituindo longas cadeias de `switch/case` por operações bit a bit O(1).
+ */
+
 void ShowDepotWindow(TileIndex tile, VehicleType type);
 void InitDepotWindowBlockSizes();
 

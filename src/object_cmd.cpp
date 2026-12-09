@@ -46,6 +46,18 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - OBJECT POOL, CONSTRUCAO MULTI-TILE E CALLBACKS NEWGRF]
+ * Implementa o pool global de objetos, o comportamento dos tiles de tipo Object,
+ * a evolução da sede da empresa (HQ) e os comandos de construção no mapa.
+ * Conceitos de C++ e arquitetura presentes aqui:
+ * - Padrão Object Pool: _object_pool e INSTANTIATE_POOL_METHODS(Object) gerenciam
+ *   instâncias por índice compacto em memória contígua, junto de std::array estático
+ *   (Object::counts) que contabiliza quantos objetos de cada ObjectType existem.
+ * - Iteração idiomática de área: BuildObject calcula a dimensão rotacionada via GB e
+ *   percorre todos os tiles ocupados com range-based for sobre TileArea (for (TileIndex t : ta)).
+ * - Extensibilidade NewGRF: flags tipadas (.Test(ObjectFlag::...)) consultam callbacks
+ *   de cor (CBID_OBJECT_COLOUR) e disparam animações ao concluir a construção.
+ */
 ObjectPool _object_pool("Object");
 INSTANTIATE_POOL_METHODS(Object)
 /* static */ std::array<uint16_t, NUM_OBJECTS> Object::counts;

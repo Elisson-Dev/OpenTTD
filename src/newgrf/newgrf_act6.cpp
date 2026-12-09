@@ -14,6 +14,23 @@
 
 #include "../safeguards.h"
 
+/*
+ * [ESTUDO - ACTION 0x06 (PATCHING DINÂMICO DE PSEUDO-SPRITES) E ESPECIALIZAÇÃO DE TEMPLATES]
+ * A Action 0x06 (CfgApply) modifica bytes do *próximo* pseudo-sprite antes de ele ser
+ * executado, injetando ou somando valores de parâmetros do usuário e variáveis do jogo.
+ * Funciona como um "macro pré-processador" em tempo de carga para NewGRFs parametrizáveis.
+ *
+ * Pontos-chave de C++ e arquitetura neste arquivo:
+ * - Lookahead não destrutivo em SpriteFile: salva file.GetPos(), lê o cabeçalho/payload
+ *   do próximo pseudo-sprite (tipo 0xFF) para o buffer em _grf_line_to_action6_sprite_override
+ *   e restaura a posição exata com file.SeekTo(pos, SEEK_SET);
+ * - Aritmética multi-byte little-endian com propagação de carry (vai-um) quando o bit 7
+ *   de param_size pede soma (add_value) em vez de substituição direta, usando GB();
+ * - Contêineres associativos (std::map com GRFLocation) para indexar overrides por arquivo/linha;
+ * - Especialização explícita de template (template <> void GrfActionHandler<0x06>::...)
+ *   conectando a ação apenas aos estágios Init, Reserve e Activation (e no-op nos scans).
+ */
+
 std::map<GRFLocation, std::pair<SpriteID, uint16_t>> _grm_sprites;
 GRFLineToSpriteOverride _grf_line_to_action6_sprite_override;
 

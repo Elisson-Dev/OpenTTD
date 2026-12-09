@@ -16,6 +16,17 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - SUSPENSAO COOPERATIVA, BITMAPTILEAREA E ALGORITMOS STL]
+ * ScriptTileList e suas subclasses gerenciam colecoes espaciais de tiles para
+ * AIs e Game Scripts, suportando serializacao (SaveObject) e clonagem (CloneObject).
+ * Em AddRectangle()/RemoveRectangle(), observe a multitarefa cooperativa do motor:
+ * um guard RAII (DisableDoCommandScope) protege o laco, DecreaseOps(5) consome o
+ * orcamento de operacoes e, se GetOpsTillSuspend() < 0, o iterador atual e salvo
+ * no std::optional resume_iter para retomar no proximo tick sem travar o jogo.
+ * Nas subclasses de industria, BitmapTileArea evita tiles duplicados na area de
+ * cobertura e std::none_of com lambda generica (const auto &a) filtra aceitacao.
+ */
+
 bool ScriptTileList::SaveObject(HSQUIRRELVM vm) const
 {
 	sq_pushstring(vm, "TileList");

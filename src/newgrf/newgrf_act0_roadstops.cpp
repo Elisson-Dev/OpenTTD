@@ -17,6 +17,21 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - ACTION 0 DE PARADAS RODOVIARIAS, RAII E LAMBDA INIT-CAPTURE]
+ * Este arquivo processa a Action 0x00 do NewGRF para paradas de onibus e
+ * caminhoes (RoadStopSpec), configurando classes, modos de desenho, animacoes,
+ * regras de pontes sobre a parada e badges.
+ * - Alocacao tardia com unique_ptr: a propriedade 0x08 instancia RoadStopSpec
+ *   via std::make_unique e registra sua classe via RoadStopClass::Allocate();
+ *   propriedades anteriores a 0x08 sao descartadas por IgnoreRoadStopProperty().
+ * - Init-capture em lambda (C++14): na propriedade 0x0B, [rs = rs.get()](StringID)
+ *   captura o ponteiro nao-proprietario para atualizar o nome da classe depois
+ *   que as strings do GRF forem resolvidas.
+ * - Leitura resiliente de vetores: nas propriedades 0x13/0x14 (altura minima e
+ *   pilares proibidos), ReadExtendedByte() le o total de layouts e std::size()
+ *   evita escrita fora dos limites consumindo bytes excedentes com seguranca.
+ */
+
 /**
  * Ignore properties for roadstops
  * @param prop The property to ignore.

@@ -14,6 +14,20 @@
 #include "string_type.h"
 #include "newgrf_config.h"
 
+/* [ESTUDO - API DE CONFIGURACOES, PERSISTENCIA INI E STRING_VIEW]
+ * Este cabecalho centraliza as funcoes de leitura, gravacao e manipulacao de
+ * configuracoes (arquivo `openttd.cfg`, presets de NewGRF, janelas e console).
+ *
+ * Recursos de C++ moderno e boas praticas aqui presentes:
+ * - Forward declarations (`struct IniFile;`, `struct WindowDesc;`): evitam incluir
+ *   cabecalhos pesados quando apenas referencias ou ponteiros sao usados na assinatura,
+ *   reduzindo acoplamento e tempo de compilacao.
+ * - `std::string_view` (C++17): visao leve e somente leitura de texto (ponteiro + tamanho),
+ *   aceitando literais C ou `std::string` sem alocar memoria no heap.
+ * - Sobrecarga de funcoes e argumentos padrao: `IConsoleSetSetting` aceita tanto texto
+ *   quanto inteiro (`int32_t`), e parametros como `force_newgame = false` simplificam chamadas.
+ */
+
 struct IniFile;
 struct WindowDesc;
 

@@ -10,6 +10,20 @@
 #ifndef ALLOC_TYPE_HPP
 #define ALLOC_TYPE_HPP
 
+/*
+ * [ESTUDO - BUFFER REUTILIZAVEL (`ReusableBuffer<T>`) E CAPACIDADE DE `std::vector`]
+ * Em loops quentes (como carregar sprites ou processar linhas de imagem), chamar
+ * `new`/`delete` ou criar um novo `std::vector` a cada iteracao causa overhead
+ * no alocador e fragmentacao de memoria.
+ *
+ * `ReusableBuffer<T>` resolve isso aproveitando uma propriedade fundamental do
+ * `std::vector`: `buffer.clear()` zera o `size()`, mas MANTEM a `capacity()` ja
+ * alocada na memoria! Assim:
+ * - `Allocate(count)`: so redimensiona se precisar crescer (reusa o bloco sem zerar).
+ * - `ZeroAllocate(count)`: limpa e preenche com `{}` reaproveitando a mesma
+ *   memoria fisica enquanto `count <= capacity()`.
+ * - Atencao: o ponteiro retornado e invalidado na proxima chamada a `Allocate`.
+ */
 /**
  * A reusable buffer that can be used for places that temporary allocate
  * a bit of memory and do that very often, or for places where static

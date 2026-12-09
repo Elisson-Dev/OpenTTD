@@ -19,6 +19,21 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - ACTION 0x13: TRADUCOES ENTRE GRFS, ORDEM DE CARGA E STRING_VIEW]
+ * A Action 0x13 permite que um NewGRF traduza strings pertencentes a outro
+ * NewGRF identificado por seu GrfID, operando exclusivamente em Activation().
+ * - Validacao de dependencia de carregamento: consulta GetGRFConfig(grfid); se
+ *   o GRF alvo ainda estiver apenas Initialised (nao Activated), desabilita o
+ *   GRF tradutor via DisableGrf(STR_NEWGRF_ERROR_LOAD_AFTER), exigindo que ele
+ *   seja carregado depois do arquivo original.
+ * - Compatibilidade de versao e faixas de ID: GRFs versao < 8 usam o idioma
+ *   generico 0x7F; IDs de texto fora das faixas reservadas (0xD000..0xD400 e
+ *   0xD800..0xE000) sao rejeitados preventivamente.
+ * - Zero-copy com std::string_view (C++17): buf.ReadString() retorna uma visao
+ *   sem alocacao sobre a string terminada em nulo no buffer antes de registra-la
+ *   em AddGRFString().
+ */
+
 /**
  * Action 0x13 - Load translation.
  * @param buf Reader of the NewGRF.

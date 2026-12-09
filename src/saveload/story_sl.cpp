@@ -16,6 +16,20 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - MÚLTIPLOS CHUNKS RELACIONADOS E RECONSTRUÇÃO DE SEQUÊNCIA (STPE/STPA)]
+ * O Story Book permite que GameScripts exibam páginas e elementos narrativos aos
+ * jogadores, persistidos aqui em dois chunks tabulares acoplados (`STPE` e `STPA`):
+ * - `AfterLoadStoryBook()` mostra uma política pragmática de compatibilidade: para
+ *   versões antigas anteriores a `SaveLoadVersion::Storybooks` salvas com tipos
+ *   incompatíveis, os dois pools são descartados com segurança via `CleanPool()`.
+ * - Ambos os descritores ajustam larguras de tipos por versão (`sort_value` `U16` -> `U32`,
+ *   `type`/`company` `U16` -> `U8`) e validam strings com `AllowControlCode`.
+ * - Durante `Load()`, cada handler calcula `max_sort_value` em uma única passagem e
+ *   atualiza `_story_page_*_next_sort_value = max_sort_value + 1`, reconstruindo um
+ *   contador derivado em memória sem precisar gravá-lo no savegame.
+ * - `story_page_chunk_handlers[]` agrupa ambos os handlers na mesma tabela de registro.
+ */
+
 /** Called after load to trash broken pages. */
 void AfterLoadStoryBook()
 {

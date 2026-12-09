@@ -22,6 +22,21 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - CLASSES NEWGRF, OVERRIDES E SEMANTICA DE MOVIMENTO EM AEROPORTOS]
+ * Implementa o registro, substituicao (override) e validacao de aeroportos
+ * definidos por NewGRFs no OpenTTD:
+ * 1. Especializacao e instanciacao explicita de template: AirportClass e um alias
+ *    de NewGRFClass<AirportSpec, AirportClassID>; aqui especializamos InsertDefaults
+ *    e IsUIAvailable e instanciamos a classe explicitamente para centralizar o codigo.
+ * 2. Gerenciamento de specs e std::move: ResetAirports restaura a tabela estatica
+ *    usando std::copy e std::fill, enquanto AirportOverrideManager::SetEntitySpec
+ *    recebe AirportSpec && (referencia rvalue) e transfere vetores de layouts com
+ *    std::move, evitando copias custosas ao registrar novos aeroportos.
+ * 3. Resolucao transparente e geometria: AirportSpec::Get redireciona IDs
+ *    desabilitados ou sobrescritos (subst_id/override_id), e IsWithinMapBounds usa
+ *    std::swap(w, h) para validar limites do mapa conforme a rotacao do layout.
+ */
+
 /**
  * Reset airport classes to their default state.
  * This includes initialising the defaults classes with an empty

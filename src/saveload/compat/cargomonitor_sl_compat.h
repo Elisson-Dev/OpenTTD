@@ -12,6 +12,17 @@
 
 #include "../saveload.h"
 
+/* [ESTUDO - COMPATIBILIDADE POSICIONAL PARA PARES CHAVE-VALOR (CARGO MONITOR)]
+ * Os monitores de carga usados por GameScripts persistem entradas chave-valor
+ * (`number` identifica o monitor/indústria/cidade e `amount` acumula o volume).
+ * - Em savegames anteriores aos `TableChunks`, cada par era serializado em ordem
+ *   fixa sem metadados de coluna; `_cargomonitor_pair_sl_compat` registra essa
+ *   sequência (`"number"`, `"amount"`) via `SLC_VAR` para uso por `SlCompatTableHeader`.
+ * - Esse padrão de tabela estática `const SaveLoadCompat[]` desacopla a leitura
+ *   de formatos históricos do layout moderno, permitindo reordenar ou acrescentar
+ *   campos no futuro sem quebrar savegames existentes.
+ */
+
 /** Original field order for _cargomonitor_pair_desc. */
 const SaveLoadCompat _cargomonitor_pair_sl_compat[] = {
 	SLC_VAR("number"),

@@ -15,6 +15,20 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - PROTOCOLO STUN, TRAVESSIA DE NAT E CALLBACKS ASSÍNCRONOS]
+ * Implementa o cliente STUN via TCP usado pelo Game Coordinator do OpenTTD para realizar
+ * travessia de NAT (TCP hole punching) entre jogadores atrás de roteadores domésticos.
+ * - Padrão Callback via herança: `NetworkStunConnecter` deriva de `TCPConnecter` e sobrescreve
+ *   `OnConnect()`/`OnFailure()` (`override`). Ao conectar, grava `local_addr` do socket para
+ *   que a conexão real do jogo reutilize o mesmo endereço/porta local exigido pelo NAT.
+ * - Fábrica com posse exclusiva: `ClientNetworkStunSocketHandler::Stun()` cria e devolve um
+ *   `std::unique_ptr`, monta o `Packet` e transfere sua posse via `std::move(p)`.
+ * - Limpeza determinística (RAII): tanto `CloseConnection()` quanto o destrutor cancelam
+ *   qualquer `TCPConnecter` pendente (`Kill()`), evitando ponteiros pendentes (dangling).
+ * - Detalhe de rede em `SendReceive()`: nunca lê do socket STUN para evitar conflitos de
+ *   entrega de pacotes no SO ao compartilhar a porta local, avisando o coordenador após o envio.
+ */
+
 /** Connect to the STUN server. */
 class NetworkStunConnecter : public TCPConnecter {
 private:

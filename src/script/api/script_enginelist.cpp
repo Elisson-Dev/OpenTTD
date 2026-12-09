@@ -13,6 +13,21 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - ITERADOR FILTRADO DE POOL E MÁSCARA DE DISPONIBILIDADE POR EMPRESA]
+ * Este construtor popula uma ScriptList com os IDs dos modelos de veículos
+ * (Engine) disponíveis para um determinado tipo de transporte.
+ *
+ * Destaques de implementação em C++ no OpenTTD:
+ * - Iteração especializada: Engine::IterateType((::VehicleType)vehicle_type)
+ *   devolve um iterador compatível com range-based for que já percorre apenas
+ *   os motores da categoria solicitada, sem filtrar manualmente o pool inteiro.
+ * - Bitset de empresas: e->company_avail.Test(owner) testa em O(1) o bit
+ *   correspondente à empresa ativa; em modo Deity (Game Script sem empresa),
+ *   todos os modelos do tipo são incluídos.
+ * - Extração do índice bruto: e->index.base() converte o EngineID fortemente
+ *   tipado para o inteiro armazenado como chave na ScriptList.
+ */
+
 ScriptEngineList::ScriptEngineList(ScriptVehicle::VehicleType vehicle_type)
 {
 	EnforceDeityOrCompanyModeValid_Void();

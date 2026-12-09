@@ -10,6 +10,21 @@
 #ifndef WIDGETS_INDUSTRY_WIDGET_H
 #define WIDGETS_INDUSTRY_WIDGET_H
 
+/* [ESTUDO - COESAO DE DOMINIO EM MULTIPLAS JANELAS DE INDUSTRIAS]
+ * Este arquivo agrupa quatro contratos coesos do domínio econômico de
+ * indústrias (`BuildIndustryWindow`, `IndustryViewWindow`,
+ * `IndustryDirectoryWindow` e `IndustryCargoesWindow`), evitando pulverizar
+ * o diretório em dezenas de cabeçalhos minúsculos sem sacrificar o baixo
+ * acoplamento.
+ *
+ * Os enums (`: WidgetID`) ilustram padrões fundamentais da GUI do OpenTTD:
+ * - Matrizes virtualizadas com rolagem (`WID_DPI_MATRIX_WIDGET`, `WID_ID_HSCROLLBAR`/`VSCROLLBAR`);
+ * - Viewports embutidas em janelas de inspeção (`WID_IV_VIEWPORT`);
+ * - Filtros combinados (dropdowns de carga aceita/produzida + busca textual);
+ * - Painel condicional exclusivo do Editor de Cenários (`WID_DPI_SCENARIO_EDITOR_PANE`)
+ *   e histórico de navegação (`WID_IC_NAVBACK`/`WID_IC_NAVFORWARD`) na cadeia produtiva.
+ */
+
 /** Widgets of the #BuildIndustryWindow class. */
 enum DynamicPlaceIndustriesWidgets : WidgetID {
 	WID_DPI_SCENARIO_EDITOR_PANE,            ///< Pane containing SE-only widgets.

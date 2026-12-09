@@ -7,6 +7,18 @@
 
 /** @file timer_game_calendar.h Definition of the game-calendar-timer. */
 
+/*
+ * [ESTUDO - ARQUITETURA DE SIMULAÇÃO: Relógio de Calendário (`TimerGameCalendar`)]
+ * O relógio de **Calendário** controla a passagem histórica das décadas:
+ * lançamento/obsolescência de locomotivas e aviões, estações do ano (linha da
+ * neve) e inflação histórica.
+ *
+ * Separando-o do relógio de Economia (`timer_game_economy.h`), o jogador pode
+ * desacelerar ou até **congelar o ano** (`FROZEN_MINUTES_PER_YEAR = 0` — por
+ * exemplo, ficar jogando na era a vapor de 1950 para sempre usando `sub_date_fract`)
+ * sem paralisar fábricas, cidades nem custos operacionais!
+ */
+
 #ifndef TIMER_GAME_CALENDAR_H
 #define TIMER_GAME_CALENDAR_H
 

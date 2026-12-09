@@ -42,6 +42,18 @@
 #include "safeguards.h"
 
 
+/* [ESTUDO - GUI DE ORDENS E TABELAS DE CONSULTA DATA-DRIVEN]
+ * Implementa a janela de ordens dos veículos (destinos, carga/descarga, auto-refit,
+ * ordens condicionais, compartilhamento e atalhos de edição).
+ * Do ponto de vista de arquitetura e clareza em C++, observe o estilo orientado a dados
+ * (data-driven lookup tables) no topo do arquivo:
+ * - A matriz 3D constante _station_load_types[][5][5] indexa diretamente a combinação
+ *   [auto-refit][descarga][carga] para obter o StringID exato em O(1), substituindo
+ *   dezenas de condicionais aninhados e marcando combinações inválidas com INVALID_STRING_ID.
+ * - Arrays estáticos constantes (_order_non_stop_dropdown, _order_conditional_variable,
+ *   _order_conditional_condition) definem a ordem e os rótulos dos dropdowns de forma
+ *   declarativa, facilitando manutenção e tradução.
+ */
 /** Order load types that could be given to station orders. */
 static const StringID _station_load_types[][5][5] = {
 	{

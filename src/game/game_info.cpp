@@ -16,6 +16,20 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - METADADOS DE GAMESCRIPT, BINDING SQUIRREL E VALIDACAO DE API (C++20)]
+ * `GameInfo` (`GSInfo`) e `GameLibrary` (`GSLibrary`) extraem metadados de scripts
+ * Squirrel (`info.nut`/`library.nut`) durante o escaneamento e os registram no motor.
+ * - Binding por templates: a especialização `PushClassName<GameInfo, ScriptType::GS>`
+ *   e `DefSQClass<GameInfo, ScriptType::GS>` expõem `AddSetting`, `AddLabels` e flags
+ *   `CONFIG_*` à VM, conectando `RegisterGS` e `RegisterLibrary` aos construtores C++.
+ * - Contrato mais estrito que `AIInfo`: todo GameScript deve implementar `GetAPIVersion`,
+ *   validado via `std::ranges::find` (C++20) contra `GameInfo::ApiVersions`, além de
+ *   suportar `MinVersionToLoad` e `IsDeveloperOnly`.
+ * - Posse segura de memória: `sq_setinstanceup(vm, 2, nullptr)` desassocia o ponteiro
+ *   da VM antes de criar `std::unique_ptr<GameInfo>{info}` (evitando double-free), e
+ *   `GameLibrary::Constructor` usa `std::make_unique` + `std::move` por RAII.
+ */
+
 /**
  * Check if the API version provided by the Game is supported.
  * @param api_version The API version as provided by the Game.

@@ -20,6 +20,24 @@
 #include <CoreFoundation/CoreFoundation.h>
 #include "../../safeguards.h"
 
+/* [ESTUDO - LAYOUT DE TEXTO CORETEXT, C++20 RANGES/SPAN E RUN DELEGATES]
+ * Este arquivo implementa o motor de layout de paragrafos, quebra de linha e
+ * texto localizado (incluindo RTL e ligaduras) no macOS sobre o framework CoreText,
+ * concretizando a interface multiplataforma ParagraphLayouter.
+ *
+ * Pontos-chave de C++17/C++20 e arquitetura:
+ * - C++20 std::span e std::ranges: CoreTextVisualRun expoe vetores internos como
+ *   std::span<const T> (visualizacoes sem copia), e CoreTextLine usa
+ *   std::ranges::upper_bound() com projecao (&std::pair<int, Font>::first) para
+ *   associar cada CTRunRef a sua fonte sem escrever comparadores manuais.
+ * - C++17 structured bindings e RAII: for (const auto &[position, font] : font_mapping)
+ *   aplica atributos de fonte/cor a CFAttributedString, enquanto CFAutoRelease<T>
+ *   e std::unique_ptr garantem liberacao deterministica de CTTypesetter e CTLine.
+ * - Empacotamento em void*: sprites internos do jogo ausentes na fonte sao
+ *   substituidos por U+FFFC com um CTRunDelegateCallback (SpriteFontGetWidth) que
+ *   decodifica FontSize (bits 24+) e char32_t diretamente do ponteiro opaco ref_con.
+ */
+
 
 /** Cached current locale. */
 static CFAutoRelease<CFLocaleRef> _osx_locale;

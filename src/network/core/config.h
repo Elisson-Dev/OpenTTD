@@ -10,6 +10,18 @@
 #ifndef NETWORK_CORE_CONFIG_H
 #define NETWORK_CORE_CONFIG_H
 
+/* [ESTUDO - CONSTANTES DE PROTOCOLO, MTU E LIMITES DE SERIALIZAÇÃO]
+ * Reúne as constantes fundamentais de rede do OpenTTD (compilado mesmo sem suporte a rede):
+ * portas padrão (3974–3979), versões dos subprotocolos, limites de buffers de strings,
+ * tamanhos de chaves X25519 em hexadecimal (`32 * 2 + 1` bytes) e limites de MTU.
+ * - Tipos inteiros de largura fixa (`uint8_t`, `uint16_t`, `size_t`): asseguram consistência
+ *   binária nos pacotes entre arquiteturas distintas.
+ * - Projeto de protocolo de enquadramento: `TCP_MTU = 32767` reserva o bit mais significativo
+ *   do cabeçalho de tamanho (15 bits úteis) para expansão variável até 1 GiB (ideia análoga ao UTF-8).
+ * - Engenharia de limites: `NETWORK_MAX_GRF_COUNT = 255` combina o orçamento máximo do pacote
+ *   `SERVER_INFO` dentro do `TCP_MTU` com a representação de contagem em `uint8_t`.
+ */
+
 std::string_view NetworkCoordinatorConnectionString();
 std::string_view NetworkStunConnectionString();
 std::string_view NetworkContentServerConnectionString();

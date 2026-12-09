@@ -22,6 +22,22 @@ static const uint NUM_SONGS_AVAILABLE = 1 + NUM_SONG_CLASSES * NUM_SONGS_CLASS;
 /** Maximum number of songs in the (custom) playlist */
 static const uint NUM_SONGS_PLAYLIST  = 32;
 
+/* [ESTUDO - STD::OPTIONAL, CONJUNTO DE MUSICA VIA CRTP E TRAITS]
+ * Assim como BaseGraphics para graficos, este arquivo instancia o sistema
+ * generico de midia base para conjuntos de musica (MIDI padrao e formato CAT
+ * do DOS):
+ *
+ * 1. Retorno seguro de falha com std::optional (C++17):
+ *    GetMusicCatEntryName e GetMusicCatEntryData retornam std::optional<...>
+ *    para representar claramente quando uma entrada no arquivo CAT existe ou
+ *    nao, evitando ponteiros nulos ou codigos de erro magicos.
+ * 2. Especializacao de BaseSetTraits<MusicSet>:
+ *    Diferente dos graficos, musicas tem ate NUM_SONGS_AVAILABLE faixas (tema
+ *    + 3 classes de 10 musicas) e search_in_tars = false (arquivos de musica
+ *    nao podem ser lidos de dentro de pacotes .tar).
+ * 3. BaseMusic herda de BaseMedia<MusicSet> e usa "static inline std::string
+ *    ini_set" (C++17) para armazenar o nome do conjunto salvo na configuracao.
+ */
 /* Functions to read DOS music CAT files, similar to but not quite the same as sound effect CAT files */
 std::optional<std::string> GetMusicCatEntryName(const std::string &filename, size_t entrynum);
 std::optional<std::vector<uint8_t>> GetMusicCatEntryData(const std::string &filename, size_t entrynum);

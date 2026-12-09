@@ -12,6 +12,24 @@
 #include "../core/string_builder.hpp"
 #include "../safeguards.h"
 
+/* [ESTUDO - TESTES DE SERIALIZACAO BINARIA LITTLE-ENDIAN, UTF-8 E LITERAIS C++]
+ * Estes tres casos de teste (`basic`, `binary` e `text`) especificam o contrato
+ * da classe `StringBuilder`, responsavel por montar strings e buffers binarios
+ * de forma incremental sobre uma `std::string` de destino.
+ *
+ * Conceitos de C++ e computacao demonstrados nos testes:
+ * 1) Sufixo literal `sv` (C++17 `std::string_view`): em `"abcdef"sv` e na
+ *    sequencia binaria `"\x01\xFF..."sv`, o literal preserva bytes nulos `\x00`
+ *    no meio do buffer (algo que uma string C `const char*` truncaria!) e evita
+ *    alocar uma `std::string` temporaria apenas para a comparacao.
+ * 2) Endianness Little-Endian (`PutUint16LE`, `PutSint32LE`, etc.): o byte
+ *    menos significativo vem primeiro (ex.: `0x0201` -> `\x01\x02`), e numeros
+ *    negativos sao validados em complemento de dois (`-1` -> `\xFF`).
+ * 3) Separadores de digitos com aspa simples (C++14, ex.: `1'234'567'890'123`)
+ *    e escape Unicode `\u1234`: tornam literais numericos grandes e testes de
+ *    codificacao UTF-8 muito mais legiveis.
+ */
+
 TEST_CASE("StringBuilder - basic")
 {
 	std::string buffer;

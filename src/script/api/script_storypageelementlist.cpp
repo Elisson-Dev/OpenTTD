@@ -14,6 +14,17 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - CLAUSULA DE GUARDA E FILTRAGEM COM LAMBDA]
+ * Este arquivo implementa o preenchimento de ScriptStoryPageElementList.
+ * Primeiro aplica o padrao guard clause (retorno antecipado) verificando
+ * ScriptStoryPage::IsValidStoryPage(story_page_id) para retornar uma lista
+ * vazia sem erros caso o ID seja invalido.
+ * Em seguida, delega a iteracao sobre o pool global de StoryPageElement ao
+ * template generico ScriptList::FillList<StoryPageElement>, passando uma
+ * expressao lambda que captura [story_page_id] por valor como predicado de
+ * filtro (pe->page == story_page_id) — desacoplando iteracao e criterio.
+ */
+
 ScriptStoryPageElementList::ScriptStoryPageElementList(StoryPageID story_page_id)
 {
 	if (!ScriptStoryPage::IsValidStoryPage(story_page_id)) return;

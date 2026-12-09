@@ -20,6 +20,21 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - SISTEMA DE BADGES HIERARQUICOS, RANGES E INVALIDACAO DE ITERADORES]
+ * Gerencia o registro global e o resolvedor de Badges NewGRF (rotulos no formato
+ * "classe/subtipo" usados para categorizar veiculos, estacoes e objetos):
+ * 1. Registro recursivo e seguranca contra invalidacao de iteradores: em
+ *    GetOrCreateBadge(std::string_view), se ha separador '/', a funcao chama a si
+ *    mesma com label.substr(0, sep) para criar a classe pai e imediatamente
+ *    recalcula it = std::end(_badges.specs), evitando usar um iterador invalidado
+ *    caso o std::vector tenha sido realocado na chamada recursiva.
+ * 2. C++20 ranges com projecao e vistas seguras: std::ranges::find busca por
+ *    &Badge::label sem lambdas; GetBadges() e GetClassBadges() retornam std::span
+ *    const para leitura sem copias.
+ * 3. Integracao com SpriteGroups: BadgeScopeResolver usa std::optional para a
+ *    data de introducao da entidade ao resolver sprites condicionais de badges.
+ */
+
 /** Separator to identify badge classes from a label. */
 static constexpr char BADGE_CLASS_SEPARATOR = '/';
 

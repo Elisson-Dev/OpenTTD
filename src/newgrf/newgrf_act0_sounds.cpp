@@ -15,6 +15,20 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - ACTION 0 DE EFEITOS SONOROS E COPIA DE ESTRUTURAS]
+ * Este modulo compacto trata a Action 0x00 para efeitos sonoros (SoundEntry)
+ * previamente alocados pela Action 0x11, configurando volume relativo ou
+ * substituindo sons originais do jogo.
+ * - Validacao de faixas e deslocamentos: verifica se o GRF ja registrou sons
+ *   (sound_offset != 0) e se os IDs nao ultrapassam ORIGINAL_SAMPLE_COUNT +
+ *   num_sounds, traduzindo o indice local para o indice global via offset.
+ * - Sobrescrita por valor: na propriedade 0x0A, `*old_sound = *sound` realiza
+ *   copia direta da struct SoundEntry (operador de atribuicao padrao do C++),
+ *   redirecionando um som original do jogo para o som definido pelo NewGRF.
+ * - Controle de limites: Clamp() garante que o volume fique entre 0 e
+ *   SOUND_EFFECT_MAX_VOLUME; a especializacao registra apenas Activation().
+ */
+
 /**
  * Define properties for sound effects
  * @param first Local ID of the first sound.

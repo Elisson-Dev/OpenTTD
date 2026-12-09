@@ -10,6 +10,22 @@
 #ifndef PROVIDER_MANAGER_H
 #define PROVIDER_MANAGER_H
 
+/*
+ * [ESTUDO - REGISTRO GENERICO DE PROVEDORES (SERVICE REGISTRY) E SINGLETON]
+ * O OpenTTD usa `ProviderManager<TProviderType>` para registrar automaticamente
+ * servicos/implementacoes disponiveis (por exemplo, provedores de descoberta ou
+ * integracoes de plataforma) sem precisar de uma lista manual centralizada.
+ *
+ * Conceitos C++ importantes neste arquivo:
+ * - Classe nao-copiavel (`= delete`): impede copiar o gerenciador acidentalmente.
+ * - Meyer's Singleton (`static std::vector<...> providers{}` dentro de funcao):
+ *   garante que o vetor seja inicializado na primeira chamada, evitando o bug
+ *   classico de "Static Initialization Order Fiasco" quando objetos globais se
+ *   registram antes mesmo do `main()` comecar.
+ * - Insercao ordenada com `std::ranges::lower_bound` (C++20) + functor
+ *   `ProviderSorter`, mantendo os provedores sempre ordenados por nome ou
+ *   prioridade.
+ */
 /**
  * The ProviderManager manages a single Provider-type.
  *
@@ -25,6 +41,13 @@ public:
 
 	ProviderManager &operator=(ProviderManager const &) = delete;
 
+	/*
+	 * [ESTUDO - BUSCA BINARIA PARA INSERCAO ORDENADA]
+	 * `std::ranges::lower_bound` localiza em O(log n) a posicao correta onde
+	 * `&instance` deve entrar para manter `providers` sempre ordenado segundo
+	 * `TProviderType::ProviderSorter`. O `typename` e obrigatorio porque
+	 * `ProviderSorter` e um tipo dependente do parametro de template.
+	 */
 	static void Register(const TProviderType &instance)
 	{
 		/* Insert according to comparator. */
@@ -50,6 +73,16 @@ public:
 	}
 };
 
+/*
+ * [ESTUDO - CRTP, constexpr E FUNCTOR DE ORDENACAO (STRICT WEAK ORDERING)]
+ * `BaseProvider<T>` e `PriorityBaseProvider<T>` usam o idioma CRTP (a subclasse
+ * concreta passa seu proprio tipo como parametro `T`) e construtores `constexpr`
+ * para metadados imutaveis (`std::string_view` sem alocacao dinamica).
+ * Repare no desempate `if (a->GetName() == b->GetName()) return a < b;` dentro
+ * de `ProviderSorter::operator()`: comparar o endereco dos ponteiros garante
+ * uma ordem estrita e deterministica mesmo quando dois provedores tem o mesmo
+ * nome ou a mesma prioridade.
+ */
 template <typename T>
 class BaseProvider {
 public:

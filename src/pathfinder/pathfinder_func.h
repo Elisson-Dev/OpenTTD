@@ -7,12 +7,24 @@
 
 /** @file pathfinder_func.h General functions related to pathfinders. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO]
+ * Funções geométricas e auxiliares compartilhadas pelos pathfinders (estradas, bondes e estações).
+ */
 #ifndef PATHFINDER_FUNC_H
 #define PATHFINDER_FUNC_H
 
 #include "../tile_cmd.h"
 #include "../base_station_base.h"
 
+/*
+ * [ESTUDO - GEOMETRIA COM ClampU(): PONTO MAIS PRÓXIMO EM UM RETÂNGULO]
+ * Uma estação pode ocupar vários tiles (um retângulo `[minx..maxx] x [miny..maxy]`).
+ * Como encontrar qual tile dessa estação está mais próximo do veículo `tile` em tempo O(1) (sem laços)?
+ * `ClampU(val, min, max)` limita `val` ao intervalo `[min, max]`:
+ * - Se `val < min`, devolve `min`; se `val > max`, devolve `max`; se já está dentro, devolve `val`!
+ * Aplicando `ClampU` separadamente em X e em Y, obtemos exatamente o ponto mais próximo do retângulo!
+ */
 /**
  * Calculates the tile of given station that is closest to a given tile
  * for this we assume the station is a rectangle,

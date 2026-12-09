@@ -10,6 +10,18 @@
 #ifndef WIDGETS_MAIN_WIDGET_H
 #define WIDGETS_MAIN_WIDGET_H
 
+/* [ESTUDO - ABSTRACAO UNIFORME NA JANELA RAIZ DO MAPA]
+ * `MainWidgets` define o contrato de um único widget (`WID_M_VIEWPORT`) para
+ * a `MainWindow`, que representa o viewport principal em tela cheia onde todo
+ * o mundo do OpenTTD é renderizado e manipulado pelo jogador.
+ *
+ * Arquiteturalmente, esse arquivo ilustra um princípio elegante de design de
+ * software: em vez de tratar a tela principal como um caso especial fora do
+ * gerenciador de janelas, o OpenTTD a modela como uma `Window` comum cujo
+ * contrato segue o mesmo padrão `enum ... : WidgetID`. Isso unifica o despacho
+ * de eventos de mouse/teclado, redimensionamento e renderização de viewports.
+ */
+
 /** Widgets of the #MainWindow class. */
 enum MainWidgets : WidgetID {
 	WID_M_VIEWPORT, ///< Main window viewport.

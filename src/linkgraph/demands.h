@@ -13,6 +13,25 @@
 #include "linkgraphjob.h"
 #include "linkgraphschedule.h"
 
+/* [ESTUDO - MOTOR CARGODIST: CALCULO DE DEMANDAS E HANDLER STATELESS]
+ * No sistema CargoDist (distribuicao automatica de passageiros e cargas por
+ * grafos de ligacoes), esta etapa estima quanta demanda existe entre pares de
+ * estacoes (nos do grafo) levando em conta a distancia e configuracoes do jogo.
+ * Como os jobs do LinkGraph rodam em threads secundarias em paralelo com a
+ * simulacao principal, a arquitetura separa cuidadosamente o estado mutavel:
+ *
+ * - `DemandCalculator` guarda o estado temporario do calculo (`base_distance`,
+ *   `mod_dist`, `accuracy`) e usa o metodo template `CalcDemand<Tscaler>` para
+ *   aplicar diferentes formulas de distribuicao (simetrica ou assimetrica) sem
+ *   custo de despacho virtual dentro do laco critico (polimorfismo estatico).
+ * - `DemandHandler` herda de `ComponentHandler` e NAO possui campos mutaveis
+ *   ("stateless"): seu metodo `Run(LinkGraphJob &job) const override` apenas
+ *   cria um `DemandCalculator` local na pilha (stack) a cada execucao. Isso o
+ *   torna naturalmente thread-safe para varias threads rodarem jobs simultaneos.
+ * - `~DemandHandler() override = default;`: declara explicitamente o destrutor
+ *   virtual padrao gerado pelo compilador, garantindo destruicao polimorfica segura.
+ */
+
 /**
  * Calculate the demands. This class has a state, but is recreated for each
  * call to of DemandHandler::Run.

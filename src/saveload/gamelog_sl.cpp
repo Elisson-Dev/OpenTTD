@@ -19,6 +19,19 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - SERIALIZAÇÃO POLIMÓRFICA POR DISCRIMINADOR E LOADCHECK]
+ * Este arquivo salva e carrega o "gamelog", o registro cronológico de eventos que
+ * afetaram o savegame (versão/revisão, modo de jogo, configurações e NewGRFs).
+ * - Hierarquia discriminada: LoggedChange é a base para vários subtipos (LoggedChangeMode,
+ *   LoggedChangeRevision, LoggedChangeGRFAdd etc.) identificados pelo campo ct
+ *   (GamelogChangeType). Cada sub-handler CRTP (DefaultSaveLoadHandler) só serializa
+ *   quando lc->ct corresponde ao seu tipo.
+ * - LoadCheck(): além de Save/Load, cada handler sobrescreve LoadCheck() para permitir
+ *   inspecionar metadados do savegame na tela de seleção de arquivos sem carregar o jogo.
+ * - Migração de buffer fixo para std::string: em SlGamelogRevision, saves anteriores a
+ *   StringGamelog leem std::array<char, 15> e convertem via std::string_view + StrMakeValid.
+ */
+
 
 class SlGamelogMode : public DefaultSaveLoadHandler<SlGamelogMode, LoggedChange> {
 public:

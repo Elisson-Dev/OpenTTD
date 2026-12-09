@@ -13,6 +13,19 @@
 #include "../station_base.h"
 #include "../window_gui.h"
 
+/* [ESTUDO - PADRAO DIRTY FLAG, PROPRIEDADE COMPARTILHADA (shared_ptr) E GUI]
+ * Declara o modelo de visualizacao e a janela de legenda do CargoDist:
+ * - `LinkProperties` usa inicializadores padrao de membros (C++11) e resume o
+ *   uso exibido via `std::max(usage, planned)`.
+ * - `LinkGraphOverlay` adota o padrao Dirty Flag (`bool dirty`, `SetDirty()`)
+ *   com caches em `std::map` (`LinkMap`) e `std::vector` (`StationSupplyList`),
+ *   reconstruindo geometrias apenas quando filtros ou viewport mudam.
+ * - `LinkGraphLegendWindow` herda de `Window` (usando `override` e
+ *   `[[maybe_unused]]`) e compartilha a posse do `LinkGraphOverlay` via
+ *   `std::shared_ptr`, evitando ponteiros pendentes caso o minimapa ou a
+ *   legenda seja fechado primeiro.
+ */
+
 /**
  * Monthly statistics for a link between two stations.
  * Only the cargo type of the most saturated linkgraph is taken into account.

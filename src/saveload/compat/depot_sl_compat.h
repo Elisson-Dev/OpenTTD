@@ -12,6 +12,18 @@
 
 #include "../saveload.h"
 
+/*
+ * [ESTUDO - ARRAYS DE TAMANHO DEDUZIDO, `std::span` E MIGRACAO DE REFERENCIAS]
+ * Esta tabela registra a sequencia exata em que os atributos de `Depot` (depositos de trens,
+ * veiculos rodoviarios e navios) eram serializados antes da introducao de tabelas autodescritivas.
+ * - Deducao de tamanho de array C++: `const SaveLoadCompat _depot_sl_compat[]` deixa o
+ *   compilador calcular a extensao exata; ao ser passado para `SaveLoadCompatTable`
+ *   (`std::span<const SaveLoadCompat>`, C++20), o array decai com seguranca preservando
+ *   ponteiro e tamanho sem copiar elementos nem depender de sentinela nula ao final.
+ * - Coexistencia de versoes: note `town_index` (indice antigo) ao lado de `town` (referencia
+ *   moderna de pool). O descritor `_depot_desc` usa intervalos de versao para ativar apenas o
+ *   campo valido para o savegame carregado, evitando codigo condicional espalhado no parser.
+ */
 /** Original field order for _depot_desc. */
 const SaveLoadCompat _depot_sl_compat[] = {
 	SLC_VAR("xy"),

@@ -13,6 +13,19 @@
 #include "map_func.h"
 #include "tile_map.h"
 
+/* [ESTUDO - UTILITARIOS COMPARTILHADOS DE PONTES E TUNEIS E SOBRECARGA]
+ * Reune funcoes comuns a tuneis e pontes que compartilham a mesma representacao de
+ * dois extremos (begin/end) alinhados sobre um unico eixo do mapa:
+ * - Sobrecarga de funcao (function overloading) em MarkBridgeDirty: uma versao recebe
+ *   os parametros geometricos explicitos (util antes mesmo da ponte existir ou durante
+ *   remocao) e a outra deriva tudo automaticamente a partir do tile da rampa.
+ * - GetTunnelBridgeLength usa aritmetica de Manhattan simplificada (abs(x2+y2-x1-y1)-1)
+ *   aproveitando a invariante de que begin e end sempre tem o mesmo X ou o mesmo Y.
+ * - A declaracao extern TileIndex _build_tunnel_endtile expoe uma variavel global
+ *   definida em tunnelbridge_cmd.cpp usada como retorno auxiliar para a GUI destacar
+ *   o portal final encontrado ao construir um tunel.
+ */
+
 void MarkBridgeDirty(TileIndex begin, TileIndex end, DiagDirection direction, uint bridge_height);
 void MarkBridgeDirty(TileIndex tile);
 

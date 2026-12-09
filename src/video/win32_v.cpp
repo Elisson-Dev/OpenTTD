@@ -64,6 +64,17 @@ void VideoDriver_Win32Base::ClaimMousePointer()
 	MyShowCursor(false, true);
 }
 
+/*
+ * [ESTUDO - DRIVER DE VIDEO WIN32 (GDI/WGL) E TABELA DE MAPEAMENTO DE TECLAS]
+ * Este modulo implementa o backend grafico nativo do Windows (GDI e suporte
+ * opcional a OpenGL via WGL), isolando detalhes da Win32 API como criacao de
+ * janelas, IME, mudancas de DPI (WM_DPICHANGED) e modo tela cheia. Um padrao
+ * didatico logo no inicio e a tabela compacta Win32VkMapping (_vk_mapping):
+ * em vez de um switch gigante, intervalos contiguos de Virtual-Keys (como A-Z
+ * e F1-F12) sao descritos por inicio + contagem (macros AS/AM) e traduzidos
+ * com um laco range-based for e aritmetica de deslocamento para os codigos
+ * portateis WKC_* do OpenTTD, combinados com flags de modificadores (Shift/Ctrl/Alt).
+ */
 struct Win32VkMapping {
 	uint8_t vk_from;
 	uint8_t vk_count;

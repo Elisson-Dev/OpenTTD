@@ -15,6 +15,19 @@
 #include "sortlist_type.h"
 #include "vehicle_type.h"
 
+/* [ESTUDO - VIEW-MODEL DE ARVORE, CONSTEXPR E TYPE ALIASES]
+ * Expoe a interface publica da janela de grupos e a estrutura auxiliar usada
+ * para representar uma arvore de grupos em uma lista linear ordenavel:
+ * - GUIGroupListItem (padrao View-Model): armazena um ponteiro observador
+ *   (const Group *) sem posse, o nivel de recuo visual (indent) e uma mascara
+ *   de bits (level_mask) para desenhar as linhas conectoras da arvore, com
+ *   construtor constexpr para inicializacao eficiente.
+ * - Alias moderno com using (GUIGroupList = GUIList<GUIGroupListItem>):
+ *   reutiliza o componente generico de listas ordenaveis/filtraveis da GUI.
+ * - Argumento padrao (group = GroupID::Invalid()): simplifica chamadas que
+ *   abrem a janela sem selecionar um grupo especifico de inicio.
+ */
+
 void ShowCompanyGroup(CompanyID company, VehicleType veh, GroupID group = GroupID::Invalid());
 void ShowCompanyGroupForVehicle(const Vehicle *v);
 void DeleteGroupHighlightOfVehicle(const Vehicle *v);

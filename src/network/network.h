@@ -7,6 +7,23 @@
 
 /** @file network.h Basic functions/variables used all over the place. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO: ARQUITETURA MULTIPLAYER "LOCKSTEP"]
+ * Em jogos de estratégia/simulação com milhares de entidades (trens, cidades, cargas), enviar a
+ * posição de tudo 30 vezes por segundo pela rede seria inviável!
+ * O OpenTTD usa a arquitetura **Deterministic Lockstep** (passo travado determinístico):
+ * 1. Ao entrar na partida, o cliente baixa o savegame atual do servidor (via `SaveFilter`/`LoadFilter`).
+ * 2. A partir daí, TODOS os computadores simulam o mundo inteiro localmente, passo a passo!
+ * 3. Pela rede trafegam apenas os **Comandos** dos jogadores (ex.: "construir trilho no tile X no frame 4500")
+ *    e pulsos de sincronia (`frame` + semente `_random` para detectar dessincronização / desync).
+ *
+ * Flags globais abaixo:
+ * - `_network_available`: a pilha de rede do SO (sockets) inicializou com sucesso.
+ * - `_networking`: estamos conectados em uma partida multiplayer agora (cliente OU servidor).
+ * - `_network_server`: estamos hospedando ativamente o servidor agora.
+ * - `_network_dedicated`: servidor dedicado sem interface gráfica (`-D`).
+ * - `_is_network_server`: intenção de iniciar um servidor ao carregar/criar o próximo jogo.
+ */
 #ifndef NETWORK_H
 #define NETWORK_H
 

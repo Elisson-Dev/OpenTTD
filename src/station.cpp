@@ -32,6 +32,22 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - POOL DE ENTIDADES, K-D TREE ESPACIAL E DESTRUTOR CASCATA]
+ * Este arquivo implementa o ciclo de vida das classes `BaseStation` e `Station`
+ * (estacoes de trem, onibus, caminhao, portos e aeroportos), gerenciando sua
+ * alocacao no pool global, indexacao espacial e limpeza segura na remocao.
+ *
+ * Destaques de C++ e Arquitetura:
+ * - Pool de objetos (`StationPool` + `INSTANTIATE_POOL_METHODS(Station)`):
+ *   armazena estacoes por indice estavel (`StationID`), oferecendo iteracao
+ *   eficiente (`Station::Iterate()`) e serializacao direta em savegames.
+ * - `StationKdtree` e `_viewport_sign_kdtree`: arvores k-d mantem consultas
+ *   espaciais (ex.: estacoes proximas ou placas visiveis) em tempo logaritmico.
+ * - `CleaningPool()` + `PostDestructor`: distingue destruicao individual em
+ *   jogo (que fecha janelas, remove ordens, redireciona cargas no `LinkGraph`
+ *   e invalida pacotes) do encerramento em massa do pool ao trocar de mapa.
+ */
+
 /** The pool of stations. */
 StationPool _station_pool("Station");
 INSTANTIATE_POOL_METHODS(Station)

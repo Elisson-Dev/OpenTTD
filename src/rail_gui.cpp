@@ -53,6 +53,20 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - INTERFACE DE CONSTRUCAO FERROVIARIA, TABELAS CONSTEXPR E COMMAND POST]
+ * Implementa toda a GUI de construcao ferroviaria: barra de ferramentas, seletores
+ * de depositos, pontos de passagem, estacoes e sinais.
+ * - Separacao GUI x Simulacao: o estado de selecao do usuario (_cur_railtype,
+ *   _station_gui, _waypoint_gui) fica confinado com ligacao interna (static), e
+ *   toda alteracao no mapa passa por Command<Commands::...>::Post(...), garantindo
+ *   sincronizacao deterministica em multiplayer e feedback por callbacks (Cc*).
+ * - Tabelas de consulta em tempo de compilacao: _place_depot_extra_track e
+ *   _place_depot_extra_dir usam static constexpr std::array com
+ *   DiagDirectionIndexArray para conectar automaticamente trilhos na saida de
+ *   depositos sem cadeias de switch/if.
+ * - Extensibilidade NewGRF: IsStationAvailable() consulta callbacks de NewGRFs
+ *   (CBID_STATION_AVAILABILITY) para decidir dinamicamente o que pode ser construido.
+ */
 
 static RailType _cur_railtype;               ///< Rail type of the current build-rail toolbar.
 static bool _remove_button_clicked;          ///< Flag whether 'remove' toggle-button is currently enabled

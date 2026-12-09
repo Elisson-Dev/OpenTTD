@@ -13,6 +13,22 @@
 #include "gfx_type.h"
 #include "tilehighlight_type.h"
 
+/* [ESTUDO - DESTAQUE DE TILES NO VIEWPORT E LINKAGE EXTERNA (extern)]
+ * Este cabecalho expoe a API de selecao e destaque visual de tiles no mapa
+ * (como arrastar trilhos, demolir areas, posicionar estacoes ou construir terrenos).
+ *
+ * Dois conceitos importantes de C++ e arquitetura de jogos aqui:
+ * 1) Separacao `*_type.h` vs `*_func.h`: este arquivo declara apenas as funcoes
+ *    operacionais (`SetObjectToPlace`, `VpStartPlaceSizing`, `UpdateTileSelection`),
+ *    enquanto as structs e enums ficam em `tilehighlight_type.h`. Isso reduz
+ *    acoplamento e acelera a recompilacao.
+ * 2) `extern TileHighlightData _thd;`: a palavra-chave `extern` declara uma
+ *    variavel global sem alocar memoria aqui — a definicao unica fica no `.cpp`
+ *    correspondente (`viewport.cpp`). Isso evita erros de "multiple definition"
+ *    no linker quando varios arquivos `.cpp` incluem este header, permitindo
+ *    compartilhar o estado global do cursor/selecao ativa no viewport.
+ */
+
 void PlaceProc_DemolishArea(TileIndex tile);
 bool GUIPlaceProcDragXY(ViewportDragDropSelectionProcess proc, TileIndex start_tile, TileIndex end_tile);
 

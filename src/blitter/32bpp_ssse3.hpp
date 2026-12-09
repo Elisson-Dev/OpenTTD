@@ -26,6 +26,21 @@
 
 #include "32bpp_sse2.hpp"
 
+/* [ESTUDO - BLITTER 32BPP-SSSE3 E DETECÇÃO VIA CPUID]
+ * Este cabeçalho define `Blitter_32bppSSSE3` como camada intermediária entre SSE2 e SSE4.1,
+ * aproveitando a instrução SSSE3 `PSHUFB` (`_mm_shuffle_epi8`) para acelerar embaralhamento
+ * de bytes no alpha blending e no empacotamento de pixels.
+ *
+ * Recursos de C++ e arquitetura em destaque:
+ * 1. Cadeia de configuração por macros (`SSE_VERSION 3`, `SSE_TARGET "ssse3"`): envoltas
+ *    em `#ifndef` para que `32bpp_sse4.hpp` possa incluir este cabeçalho preservando seus
+ *    próprios defines (`SSE_VERSION 4`).
+ * 2. Sobrecarga de método virtual e template com o mesmo nome (`Draw`): o `Draw` virtual
+ *    (`override`) recebe parâmetros dinâmicos e despacha para o `Draw<...>` templated.
+ * 3. Verificação de CPUID para SSSE3: `HasCPUIDFlag(1, 2, 9)` testa o bit 9 de ECX
+ *    (folha 1 do CPUID), garantindo que a fábrica só ative o blitter se a CPU suportar SSSE3.
+ */
+
 /** The SSSE3 32 bpp blitter (without palette animation). */
 class Blitter_32bppSSSE3 : public Blitter_32bppSSE2 {
 public:

@@ -37,6 +37,22 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - GRAFICOS DE DESEMPENHO, WIDGETS DINAMICOS E SEGURANCA NUMERICA]
+ * Implementa as janelas de graficos economicos e de pagamento de carga, alem
+ * da legenda compartilhada (GraphLegendWindow). Destaques tecnicos e de C++:
+ * - Seguranca numerica: usa OverflowSafeInt64 para evitar estouro silencioso
+ *   em valores monetarios e constexpr + static_assert (INT64_MAX_IN_DOUBLE)
+ *   para validar em tempo de compilacao a precisao da conversao int64 -> double.
+ * - Widgets declarativos e dinamicos: _nested_graph_legend_widgets descreve a
+ *   interface com std::initializer_list<NWidgetPart>, enquanto NWidgetFunction
+ *   delega a MakeNWidgetCompanyLines a criacao dinamica de paineis via
+ *   std::unique_ptr e transferencia de posse com std::move.
+ * - Sincronizacao entre janelas: alterar o bitset _legend_excluded_companies
+ *   dispara InvalidateWindowData para todas as classes de graficos abertas.
+ * - Suporte a internacionalizacao (RTL): ajusta desenho de icones e textos
+ *   conforme _current_text_dir == TD_RTL.
+ */
+
 /** Bitmasks of company and cargo indices that shouldn't be drawn. */
 static CompanyMask _legend_excluded_companies;
 

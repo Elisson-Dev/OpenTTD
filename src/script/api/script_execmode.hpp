@@ -12,6 +12,19 @@
 
 #include "script_object.hpp"
 
+/* [ESTUDO - SCOPE GUARD NA PONTE C++ / SQUIRREL E CALLBACK ESTATICO]
+ * ScriptExecMode herda de ScriptObject e e exposto tanto para AIs quanto para
+ * Game Scripts (tag Doxygen @api ai game), enquanto FinalRelease() usa @api -all
+ * para permanecer oculto da API publica do Squirrel.
+ * Arquiteturalmente, a classe modela um Scope Guard: os ponteiros privados
+ * last_mode e last_instance formam uma pilha implicita de modos de execucao.
+ * Recursos de C++ em destaque:
+ * - static bool ModeProc(): metodo estatico sem ponteiro 'this' implicito,
+ *   permitindo passar seu endereco como ponteiro de funcao C (ScriptModeProc *).
+ * - override em ~ScriptExecMode() e FinalRelease(): garante em tempo de compilacao
+ *   a sobrescrita correta dos metodos virtuais herdados de ScriptObject.
+ */
+
 /**
  * Class to switch current mode to Execute Mode.
  * If you create an instance of this class, the mode will be switched to

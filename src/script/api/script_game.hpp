@@ -13,6 +13,18 @@
 #include "script_object.hpp"
 #include "../../landscape_type.h"
 
+/* [ESTUDO - FACHADA ESTATICA DE API E CONVERSAO DE ENUM COM TO_UNDERLYING]
+ * ScriptGame define uma fachada estatica (todos os metodos sao static) voltada
+ * exclusivamente a Game Scripts (@api game), controlando pausa do servidor e
+ * consultando informacoes globais da partida (clima e modo multiplayer).
+ * Um detalhe importante de C++ moderno esta no enum LandscapeType: o motor usa
+ * um enum class fortemente tipado no escopo global (::LandscapeType), mas o
+ * binding Squirrel espera constantes inteiras em um enum tradicional.
+ * Por isso, cada valor utiliza to_underlying(::LandscapeType::...) com o operador
+ * de resolucao de escopo global (::) para evitar colisao de nomes e extrair de
+ * forma segura o valor numerico subjacente em tempo de compilacao.
+ */
+
 /**
  * Class that handles some game related functions.
  * @api game

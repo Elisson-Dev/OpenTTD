@@ -20,6 +20,20 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - SESSAO MULTIPLAYER, LOCKSTEP E DEFERRED DELETION]
+ * Arquitetura: NetworkGameSocketHandler e o nucleo do protocolo de partida do
+ * OpenTTD, roteando todo o ciclo multiplayer: autenticacao/criptografia, download
+ * do mapa, sincronizacao lockstep por frame (ServerFrame/ServerSync/ClientAck),
+ * comandos de jogo (DoCommands) e chat.
+ * Padroes de seguranca de memoria e C++ moderno:
+ * - Deferred Deletion (exclusao adiada): DeferDeletion() move a posse de `this`
+ *   para _deferred_deletions (std::vector<std::unique_ptr<...>>), liberado apenas
+ *   em ProcessDeferredDeletions(). Isso evita invalidacao de iteradores e use-after-free
+ *   quando um cliente desconecta durante a iteracao sobre a lista de sockets.
+ * - std::chrono::steady_clock::now() registra last_packet de forma monotonica para
+ *   timeouts; no cliente, CloseConnection() aciona salvamento de emergencia antes do menu.
+ */
+
 static std::vector<std::unique_ptr<NetworkGameSocketHandler>> _deferred_deletions; ///< NetworkGameSocketHandler that still need to be deleted.
 
 /**

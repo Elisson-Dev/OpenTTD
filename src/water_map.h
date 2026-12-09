@@ -13,6 +13,16 @@
 #include "depot_type.h"
 #include "tile_map.h"
 
+/* [ESTUDO - CONSTANTES CONSTEXPR DE LAYOUT DE BITS E ENUMS TIPADOS]
+ * Em vez de espalhar numeros magicos nos acessos a bits de t.m5(), water_map.h
+ * declara constantes "static constexpr uint8_t" (WBL_*) que documentam em tempo
+ * de compilacao a posicao e largura de cada campo (tipo de agua, orientacao e
+ * parte de eclusa, eixo e parte de deposito naval).
+ * Os tipos enumerados (WaterTileType, WaterClass, DepotPart, LockPart) usam
+ * "enum class : uint8_t" para ocupar 1 byte com seguranca de tipos; LockPart
+ * ainda recebe DECLARE_INCREMENT_DECREMENT_OPERATORS para permitir iterar sobre
+ * suas partes em lacos.
+ */
 /**
  * Bit field layout of m5 for water tiles.
  */
@@ -508,6 +518,14 @@ inline void MakeLockTile(Tile t, Owner o, LockPart part, DiagDirection dir, Wate
 	t.m8() = 0;
 }
 
+/* [ESTUDO - CONSTRUCAO MULTI-TILE E PRESERVACAO DE ESTADO SUBJACENTE]
+ * Uma eclusa (water lock) ocupa 3 tiles alinhados: Lower, Middle e Upper.
+ * MakeLock calcula os tiles vizinhos com TileOffsByDiagDir(d) (deslocamento
+ * linear no array 1D do mapa) e chama MakeLockTile para cada secao.
+ * Observe que o WaterClass original (mar, rio ou canal) e gravado em m1 de cada
+ * tile para que, quando a eclusa ou um deposito naval for demolido, o jogo
+ * consiga restaurar exatamente o tipo de agua que havia antes.
+ */
 /**
  * Make a water lock.
  * @param t Tile to place the water lock section.

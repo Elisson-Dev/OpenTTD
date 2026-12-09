@@ -12,6 +12,15 @@
 
 #include "script_object.hpp"
 
+/* [ESTUDO - MÉTODOS ESTÁTICOS, DETERMINISMO E VALUATORS DE LISTA]
+ * `ScriptBase` (`@api ai game`) expõe apenas funções `static`, funcionando como um módulo de
+ * utilitários sem estado de instância (em Squirrel, chamadas como `AIBase.Rand()`). As funções
+ * de aleatoriedade usam o gerador determinístico do OpenTTD para evitar dessincronizações em
+ * multiplayer e usam o tipo inteiro portátil `SQInteger` da VM. Observe os pares terminados em
+ * `*Item` (`RandItem`, `RandRangeItem`, `ChanceItem`) com `unused_param`: esse parâmetro extra
+ * existe para casar com a assinatura esperada por `ScriptList::Valuate(...)`, que sempre passa
+ * o ID do elemento da lista como 1o argumento, permitindo sortear/filtrar listas no script.
+ */
 /**
  * Class that handles some basic functions.
  * @api ai game

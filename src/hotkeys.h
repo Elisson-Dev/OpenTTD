@@ -10,6 +10,19 @@
 #ifndef HOTKEYS_H
 #define HOTKEYS_H
 
+/*
+ * [ESTUDO - SISTEMA DE ATALHOS (HOTKEYS) E C++20 CONCEPTS]
+ * Este cabecalho gerencia os atalhos de teclado do OpenTTD, permitindo associa-los
+ * a grupos no arquivo `hotkeys.cfg` (INI) e a multiplas teclas por acao.
+ *
+ * Destaques didaticos de C++ moderno neste arquivo:
+ * - `requires is_scoped_enum_v<EnumType>` (C++20 Concepts): restringe os
+ *   construtores template de `Hotkey` para aceitarem apenas `enum class`,
+ *   delegando ao construtor com `int` via `to_underlying(num)`.
+ * - `std::set<uint16_t> keycodes`: conjunto ordenado sem duplicatas com todas
+ *   as teclas que disparam a mesma acao.
+ * - Ponteiro para funcao (`GlobalHotkeyHandlerFunc`) para callbacks globais.
+ */
 #include "core/enum_type.hpp"
 #include "window_type.h"
 
@@ -42,6 +55,15 @@ struct IniFile;
  * List of hotkeys for a window.
  */
 struct HotkeyList {
+	/*
+	 * [ESTUDO - PONTEIRO PARA FUNCAO E CONSTRUTOR DE COPIA PRIVADO]
+	 * `GlobalHotkeyHandlerFunc` define um ponteiro para funcao livre que recebe
+	 * um `int` (id do atalho) e retorna `EventState` (se o evento foi tratado).
+	 * Mais abaixo, `HotkeyList(const HotkeyList &other)` esta declarado em
+	 * `private` sem implementacao: tecnica classica de C++ para proibir copias
+	 * (hoje costuma-se usar `= delete`), ja que cada `HotkeyList` se registra em
+	 * uma lista global pelo proprio endereco de memoria.
+	 */
 	typedef EventState (*GlobalHotkeyHandlerFunc)(int hotkey);
 
 	HotkeyList(const std::string &ini_group, const std::vector<Hotkey> &items, GlobalHotkeyHandlerFunc global_hotkey_handler = nullptr);
@@ -72,6 +94,20 @@ void SaveHotkeysToConfig();
 
 void HandleGlobalHotkeys(char32_t key, uint16_t keycode);
 
+/*
+ * [ESTUDO - BIT SENTINELA E ARITMETICA MODULAR CIRCULAR]
+ * Atalhos normais usam numeros pequenos correspondentes a botoes da janela.
+ * Para diferenciar atalhos "especiais" (como navegar para proximo/anterior item
+ * de uma lista), marca-se o bit 30 (`1 << SPECIAL_HOTKEY_BIT`).
+ *
+ * Em `GetListIndexStep`:
+ * - Retorna `std::tuple<size_t, size_t>` (indice inicial e passo de avanco).
+ * - Para andar para tras em volta de um vetor circular sem gerar resto negativo
+ *   com `-1 % N`, usa-se o truque matematico `step_back = list.size() - 1`, pois
+ *   `(i + N - 1) % N` equivale exatamente a voltar 1 posicao com wrap-around!
+ * - Usa uma funcao lambda local (`auto get_relative_index_step = [...]`) e
+ *   `std::ranges::find` + `std::distance` para achar o indice do item atual.
+ */
 static constexpr int SPECIAL_HOTKEY_BIT = 30; ///< Bit which denotes that hotkey isn't bound to UI button.
 
 /**

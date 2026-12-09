@@ -55,6 +55,22 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - INTERFACE DE CONFIGURACOES, TEMPLATES E RANGES C++20]
+ * Este arquivo implementa as janelas de Opcoes de Jogo e Configuracoes do OpenTTD,
+ * cobrindo conjuntos base (graficos, musica, som), resolucoes, taxas de atualizacao,
+ * fontes, moeda personalizada e arvore pesquisavel de opcoes.
+ *
+ * Recursos de C++ e arquitetura aplicados:
+ * - Polimorfismo estatico com templates (`ShowBaseSetTextfileWindow<TBaseSet>`,
+ *   `GetListLabel<TBaseSet>`, `BuildSetDropDownList<T>`): reutiliza a mesma logica de UI
+ *   para BaseSets de graficos, musica e som sem custo de despacho virtual.
+ * - Heranca de janelas (`BaseSetTextfileWindow : public TextfileWindow`) usando `override`
+ *   em `GetWidgetString` para personalizar o titulo dinamicamente.
+ * - Biblioteca padrao moderna: `std::ranges::find` (C++20) busca a resolucao ativa,
+ *   `std::set<int>` mantem taxas de atualizacao unicas e ordenadas, e diretivas
+ *   `#if defined(...)` isolam suporte a fontes TrueType por plataforma.
+ */
+
 
 #if defined(WITH_FREETYPE) || defined(_WIN32) || defined(WITH_COCOA)
 #	define HAS_TRUETYPE_FONT

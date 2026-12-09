@@ -10,6 +10,17 @@
 #include "sdl3_v.h"
 #include <SDL3/SDL_video.h>
 
+/* [ESTUDO - DRIVER SDL3 + OPENGL, ACELERACAO POR HARDWARE E PRIORIDADE]
+ * VideoDriver_SDL_OpenGL especializa VideoDriver_SDL_Base para apresentar o jogo via GPU,
+ * combinando a criacao de janela/eventos da SDL3 com o backend multiplataforma OpenGLBackend.
+ * - Lista de inicializacao VideoDriver_SDL_Base(true, true): ativa tanto a aceleracao por
+ *   hardware quanto o suporte a buffer de animacao na GPU (shaders cuidam da paleta, por
+ *   isso HasEfficient8Bpp() retorna true e o cursor pode ser desenhado via UseSystemCursor()).
+ * - Encapsula o recurso nativo SDL_GLContext gl_context (criado/destruido por AllocateContext
+ *   e DestroyContext) e sobrescreve CreateMainWindow() para passar flags OpenGL a SDL3.
+ * - FVideoDriver_SDL_OpenGL declara prioridade 8 (> 5 do backend padrao) e informa
+ *   UsesHardwareAcceleration() = true, sendo escolhido automaticamente quando suportado.
+ */
 /** The OpenGL video driver for windows. */
 class VideoDriver_SDL_OpenGL : public VideoDriver_SDL_Base {
 public:

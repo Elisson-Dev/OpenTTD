@@ -15,6 +15,17 @@
 
 #include "../safeguards.h"
 
+/*
+ * [ESTUDO - TESTES DE MATEMÁTICA INTEIRA & `std::numeric_limits<T>`]
+ * Este arquivo testa funções matemáticas determinísticas usadas em todo o jogo
+ * (`DivideApprox`, `IntSqrt`, `ClampTo<T>` e `SoftClamp`), demonstrando:
+ * - Uso de `std::numeric_limits<T>::lowest()` e `::max()` (da biblioteca `<limits>`)
+ *   para obter os valores mínimo e máximo portáveis de qualquer tipo numérico;
+ * - **Testes de Fronteira `n-1, n, n+1`**: veja em `ClampTo` como o autor testa
+ *   `-1, 0, 1` e `254, 255, 256` ao redor dos limites de `uint8_t` (0..255),
+ *   além de conversões traiçoeiras entre `int64_t` negativo e `uint64_t`!
+ * - `SoftClamp`: valida inclusive evitar overflow intermediário com `1500 * million`!
+ */
 TEST_CASE("DivideApproxTest - Negative")
 {
 	CHECK(-2 == DivideApprox(-5, 2));

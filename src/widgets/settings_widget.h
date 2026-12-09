@@ -10,6 +10,20 @@
 #ifndef WIDGETS_SETTINGS_WIDGET_H
 #define WIDGETS_SETTINGS_WIDGET_H
 
+/* [ESTUDO - OPCOES DO JOGO, TO_UNDERLYING E CONTROLES DINAMICOS]
+ * Define os widgets de GameOptionsWindow (abas Geral, Graficos, Som, Social
+ * e Avancado) e da janela auxiliar CustomCurrencyWindow (moeda customizada).
+ * - Conversao segura de enum class (`to_underlying`): expressoes como
+ *   `WID_GO_BASE_GRF_TEXTFILE + to_underlying(TextfileType::ContentEnd)`
+ *   convertem um enumerador fortemente tipado em inteiro em tempo de
+ *   compilacao, reservando slots contiguos para readme, changelog e licenca
+ *   (repetido para pacotes base de GRF, SFX e Musica) sem numeros magicos.
+ * - Adaptacao a recursos de compilacao e runtime: `WID_GO_SURVEY_SEL` oculta
+ *   a secao de telemetria caso o binario nao tenha suporte a JSON; ja
+ *   `WID_GO_SETTING_DROPDOWN = INVALID_WIDGET` identifica dropdowns criados
+ *   sob demanda na arvore filtravel de configuracoes avancadas.
+ */
+
 /** Widgets of the #GameOptionsWindow class. */
 enum GameOptionsWidgets : WidgetID {
 	WID_GO_TAB_GENERAL,            ///< General tab.

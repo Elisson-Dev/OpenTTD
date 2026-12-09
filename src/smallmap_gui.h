@@ -15,6 +15,19 @@
 #include "tile_type.h"
 #include "window_type.h"
 
+/* [ESTUDO - INTERFACE PUBLICA DO MINIMAPA E ENUM CLASS TIPADO]
+ * Este cabecalho expoe apenas as operacoes que outros subsistemas precisam
+ * acionar na janela do minimapa: abrir o minimapa, reconstruir legendas quando
+ * empresas/industrias/cargas mudam e consultar cores ou posicoes de estacoes.
+ *
+ * Destaques de C++ e Arquitetura:
+ * - Acoplamento minimo: inclui somente cabecalhos `*_type.h` leves (forward
+ *   declarations e tipos basicos), evitando arrastar toda a implementacao de GUI.
+ * - `enum class IncludeHeightmap : uint8_t`: enumeracao com escopo fechado e
+ *   tipo subjacente de 1 byte (C++11), impedindo conversoes implicitas para
+ *   `int` e tornando a assinatura de `GetSmallMapOwnerPixels` autodescritiva.
+ */
+
 /* set up the cargos to be displayed in the smallmap's route legend */
 void BuildLinkStatsLegend();
 

@@ -35,6 +35,21 @@
 #ifndef FRAMERATE_TYPE_H
 #define FRAMERATE_TYPE_H
 
+/*
+ * [ESTUDO - PROFILER IN-GAME COM RAII (`PerformanceMeasurer` e `PerformanceAccumulator`)]
+ * Como descobrir em tempo real se a lentidão de uma partida gigante vem dos
+ * trens, do LinkGraph, da renderização ou de uma IA específica (slots `AI0..AI14`)?
+ *
+ * O OpenTTD embute um profiler de alta precisão usando o padrão **Scoped RAII**:
+ * 1. **`PerformanceMeasurer`** (medição única por bloco): basta criar uma
+ *    variável local no início da função — ex: `PerformanceMeasurer p(PerformanceElement::Sound);`
+ *    (como vimos em `src/mixer.cpp` na Etapa 13!). O construtor grava `start_time`
+ *    e o destrutor `~PerformanceMeasurer()` registra `agora - start_time`
+ *    automaticamente ao sair do escopo (mesmo em `return` antecipado!);
+ * 2. **`PerformanceAccumulator`** (medição acumulada): soma múltiplos trechos
+ *    ao longo do mesmo tick (resetado via `Reset()` no início do `StateGameLoop`).
+ */
+
 #include "core/enum_type.hpp"
 
 /**

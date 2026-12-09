@@ -12,6 +12,19 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - MATEMATICA INTEIRA DETERMINISTICA PARA MULTIPLAYER LOCKSTEP]
+ * Em jogos multiplayer com arquitetura lockstep (como o OpenTTD), todos os
+ * clientes simulam o mesmo mundo a partir dos mesmos comandos e precisam chegar
+ * ao MESMO resultado bit a bit — evitando `float`/`double`, que podem variar
+ * em arredondamento entre CPUs e compiladores.
+ *
+ * `DivideApprox(a, b)` realiza divisao inteira com arredondamento pseudoaleatorio
+ * deterministico: como `a / b` em C++ trunca em direcao a zero, aplicar isso
+ * repetidamente acumularia erro sistematico. O calculo de `random_like` usa o
+ * resto para decidir de forma reprodutivel se soma +1/-1, e a expressao XOR
+ * `((a < 0) ^ (b < 0))` identifica se o quociente e negativo (sinais opostos).
+ */
+
 /**
  * Deterministic approximate division.
  * Cancels out division errors stemming from the integer nature of the division over multiple runs.
@@ -32,6 +45,18 @@ int DivideApprox(int a, int b)
 
 	return ret;
 }
+
+/* [ESTUDO - RAIZ QUADRADA INTEIRA BIT A BIT (SEM PONTO FLUTUANTE)]
+ * `IntSqrt(uint32_t num)` calcula a raiz quadrada inteira arredondada usando
+ * apenas deslocamentos de bits (`<<`, `>>`) e subtracoes — sem depender de
+ * `std::sqrt` em ponto flutuante (FPU).
+ *
+ * O algoritmo processa o numero em pares de bits (potencias de 4, comecando em
+ * `1UL << 30`, a maior potencia de 4 em `uint32_t`, descendo via `bit >>= 2`),
+ * construindo o resultado um bit por iteracao em tempo O(1) (no maximo 16 passos).
+ * Ao final, `if (num > res) res++;` faz o arredondamento para o inteiro mais
+ * proximo com base no resto final.
+ */
 
 /**
  * Compute the integer square root.

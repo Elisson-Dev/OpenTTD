@@ -10,6 +10,20 @@
 #ifndef WIDGETS_PICKER_WIDGET_H
 #define WIDGETS_PICKER_WIDGET_H
 
+/* [ESTUDO - PARTICIONAMENTO DE WIDGETID EM JANELAS BASE REUTILIZAVEIS]
+ * Define os widgets da classe base PickerWindow, reutilizada por diversas
+ * janelas de selecao (objetos, estacoes, paradas rodoviarias, etc.).
+ * - Deslocamento de bits para evitar colisao: `WID_PW_START = 1 << 16`
+ *   (65536) desloca todos os IDs da classe base para uma faixa alta do tipo
+ *   WidgetID. Assim, subclasses podem numerar seus proprios widgets a partir
+ *   de 0 sem risco de sobreposicao na arvore de widgets (NWidgetTree).
+ * - Invariante de extensibilidade dinamica: `WID_PW_BADGE_FILTER` precisa
+ *   permanecer por ultimo no enum, pois filtros de badges criados em tempo
+ *   de execucao a partir de NewGRFs recebem IDs sequenciais acima dele.
+ * - Controle de layout: inclui stacks (`*_SEL`) para ocultar paineis, filtros
+ *   de texto/colecoes/modos e botoes de redimensionamento da grade de preview.
+ */
+
 /** Widgets of the #PickerWindow class. */
 enum PickerClassWindowWidgets : WidgetID {
 	WID_PW_START = 1 << 16, ///< Dummy to ensure widgets don't overlap.

@@ -30,6 +30,19 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - TEMPLATE METHOD, ISOLAMENTO DE FALHAS E TELEMETRIA JSON DE CRASH]
+ * `CrashLog` implementa o padrao Template Method para gerar relatorios estruturados
+ * em JSON (`nlohmann::json`) quando ocorre um erro fatal: este arquivo orquestra a
+ * coleta comum em `FillCrashLog()`, delegando partes especificas de SO (`TryExecute`,
+ * `SurveyCrash`, `SurveyStacktrace`) as subclasses de plataforma (Windows/POSIX/macOS).
+ *
+ * Como um crash pode deixar parte da memoria corrompida, cada coletor (stacktrace,
+ * empresas, GRFs, gamelog, noticias) e encapsulado em uma lambda passada a `TryExecute`.
+ * Se uma secao falhar novamente, a excecao/sinal e contida e apenas aquele campo recebe
+ * `"crashed while gathering information"`, preservando o restante do diagnostico.
+ * Destaque tambem para `fmt::format` com `fmt::gmtime` para timestamps UTC padronizados.
+ */
+
 /* static */ std::string CrashLog::message{};
 
 /** The version of the schema of the JSON information. */

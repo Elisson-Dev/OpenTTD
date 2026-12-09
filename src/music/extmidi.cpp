@@ -36,6 +36,22 @@
 /** Factory for the midi player that uses external players. */
 static FMusicDriver_ExtMidi iFMusicDriver_ExtMidi;
 
+/* [ESTUDO - PROCESSOS POSIX (FORK/EXECVP/WAITPID) E C++17 STRING_VIEW]
+ * Papel arquitetural: delega a reproducao MIDI em sistemas Unix/POSIX a um
+ * reprodutor externo (por padrao `timidity`), sem vincular bibliotecas de
+ * sintese diretamente ao executavel do OpenTTD.
+ * - Tokenizacao sem copias extras: `Start()` fatiou `std::string_view` com
+ *   `find`, `substr` e `remove_prefix`, preenchendo `command_tokens`; em
+ *   `PlaySong()`, `std::move(filename)` transfere a string sem realocar memoria.
+ * - Seguranca no `fork()` (`DoPlay`): o processo filho redireciona `stdin/out/err`
+ *   para `/dev/null`, monta o vetor `argv` terminado em `nullptr` usando
+ *   `std::string::data()` (C++17 mutavel) e chama `execvp`; em caso de erro,
+ *   `std::_Exit(1)` encerra sem rodar destrutores/flushes herdados do processo pai.
+ * - Encerramento progressivo e prevencao de zumbis: `KillWait` usa `waitpid`
+ *   nao-bloqueante (`WNOHANG`) escalando `SIGINT` -> `SIGTERM` -> `SIGKILL`.
+ * - C++17 `[[fallthrough]]` documenta a queda intencional de `case -1` no `switch`.
+ */
+
 std::optional<std::string_view> MusicDriver_ExtMidi::Start(const StringList &parm)
 {
 	if (VideoDriver::GetInstance()->GetName() == "allegro" ||

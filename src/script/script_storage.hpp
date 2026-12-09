@@ -7,6 +7,22 @@
 
 /** @file script_storage.hpp Defines ScriptStorage and includes all files required for it. */
 
+/*
+ * [ESTUDO - ARQUITETURA: Contexto Privado de Cada Script (`ScriptStorage`)]
+ * Uma partida pode ter até 15 empresas de IA e 1 GameScript rodando ao mesmo
+ * tempo dentro do mesmo processo do OpenTTD.
+ *
+ * Cada script precisa manter seu próprio "estado de sessão" isolado — qual
+ * empresa ele controla (`root_company` / `company`), qual tipo de trilho ou
+ * estrada selecionou para construir, o último erro retornado por um comando,
+ * se está em modo de teste de custos (`AITestMode`) ou execução real (`AIExecMode`)
+ * e sua fila particular de eventos (`event_queue`).
+ *
+ * Tudo isso vive encapsulado dentro de `ScriptStorage`, e apenas `ScriptObject`
+ * (declarado como `friend class ScriptObject`) pode manipular esses campos
+ * diretamente, mantendo o estado seguro contra acessos indevidos.
+ */
+
 #ifndef SCRIPT_STORAGE_HPP
 #define SCRIPT_STORAGE_HPP
 
@@ -23,6 +39,15 @@
 
 class ScriptEvent;
 
+/*
+ * [ESTUDO - C++ DICA DE COMPILAÇÃO: Por que `struct` em vez de `using`?]
+ * Veja o comentário original logo abaixo! Em C++, você NÃO pode fazer uma
+ * declaração antecipada (*forward declaration*) de um apelido `using` ou
+ * `typedef` (como `using ScriptEventQueue = std::queue<...>;`).
+ * Criando uma `struct` vazia que herda de `std::queue<...>`, outros headers
+ * podem escrever apenas `struct ScriptEventQueue;` sem precisar incluir `<queue>`,
+ * acelerando a compilação do projeto inteiro.
+ */
 /* This is a "struct", so we can forward declare it, and use as incomplete type. */
 struct ScriptEventQueue : std::queue<ScriptObjectRef<ScriptEvent>> {
 };
@@ -50,6 +75,18 @@ private:
 	CompanyID root_company = INVALID_OWNER; ///< The root company, the company that the script really belongs to.
 	CompanyID company = INVALID_OWNER; ///< The current company.
 
+	/*
+	 * [ESTUDO - INTEGRAÇÃO COM COMANDOS (Etapa 2): Controle de Ações da IA]
+	 * Uma IA NÃO pode alterar o mapa ou dinheiro diretamente: ela precisa usar
+	 * exatamente o mesmo sistema de `DoCommand` que um jogador humano (garantindo
+	 * jogo justo e determinismo no multiplayer!).
+	 * - `delay`: quantos ticks a IA espera após cada comando (evita que uma IA
+	 *   construa uma ferrovia inteira em 1 único milissegundo);
+	 * - `allow_do_command`: desabilita comandos quando o script está apenas
+	 *   avaliando eventos ou rodando em modo somente-leitura;
+	 * - `last_cmd`, `last_cost`, `last_error`, `last_command_res`: guardam o
+	 *   resultado do último comando assíncrono para o script consultar depois.
+	 */
 	uint delay = 1; ///< The ticks of delay each DoCommand has.
 	bool allow_do_command = true; ///< Is the usage of DoCommands restricted?
 

@@ -15,6 +15,17 @@
 
 #include <variant>
 
+/* [ESTUDO - POLIMORFISMO, STD::VARIANT, STD::SPAN E STATIC INLINE]
+ * Este cabecalho modela o sistema de textos traduziveis para Game Scripts:
+ * Text e uma classe base abstrata (com metodo virtual puro GetEncodedText() = 0),
+ * especializada em RawText (texto bruto) e ScriptText (strings localizadas com
+ * placeholders como {COMPANY} e argumentos recursivos).
+ * Em C++17/20, observe: Param definido com std::variant<std::monostate, ...>
+ * para armazenar argumentos heterogeneos com seguranca de tipo; std::span<ParamCheck>
+ * (C++20) passando fatias de parametros sem copia na codificacao recursiva; e
+ * static inline int pad_parameter_count = 0 (C++17), evitando definicao extra no .cpp.
+ */
+
 /**
  * Internal parent object of all Text-like objects.
  * @api -all

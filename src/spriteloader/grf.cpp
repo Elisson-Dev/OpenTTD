@@ -41,6 +41,22 @@ static bool WarnCorruptSprite(const SpriteFile &file, size_t file_pos, int line)
 	return false;
 }
 
+/* [ESTUDO - DESCOMPRESSAO LZ77, RAII COM UNIQUE_PTR E VALIDACAO DEFENSIVA]
+ * DecodeSingleSprite decodifica sprites binarios dos arquivos GRF/NewGRF em
+ * tres estagios importantes para estudo de C++ de baixo nivel:
+ *
+ * 1. Seguranca contra dados corrompidos: antes de alocar memoria, verifica se
+ *    o tamanho descomprimido cabe no teto de 64 MiB e valida todos os limites
+ *    de ponteiros contra o buffer original, chamando WarnCorruptSprite (que usa
+ *    uma variavel local static para evitar inundar a tela com popups repetidos).
+ * 2. Gerenciamento automatico de memoria (RAII): std::unique_ptr<uint8_t[]>
+ *    aloca o buffer temporario via std::make_unique e libera automaticamente a
+ *    memoria em qualquer "return" antecipado de erro, eliminando vazamentos.
+ * 3. Descompressao LZ77 + codificacao por chunks (type & 0x08): bytes positivos
+ *    sao literais e bytes negativos copiam sequencias anteriores ja escritas no
+ *    buffer (janela deslizante). Quando ha transparencia por blocos, uma tabela
+ *    de offsets por linha pula regioes transparentes economizando espaco.
+ */
 /**
  * Decode the image data of a single sprite.
  * @param[in,out] sprite Filled with the sprite image data.
@@ -212,6 +228,18 @@ bool DecodeSingleSprite(SpriteLoader::Sprite *sprite, SpriteFile &file, size_t f
 	return true;
 }
 
+/* [ESTUDO - VERSIONAMENTO DE CONTEINER GRF V1 VS V2 E BITSETS DE ZOOM]
+ * O formato GRF evoluiu ao longo do tempo e SpriteLoaderGrf despacha a leitura
+ * conforme container_ver:
+ * - LoadSpriteV1: formato classico (somente 8bpp/paleta e um unico nivel de
+ *   zoom por sprite), com cabecalhos compactos de 16 bits.
+ * - LoadSpriteV2: permite armazenar multiplas versoes do mesmo ID de sprite em
+ *   sequencia (diferentes niveis de zoom, como In4x/In2x/Out8x, e profundidade
+ *   32bpp RGBA + mascara de paleta). O laco do-while percorre todas as entradas
+ *   com o mesmo id, filtrando via flags de bits (SpriteComponents, ZoomLevels)
+ *   apenas os niveis de zoom e formatos de cor desejados e usando SkipBytes
+ *   para pular rapidamente os demais.
+ */
 static ZoomLevels LoadSpriteV1(SpriteLoader::SpriteCollection &sprite, SpriteFile &file, size_t file_pos, SpriteType sprite_type, bool load_32bpp, ZoomLevels &avail_8bpp)
 {
 	/* Check the requested colour depth. */

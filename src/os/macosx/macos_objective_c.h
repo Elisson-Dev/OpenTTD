@@ -10,6 +10,19 @@
 #ifndef MACOS_OBJECTIVE_C_H
 #define MACOS_OBJECTIVE_C_H
 
+/* [ESTUDO - ISOLAMENTO DE HEADERS OBJECTIVE-C E COLISAO DE NOMES]
+ * Este cabecalho centraliza a inclusao dos frameworks graficos Objective-C da
+ * Apple (AppKit, Cocoa e QuartzCore) para unidades .mm do OpenTTD.
+ *
+ * Pontos-chave de pre-processador e portabilidade:
+ * - Resolucao de colisao de simbolos (macro sandwich): headers legados do macOS
+ *   declaram structs globais chamadas Rect e Point, que colidem com tipos proprios
+ *   do OpenTTD. Redefini-los temporariamente (#define Rect OTTDRect) antes do
+ *   #include e reverter com #undef logo apos isola os simbolos do SDK da Apple.
+ * - Diretiva #import: especifica do Objective-C (e suportada por Clang/GCC),
+ *   garante inclusao unica do cabecalho sem depender de include guards manuais.
+ */
+
 /** Macro that prevents name conflicts between included headers. */
 #define Rect OTTDRect
 /** Macro that prevents name conflicts between included headers. */

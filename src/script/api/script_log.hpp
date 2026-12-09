@@ -12,6 +12,18 @@
 
 #include "script_object.hpp"
 
+/* [ESTUDO - ENCAPSULAMENTO COM FRIEND CLASS E API ESTATICA DE LOG]
+ * Declara ScriptLog, fachada estatica (@api ai game) que permite a IAs e
+ * Game Scripts registrar mensagens de diagnostico em tres niveis publicos
+ * (Info, Warning e Error).
+ * - Passagem por referencia constante: const std::string & evita copias
+ *   desnecessarias da string ao atravessar a camada C++.
+ * - Encapsulamento seletivo com friend: o metodo generico Log() e mantido
+ *   private para que scripts nao forjem niveis internos da VM (como erros
+ *   nativos do Squirrel), mas friend class ScriptController concede acesso
+ *   controlado ao controlador de execucao do motor.
+ */
+
 /**
  * Class that handles all log related functions.
  * @api ai game

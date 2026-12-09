@@ -15,6 +15,19 @@
 #include "../../string_type.h"
 #include "../../textfile_type.h"
 
+/* [ESTUDO - CABECALHO *_TYPE.H, MODELO DE DADOS E INICIALIZADORES PADRAO]
+ * Arquitetura: Segue a convencao do OpenTTD de isolar tipos leves em headers
+ * *_type.h, permitindo que GUI, sistema de arquivos e rede compartilhem ContentType
+ * e ContentInfo sem depender da pilha de sockets TCP (reduz tempo de compilacao).
+ * Recursos de C++ moderno:
+ * - enum class ContentType : uint8_t fixa valores numericos exatos recebidos pela
+ *   rede, e EnumBitSet<ContentType, uint16_t, ContentType::End> oferece bitmask tipada.
+ * - Alias using ContentID = uint32_t e constante static constexpr INVALID_CONTENT_ID
+ *   evitam "numeros magicos" e macros #define sem escopo.
+ * - struct ContentInfo usa inicializadores de membro padrao (NSDMI) e enum aninhado
+ *   State para garantir que todo objeto nasca em estado valido e deterministico.
+ */
+
 /** The values in the enum are important; they are received over the network from the content servers. */
 enum class ContentType : uint8_t {
 	Begin = 1, ///< Helper to mark the begin of the types

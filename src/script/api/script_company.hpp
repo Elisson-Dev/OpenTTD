@@ -15,6 +15,23 @@
 #include "../../livery.h"
 #include "../../gfx_type.h"
 
+/* [ESTUDO - API DE EMPRESAS E CONVERSÃO DE TIPOS ENTRE C++ E SQUIRREL]
+ * ScriptCompany expõe à linguagem Squirrel dados financeiros, identidade visual
+ * e ações das empresas do jogo, funcionando como uma Fachada (Facade) composta
+ * inteiramente por métodos static sobre a classe base ScriptObject.
+ *
+ * Pontos importantes de C++ moderno e arquitetura neste cabeçalho:
+ * - Interoperabilidade de enums: o motor interno usa enum class fortemente tipados
+ *   (::LiveryScheme, ::Colours, ::ExpensesType), enquanto o Squirrel espera inteiros.
+ *   A função utilitária to_underlying() converte esses valores com segurança, e
+ *   ExpensesType : uint8_t fixa explicitamente o tipo subjacente (C++11+).
+ * - Metadados @api (ai, game, -ai, none): lidos pelo gerador de bindings para
+ *   decidir o que é exposto a AIs, Game Scripts ou mantido apenas em C++ interno
+ *   (como FromScriptCompanyID/ToScriptCompanyID).
+ * - std::optional<std::string> (C++17): expressa retornos que podem falhar ou
+ *   não existir sem recorrer a ponteiros nulos ou strings mágicas vazias.
+ */
+
 /**
  * Class that handles all company related functions.
  * @api ai game

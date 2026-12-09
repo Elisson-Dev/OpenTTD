@@ -14,6 +14,19 @@
 #include "../../waypoint_base.h"
 #include "../pathfinder_func.h"
 
+/* [ESTUDO - POLITICAS DE DESTINO (A* vs DIJKSTRA) E ATRIBUTOS C++17]
+ * Este cabecalho define multiplas politicas intercambiaveis de deteccao de
+ * destino e heuristica h(n) para o pathfinder ferroviario:
+ * - `CYapfDestinationRailBase` extrai a parte nao-template (`compatible_railtypes`)
+ *   para uma base comum, evitando duplicacao de codigo gerado (code bloat).
+ * - `CYapfDestinationAnyDepotRailT` e `CYapfDestinationAnySafeTileRailT` buscam
+ *   qualquer deposito ou ponto de espera seguro PBS: como nao ha coordenada
+ *   unica, definem `n.estimate = n.cost` (h = 0), degradando o A* para Dijkstra.
+ * - `CYapfDestinationTileOrStationRailT` trata estacoes, waypoints complexos
+ *   (desativando cache via CRTP `Yapf().DisableCache(true)`) e depositos,
+ *   usando atributos modernos de C++17 (`[[maybe_unused]]`, `[[fallthrough]]`).
+ */
+
 class CYapfDestinationRailBase {
 protected:
 	RailTypes compatible_railtypes;

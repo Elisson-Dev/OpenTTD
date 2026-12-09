@@ -10,6 +10,21 @@
 #ifndef WIDGETS_GROUP_WIDGET_H
 #define WIDGETS_GROUP_WIDGET_H
 
+/* [ESTUDO - CONTRATO DE IDENTIFICADORES NA JANELA DE GRUPOS DE VEICULOS]
+ * `GroupListWidgets` define todos os controles da janela `VehicleGroupWindow`,
+ * que combina dois paineis sincronizados: a arvore/lista de grupos a esquerda
+ * (`WID_GL_LIST_GROUP`) e a lista filtrada/ordenada de veiculos a direita
+ * (`WID_GL_LIST_VEHICLE`), cada uma com sua propria barra de rolagem (`_SCROLLBAR`).
+ *
+ * Por que o OpenTTD declara apenas o `enum : WidgetID` aqui?
+ * Esse design funciona como um contrato leve entre a definicao declarativa do
+ * layout (`NWidgetPart` em `group_gui.cpp`) e os callbacks de eventos
+ * (`OnClick`, `OnDropdownSelect`, `DrawWidget`). Qualquer comando que precise
+ * atualizar ou invalidar um controle especifico da janela (via `SetWidgetDirty`)
+ * depende apenas deste header minimo, sem precisar incluir toda a implementacao
+ * da GUI.
+ */
+
 /** Widgets of the #VehicleGroupWindow class. */
 enum GroupListWidgets : WidgetID {
 	WID_GL_CAPTION,                  ///< Caption of the window.

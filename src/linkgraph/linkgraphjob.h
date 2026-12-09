@@ -7,6 +7,33 @@
 
 /** @file linkgraphjob.h Declaration of link graph job classes used for cargo distribution. */
 
+/*
+ * [ESTUDO - CONCORRÊNCIA E DETERMINISMO: Como Usar Threads Sem Quebrar o Multiplayer!]
+ * Este é um dos arquivos arquitetonicamente mais interessantes de todo o OpenTTD.
+ *
+ * O problema: calcular a distribuição ótima de carga em redes grandes (algoritmo
+ * de Dijkstra + Multi-Commodity Flow / fluxo de múltiplas mercadorias) é pesado
+ * e travaria o jogo se rodasse inteiro dentro de um único tick da thread principal.
+ *
+ * O desafio do multiplayer: se rodarmos o cálculo em uma thread separada
+ * (`std::thread`), um PC rápido terminaria em 5 ms e um PC lento em 500 ms. Se
+ * cada PC aplicasse o resultado assim que terminasse, os estados ficariam
+ * diferentes -> **DESYNC** imediato!
+ *
+ * A solução brilhante do OpenTTD em `LinkGraphJob` tem 3 pilares:
+ * 1. **Isolamento por Cópia (Snapshot)**: ao criar o Job, ele faz uma cópia
+ *    IMUTÁVEL (`const LinkGraph link_graph` e `const LinkGraphSettings settings`).
+ *    A thread trabalhadora lê apenas sua cópia privada e grava apenas em seu
+ *    próprio vetor `nodes` — eliminando condições de corrida (*data races*) e
+ *    dispensando travas (`std::mutex`) durante toda a matemática pesada!
+ * 2. **Sincronização Determinística (`join_date`)**: ao nascer, o Job recebe uma
+ *    data futura fixa do jogo para ser integrado (`join_date`). Nenhum jogador
+ *    aplica o resultado antes dessa data exata.
+ * 3. **Pausa de Segurança (`PauseMode::LinkGraph`)**: se um PC lento ainda não
+ *    terminou quando chega `join_date`, o jogo pausa brevemente até a thread
+ *    concluir (`JoinThread()`), garantindo 100% de determinismo em todos os PCs.
+ */
+
 #ifndef LINKGRAPHJOB_H
 #define LINKGRAPHJOB_H
 
@@ -36,6 +63,17 @@ public:
 		uint unsatisfied_demand = 0; ///< Demand over this edge that hasn't been satisfied yet.
 	};
 
+	/*
+	 * [ESTUDO - C++: Membro por Referência Constante (`const ... &base`)]
+	 * Em vez de copiar todos os dados da aresta original de novo, `EdgeAnnotation`
+	 * guarda apenas uma referência constante (`const LinkGraph::BaseEdge &base`)
+	 * apontando para a aresta dentro de `link_graph` (que é imutável durante o job),
+	 * e acrescenta o campo temporário `flow` que o solver vai preenchendo.
+	 *
+	 * Regra importante de C++: membros do tipo referência (`&`) NÃO podem ser
+	 * reatribuídos depois de criados — por isso precisam obrigatoriamente ser
+	 * inicializados na lista de inicialização do construtor: `: base(base)`.
+	 */
 	/**
 	 * Annotation for a link graph edge.
 	 */
@@ -92,6 +130,14 @@ public:
 		std::vector<EdgeAnnotation> edges{}; ///< Annotations for all edges originating at this node.
 		std::vector<DemandAnnotation> demands{}; ///< Annotations for the demand to all other nodes.
 
+		/*
+		 * [ESTUDO - C++: `reserve` + `emplace_back` (Performance em `std::vector`)]
+		 * Quando um `std::vector` cresce além da capacidade atual, ele precisa alocar
+		 * um bloco maior e mover todos os elementos. Chamar `reserve(node.edges.size())`
+		 * antes do laço garante UMA única alocação do tamanho exato.
+		 * `emplace_back(e)` constrói o `EdgeAnnotation` diretamente dentro da memória
+		 * do vetor (sem criar um objeto temporário para depois copiar).
+		 */
 		NodeAnnotation(const LinkGraph::BaseNode &node, size_t size) : base(node), undelivered_supply(node.supply)
 		{
 			this->edges.reserve(node.edges.size());
@@ -99,6 +145,12 @@ public:
 			this->demands.resize(size);
 		}
 
+		/*
+		 * [ESTUDO - C++20: `std::ranges::find_if` com Lambda]
+		 * `std::ranges::find_if(vetor, predicado)` percorre o vetor até encontrar
+		 * o primeiro elemento para o qual a função lambda retorna `true`.
+		 * Aqui `[=]` captura a variável `to` por CÓPIA dentro da lambda.
+		 */
 		/**
 		 * Retrieve an edge starting at this node.
 		 * @param to Remote end of the edge.
@@ -167,6 +219,20 @@ private:
 	friend SaveLoadTable GetLinkGraphJobDesc();
 	friend class LinkGraphSchedule;
 
+/*
+ * [ESTUDO - C++ MULTITHREAD: `std::thread` e `std::atomic<bool>`]
+ * Observe os campos de concorrência desta seção `protected`:
+ * - `const LinkGraph link_graph` e `const LinkGraphSettings settings`: snapshot
+ *   imutável copiado na criação do Job;
+ * - `std::thread thread`: representa a thread do sistema operacional onde o
+ *   cálculo roda em paralelo (ou vazia se rodar na thread principal);
+ * - `std::atomic<bool> job_completed` e `job_aborted`: variáveis **atômicas**!
+ *   Por que não usar um `bool` comum? Em C++, se uma thread escreve em um `bool`
+ *   comum enquanto outra lê ao mesmo tempo, isso é *Undefined Behavior* (comportamento
+ *   indefinido) — o compilador pode até guardar o valor em registrador e nunca
+ *   enxergar a mudança feita pela outra thread! `std::atomic` garante leitura e
+ *   escrita indivisíveis e visíveis entre núcleos da CPU.
+ */
 protected:
 	const LinkGraph link_graph; ///< Link graph to by analyzed. Is copied when job is started and mustn't be modified later.
 	const LinkGraphSettings settings; ///< Copy of _settings_game.linkgraph at spawn time.
@@ -193,6 +259,14 @@ public:
 
 	void Init();
 
+	/*
+	 * [ESTUDO - C++ AVANÇADO: Ordenação de Memória (`acquire` / `release`)]
+	 * CPUs modernas podem reordenar instruções na memória para ganhar velocidade.
+	 * Ao usar `store(true, std::memory_order_release)` na thread que escreve e
+	 * `load(std::memory_order_acquire)` na thread que lê, cria-se uma barreira
+	 * de sincronização leve: tudo que foi gravado ANTES do `release` na thread A
+	 * fica garantidamente visível DEPOIS do `acquire` na thread B.
+	 */
 	/**
 	 * Check if job has actually finished.
 	 * This is allowed to spuriously return an incorrect value.
@@ -277,6 +351,20 @@ public:
 	inline const LinkGraph &Graph() const { return this->link_graph; }
 };
 
+/*
+ * [ESTUDO - ESTRUTURA DE DADOS: Árvore de Caminhos (`Path`)]
+ * Durante o cálculo de rotas (algoritmo de Dijkstra + solver de fluxo MCF),
+ * cada objeto `Path` representa um "trecho" (nó atual) ligado ao trecho anterior
+ * através do ponteiro `Path *parent`.
+ *
+ * Vários caminhos que compartilham o mesmo prefixo podem se ramificar (`Fork`)
+ * a partir de um mesmo `parent`, formando uma árvore invertida (dos destinos
+ * apontando de volta até a origem `origin`).
+ *
+ * Repare também em `virtual ~Path() = default;`: sempre que uma classe pode ter
+ * subclasses (herança polimórfica), seu destrutor deve ser `virtual` para que
+ * `delete ponteiro_base;` destrua corretamente também a parte da subclasse!
+ */
 /**
  * A leg of a path in the link graph. Paths can form trees by being "forked".
  */
@@ -385,6 +473,14 @@ public:
 
 protected:
 
+	/*
+	 * [ESTUDO - C++ SEGURANÇA NUMÉRICA: Prevenção de Integer Overflow]
+	 * Como `GetCapacityRatio` multiplica `free` por `PATH_CAP_MULTIPLIER` (16),
+	 * se `free` fosse próximo de `INT_MAX` (ou `INT_MIN`), `free * 16` causaria
+	 * estouro de inteiro com sinal (overflow). Por isso os limites `PATH_CAP_MIN_FREE`
+	 * e `PATH_CAP_MAX_FREE` são calculados em tempo de compilação (`static constexpr`)
+	 * dividindo os extremos de `int` por 16, e aplicados com `Clamp(...)`.
+	 */
 	/** @{
 	 * Some boundaries to clamp against in order to avoid integer overflows.
 	 */

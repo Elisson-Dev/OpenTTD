@@ -25,6 +25,18 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - TECLADO VIRTUAL (OSK), ENUMBITSET E STATIC INLINE (C++17)]
+ * Implementa a janela do teclado na tela (OskWindow), acoplada a uma janela pai para
+ * editar diretamente o QueryString/Textbuf de um campo de texto sem duplicar o estado
+ * do editor, preservando uma cópia orig_str para suportar cancelamento/restauração.
+ * Recursos de C++ moderno em evidência:
+ * - enum class KeyState : uint8_t aliado a EnumBitSet<KeyState, uint8_t> oferece flags
+ *   de teclado fortemente tipadas com .Test() e .Flip() (sem máscaras de bits soltas).
+ * - static inline KeyStates keystate{} (C++17) declara e define o estado compartilhado
+ *   de Shift/Capslock dentro da struct, sem exigir definição externa no .cpp.
+ * - char32_t armazena pontos de código Unicode completos por tecla, e o operador XOR (^)
+ *   em UpdateOskState modela de forma exata a interação entre Shift e Capslock.
+ */
 std::string _keyboard_opt[2];
 static char32_t _keyboard[2][OSK_KEYBOARD_ENTRIES];
 

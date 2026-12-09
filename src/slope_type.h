@@ -13,6 +13,19 @@
 #ifndef SLOPE_TYPE_H
 #define SLOPE_TYPE_H
 
+/*
+ * [ESTUDO - GEOMETRIA DE ENCOSTAS (SLOPES) EM 1 BYTE COM BIT-PACKING]
+ * Em um mapa isometrico, cada tile tem 4 cantos (W, S, E, N) que podem estar
+ * no nivel base ou elevados. Em vez de guardar 4 alturas separadas, `Slope`
+ * compacta toda a forma da encosta em apenas 1 byte (`uint8_t`):
+ * - Bits 0..3: quais dos 4 cantos (W, S, E, N) estao elevados.
+ * - Bit 4 (`0x10`, `SLOPE_STEEP`): indica encosta ingreme (desnivel de 2 niveis).
+ * - Bits 5..7 (`SLOPE_HALFTILE_MASK`): usados para fundacoes de meio-tile
+ *   (1 bit de flag + 2 bits indicando qual canto foi nivelado).
+ *
+ * Com isso, combinacoes como `SLOPE_NW = SLOPE_N | SLOPE_W` funcionam direto
+ * com operadores bit-a-bit (`|`, `&`) graças a `DECLARE_ENUM_AS_BIT_SET`.
+ */
 #include "core/enum_type.hpp"
 
 /**
@@ -103,6 +116,13 @@ using SlopeIndexArray = EnumClassIndexContainer<std::array<T, SLOPE_STEEP | SLOP
 template <typename T>
 using NonSteepSlopeIndexArray = EnumClassIndexContainer<std::array<T, SLOPE_ELEVATED>, Slope>;
 
+/*
+ * [ESTUDO - MACRO LOCAL COM #undef E BITSET DE MASCARA EM TEMPO DE COMPILACAO]
+ * A macro temporaria `M(x)` converte cada valor de `Slope` em seu bit
+ * correspondente (`1U << x`), montando uma constante `uint32_t` com todas as
+ * encostas seguras para passagens de nivel. Logo em seguida, `#undef M` apaga
+ * a macro para nao poluir o resto do codigo (boa pratica essencial em headers C++).
+ */
 /**
  * Helper for creating a bitset of slopes.
  * @param x The slope to convert into a bitset.
@@ -113,6 +133,14 @@ static const uint32_t VALID_LEVEL_CROSSING_SLOPES = M(SLOPE_SEN) | M(SLOPE_ENW) 
 #undef M
 
 
+/*
+ * [ESTUDO - FUNDACOES (FOUNDATIONS) E ALIAS DE ENUM]
+ * Quando o jogador constroi trilhos, estradas ou predios sobre uma encosta, o
+ * jogo eleva o terreno com uma `Foundation` (fundacao de pedra/concreto).
+ * Note `RailW = Foundation::HalfTileEnd`: como `HalfTileEnd` e apenas um
+ * marcador de fim da secao anterior, `RailW` reutiliza esse mesmo valor
+ * numerico sem desperdiçar indices.
+ */
 /**
  * Enumeration for Foundations.
  */

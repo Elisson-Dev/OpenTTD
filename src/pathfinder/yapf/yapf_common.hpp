@@ -7,6 +7,14 @@
 
 /** @file yapf_common.hpp Commonly used classes and utilities for YAPF. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO: POLICY-BASED DESIGN (MONTANDO O A* COMO PEÇAS DE LEGO)]
+ * Em vez de escrever 10 cópias diferentes do algoritmo A* (trem até estação, trem até depósito,
+ * caminhão até estação, navio até doca...), o YAPF usa **Policy-Based Design** (um padrão clássico
+ * de C++ moderno popularizado por Andrei Alexandrescu):
+ * cada responsabilidade é um bloco independente (política), e `CYapfT` combina os 6 blocos escolhidos
+ * por herança múltipla em tempo de compilação!
+ */
 #ifndef YAPF_COMMON_HPP
 #define YAPF_COMMON_HPP
 
@@ -86,6 +94,18 @@ public:
 	}
 };
 
+/*
+ * [ESTUDO - COMPOSIÇÃO DE 6 POLÍTICAS POR HERANÇA MÚLTIPLA (`CYapfT`)]
+ * Olha como o corpo de `CYapfT` é completamente VAZIO `{}`!
+ * Toda a inteligência nasce de combinar 6 classes base passadas dentro de `Ttypes`:
+ * - `PfBase`: o motor A* (`CYapfBaseT`)
+ * - `PfCost`: quanto custa andar em cada tile/curva/sinal (`g(n)`)
+ * - `PfCache`: cache de trechos retos para não recalcular o tempo todo
+ * - `PfOrigin`: como cadastrar os nós iniciais (1 tile ou frente + ré com penalidade)
+ * - `PfDestination`: quando chegamos ao alvo + heurística `h(n)`
+ * - `PfFollow`: quais tiles vizinhos existem a partir do nó atual
+ * Vantagem: máxima reutilização de código + ZERO custo de chamadas virtuais!
+ */
 /**
  * YAPF template that uses Ttypes template argument to determine all YAPF
  *  components (base classes) from which the actual YAPF is composed.
@@ -103,6 +123,15 @@ class CYapfT
 {
 };
 
+/*
+ * [ESTUDO - HEURÍSTICA DE DISTÂNCIA OCTIL (`OctileDistanceCost`)]
+ * No algoritmo A*, a heurística `h(n)` estima a menor distância possível até o destino sem obstáculos.
+ * - Se só pudéssemos andar na horizontal/vertical (4 direções), usaríamos Distância de Manhattan (`dx + dy`).
+ * - Como trens e navios no OpenTTD andam em 8 direções (incluindo diagonais de custo `71` por meio-tile),
+ *   a distância mínima real é a **Distância Octil**: anda na diagonal pelo menor eixo (`dmin = min(dx, dy)`)
+ *   e percorre o restante em linha reta (`abs(dx - dy)`).
+ * Multiplicar coordenadas por 2 (`2 * TileX`) permite somar meio-tile (`-1`, `0`, `+1`) usando apenas inteiros!
+ */
 /**
  * Calculates the octile distance cost between a starting tile / trackdir and a destination tile.
  * @param start_tile Starting tile.

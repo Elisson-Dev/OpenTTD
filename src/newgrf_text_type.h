@@ -13,6 +13,18 @@
 #include "core/strong_typedef_type.hpp"
 #include "newgrf_type.h"
 
+/* [ESTUDO - TIPOS DE INTERNACIONALIZACAO NEWGRF]
+ * Define os tipos base para armazenar textos multilíngues de NewGRFs e traduzir
+ * metadados gramaticais (gêneros, casos e plurais) entre o formato NewGRF e o OpenTTD.
+ * Recursos de C++ moderno em evidência:
+ * - StrongType::Typedef cria GRFStringID como tipo forte sobre uint32_t, evitando
+ *   confundir IDs internos de NewGRF com StringIDs globais do jogo em tempo de compilação.
+ * - enum class GRFLanguage : uint8_t garante escopo fechado e tamanho fixo de 1 byte.
+ * - using GRFTextWrapper = std::shared_ptr<GRFTextList> compartilha a mesma lista de
+ *   traduções entre vários objetos com contagem automática de referências (RAII).
+ * - LanguageMap usa std::vector<Mapping> em vez de um mapa único porque precisa
+ *   suportar buscas bidirecionais com múltiplos mapeamentos (comportamento de multimapa).
+ */
 /** Type for GRF-internal string IDs. */
 using GRFStringID = StrongType::Typedef<uint32_t, struct GRFStringIDTag, StrongType::Compare, StrongType::Integer>;
 

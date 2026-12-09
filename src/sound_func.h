@@ -7,6 +7,17 @@
 
 /** @file sound_func.h Functions related to sound. */
 
+/*
+ * [ESTUDO - ÁUDIO ESPACIAL (2D PANNING) VS SONS DE INTERFACE]
+ * Esta pequena API pública separa claramente dois tipos de efeitos sonoros:
+ * 1. **Sons posicionais no mundo (`SndPlayTileFx` e `SndPlayVehicleFx`)**:
+ *    verificam se o tile ou veículo está visível na câmera atual, calculam a
+ *    posição horizontal na tela (`pan` esquerda/direita) e a atenuação pelo
+ *    nível de zoom antes de acionar `MxAllocateChannel()` / `MxSetChannelVolume()`;
+ * 2. **Sons globais / UI (`SndPlayFx`, `SndClickBeep`, `SndConfirmBeep`)**:
+ *    tocam centralizados independente de onde a câmera esteja no mapa.
+ */
+
 #ifndef SOUND_FUNC_H
 #define SOUND_FUNC_H
 

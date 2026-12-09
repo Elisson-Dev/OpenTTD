@@ -19,6 +19,22 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - NAVEGABILIDADE AQUATICA, BITMASKS DE TRILHA E COMANDOS DE CONSTRUCAO]
+ * Implementa ScriptMarine, reunindo inspecao de tiles aquaticos (estaleiros,
+ * docas, boias, eclusas, canais), teste de conectividade e construcao/remocao.
+ * - Conectividade via mascara de bits (TrackBits): AreWaterTilesConnected()
+ *   verifica adjacencia (DistanceManhattan == 1), descobre a direcao da aresta
+ *   compartilhada (DiagdirBetweenTiles) e cruza GetTileTrackStatus() com
+ *   DiagdirReachesTracks() nos dois sentidos, usando .None() e .Any() do tipo
+ *   bitset seguro (EnumBitSet) em vez de operacoes cruas de bits.
+ * - Pre-condicoes geometricas e de modo: EnforceCompanyModeValid(false) exige
+ *   uma empresa ativa; BuildWaterDepot() usa XOR logico ((x1==x2) != (y1==y2))
+ *   para garantir que a frente do estaleiro esteja alinhada em apenas um eixo.
+ * - Padrao Command unificado: todas as construcoes despacham comandos de rede
+ *   (Commands::BuildShipDepot, BuildDock, BuildCanal...) e todas as remocoes
+ *   validam o tipo do tile antes de reutilizar Commands::LandscapeClear.
+ */
+
 
 /* static */ bool ScriptMarine::IsWaterDepotTile(TileIndex tile)
 {

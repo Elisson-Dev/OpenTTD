@@ -7,6 +7,17 @@
 
 /** @file yapf_node_road.hpp Node tailored for road pathfinding. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO: COMPRESSÃO DE SEGMENTOS NO GRAFO]
+ * Em vez de criar um nó do A* para cada tile de uma estrada longa sem saídas, o YAPF agrupa
+ * toda a reta entre dois cruzamentos em UM único nó (`CYapfRoadNode`):
+ * - `key` (herdado de `CYapfNodeT`): guarda o tile ONDE o segmento começa.
+ * - `segment_last_tile` e `segment_last_td`: guardam o tile ONDE o segmento termina (próximo cruzamento).
+ * Isso reduz drasticamente o número de nós na Open/Closed List!
+ *
+ * `NodeList<CYapfRoadNode, 8, 10>`: usa 2^8 = 256 buckets na tabela hash da Open List
+ * e 2^10 = 1024 buckets na tabela hash da Closed List.
+ */
 #ifndef YAPF_NODE_ROAD_HPP
 #define YAPF_NODE_ROAD_HPP
 

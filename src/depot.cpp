@@ -18,6 +18,19 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - OBJECT POOL E LIMPEZA EM CASCATA NO DESTRUTOR]
+ * Depósitos (rodoviários, ferroviários e navais) são gerenciados pelo padrão *Object Pool*
+ * do OpenTTD: `_depot_pool` armazena instâncias contíguas indexadas por `DepotID`, e a
+ * macro `INSTANTIATE_POOL_METHODS(Depot)` gera os métodos estáticos de alocação/busca.
+ * O destrutor `Depot::~Depot()` ilustra a integridade referencial por RAII no motor:
+ * - `if (CleaningPool()) return;` é uma guarda essencial durante o encerramento ou carga
+ *   de um novo mapa, evitando custos O(N) e acesso a outros pools já desmontados.
+ * - Em remoções durante a partida, valida defensivamente o tile (compatibilidade com
+ *   savegames antigos de TTO/TTD) e propaga a limpeza em cascata: limpa backups de ordens
+ *   (`OrderBackup::Reset`), remove ordens `OT_GOTO_DEPOT` dos veículos e fecha tanto a
+ *   janela do depósito quanto a lista de veículos vinculada a ele.
+ */
+
 /** All our depots tucked away in a pool. */
 DepotPool _depot_pool("Depot");
 INSTANTIATE_POOL_METHODS(Depot)

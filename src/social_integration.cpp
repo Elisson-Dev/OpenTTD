@@ -21,6 +21,24 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - PLUGINS NATIVOS, RAII E TEMPLATES VARIADICOS]
+ * Este arquivo gerencia plugins dinamicos de integracao social (ex.: Discord,
+ * Steam) carregados em tempo de execucao via bibliotecas compartilhadas
+ * (`.dll` no Windows, `.dylib` no macOS e `.so` no Linux).
+ *
+ * Destaques de C++ e Arquitetura:
+ * - Fronteira C ABI x C++: os plugins expoem funcoes C puras (`GetInfo`, `Init`)
+ *   e ponteiros de funcao em structs, garantindo estabilidade binaria entre
+ *   compiladores, enquanto o nucleo encapsula cada plugin com `std::unique_ptr`
+ *   (RAII) para liberar a biblioteca automaticamente no encerramento.
+ * - Seguranca e deduplicacao: valida a assinatura `.sig` antes de carregar o
+ *   binario e usa `std::set<std::string>` para impedir dois plugins da mesma
+ *   plataforma social.
+ * - Variadic Templates (`template <typename T, typename... Ts>`): `PluginCall`
+ *   centraliza a verificacao de estado (`RUNNING`) e ponteiro nulo antes de
+ *   invocar qualquer callback C com numero arbitrario de argumentos.
+ */
+
 /**
  * Container to track information per plugin.
  */

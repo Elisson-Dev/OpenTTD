@@ -14,6 +14,19 @@
 #include "dropdown_type.h"
 #include "window_gui.h"
 
+/* [ESTUDO - C++20 CONCEPTS (REQUIRES), STD::SPAN E REDUCAO DE TEMPLATE BLOAT]
+ * Este cabeçalho expõe a API pública para exibir menus suspensos e construir seus itens,
+ * demonstrando recursos modernos de C++20:
+ * - `std::span<const StringID>` em `ShowDropDownMenu()`: recebe qualquer sequência
+ *   contígua (`std::array`, `std::vector`, array C) sem cópia nem par `(ptr, size)`.
+ * - Cláusula `requires is_scoped_enum_v<EnumType>` (C++20): restringe as sobrecargas de
+ *   template apenas a `enum class`, substituindo o verboso SFINAE (`std::enable_if`) com
+ *   mensagens de erro mais claras.
+ * - Redução de *template bloat*: cada sobrecarga `inline` converte o enum com
+ *   `to_underlying(value)` e delega imediatamente para a função não-templatizada em
+ *   `dropdown.cpp`, mantendo ergonomia tipada sem duplicar código de máquina por enum.
+ */
+
 /* Show drop down menu containing a fixed list of strings */
 void ShowDropDownMenu(Window *w, std::span<const StringID> strings, int selected, WidgetID button, uint32_t disabled_mask, uint32_t hidden_mask, uint width = 0, DropDownOptions options = {}, std::string * const persistent_filter_text = nullptr);
 

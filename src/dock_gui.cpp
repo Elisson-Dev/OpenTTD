@@ -40,6 +40,21 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - BARRA DE FERRAMENTAS DE GUI, STRUCTURED BINDINGS E GUI SCOPE]
+ * Este arquivo implementa a barra de ferramentas e os seletores de infraestrutura aquática
+ * (canais, eclusas, aquedutos, docas, estaleiros e bóias) em `BuildDocksToolbarWindow`.
+ * Destaques de C++17 e arquitetura de interface:
+ * - *Structured bindings* (`auto [slope, z] = GetTileSlopeZ(tile_from);`) em
+ *   `GetOtherAqueductEnd()` desempacotam inclinação e altitude de forma legível ao buscar
+ *   a outra extremidade válida de um aqueduto sem ultrapassar as bordas do mapa.
+ * - Separação entre simulação e interface em `OnInvalidateData(data, gui_scope)`: a guarda
+ *   `if (!gui_scope) return;` garante que mutações de widgets (como desabilitar botões e
+ *   trocar tooltips via `GetWidget<NWidgetCore>(...)->SetToolTip(...)`) ocorram apenas no
+ *   contexto seguro da GUI.
+ * - Feedback pós-comando desacoplado nos callbacks `CcBuildDocks` e
+ *   `CcPlaySound_CONSTRUCTION_WATER`, acionando áudio e resetando o cursor conforme ajustes.
+ */
+
 static void ShowBuildDockStationPicker(Window *parent);
 static void ShowBuildDocksDepotPicker(Window *parent);
 

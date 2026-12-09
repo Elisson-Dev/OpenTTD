@@ -12,6 +12,27 @@
 
 #include "network_internal.h"
 
+/* [ESTUDO - MAQUINA DE ESTADOS DO CLIENTE E DECLARACOES ANTECIPADAS INLINE]
+ * `ClientNetworkGameSocketHandler` (apelidado de `MyClient`) gerencia a unica
+ * conexao ativa do jogador com um servidor OpenTTD. Ele implementa uma maquina
+ * de estados bem definida via `enum class ServerStatus : uint8_t`:
+ * `Inactive -> Join -> AuthGame -> Encrypted -> NewGRFsCheck -> Authorized -> MapWait -> Map -> Active`.
+ * Validar em qual estado o cliente esta impede aceitar pacotes fora de ordem
+ * (ex.: receber dados do mapa antes de completar a autenticacao).
+ *
+ * Recursos de C++ em destaque:
+ * - Declaracao antecipada elaborada (`std::unique_ptr<class NetworkAuthenticationClientHandler>`
+ *   e `std::shared_ptr<struct PacketReader>`): permite declarar ponteiros
+ *   inteligentes sem incluir os headers completos dessas classes aqui, reduzindo
+ *   dependencias de compilacao (note que o destrutor `~ClientNetworkGameSocketHandler()`
+ *   precisa ser definido no `.cpp`, onde os tipos ja estao completos).
+ * - `friend void NetworkExecuteLocalCommandQueue();`: concede acesso controlado
+ *   ao ponteiro estatico `protected` `my_client` apenas a funcoes especificas
+ *   do subsistema de rede, preservando o encapsulamento do restante do jogo.
+ * - Metodos `ReceiveServer*` com `override`: implementam o despacho polimorfico
+ *   de cada tipo de pacote recebido do servidor (frames, sync, comandos, chat).
+ */
+
 /** Class for handling the client side of the game connection. */
 class ClientNetworkGameSocketHandler : public NetworkGameSocketHandler {
 private:

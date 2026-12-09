@@ -14,6 +14,15 @@
 #include "../gfx_func.h"
 #include "../palette_func.h"
 
+/* [ESTUDO - ARQUITETURA DE BLITTERS 32BPP E POLIMORFISMO COM OVERRIDE]
+ * No OpenTTD, um "Blitter" (de BitBLT — Bit Block Transfer) e o componente responsavel por
+ * desenhar sprites, linhas, retangulos e textos diretamente no buffer de pixels da tela.
+ * Blitter_32bppBase herda da interface abstrata Blitter (padrao Strategy) e centraliza todas
+ * as operacoes comuns aos blitters de 32 bits por pixel (canais R, G, B e A), permitindo que
+ * o jogo troque o motor de renderizacao (8bpp, 32bpp simples, otimizado, SSE2) sem alterar o
+ * restante do codigo grafico. A palavra-chave 'override' (C++11) garante que cada metodo
+ * realmente sobrescreve uma funcao virtual da classe base.
+ */
 /** Base for all 32bpp blitters. */
 class Blitter_32bppBase : public Blitter {
 public:
@@ -40,6 +49,17 @@ public:
 		return _cur_palette.palette[index];
 	}
 
+	/* [ESTUDO - ALPHA BLENDING E ARITMETICA DE PONTO FIXO SEM FLOAT]
+	 * Como estes metodos sao chamados milhoes de vezes por segundo (uma vez por pixel), eles
+	 * sao declarados 'static inline' no cabecalho e evitam operacoes caras de ponto flutuante:
+	 * - ComposeColourRGBANoCheck usa divisao por 256 em vez de 255: como 256 e potencia de 2,
+	 *   o compilador substitui a divisao por um simples deslocamento de bits (shift >> 8).
+	 * - ComposeColourRGBA / ComposeColourPA aplicam "fast paths" para a == 0 (totalmente
+	 *   transparente) e a >= 255 (opaco), pulando toda a matematica de mistura de cores.
+	 * - MakeGrey e MakeDark convertem RGB para luminancia em ponto fixo (multiplicando por
+	 *   constantes inteiras que somam 65536, ex.: 19595/65536 ~ 0.299 para vermelho, e depois
+	 *   dividindo por 65536 = shift >> 16), obtendo alta velocidade e determinismo.
+	 */
 	/**
 	 * Compose a colour based on RGBA values and the current pixel value.
 	 * @param r The red component of the colour to blend between 0 and 255 (inclusive).

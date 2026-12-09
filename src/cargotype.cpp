@@ -21,6 +21,20 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - STD::VISIT, PROJECOES DE RANGES E STD::SPAN NO REGISTRO DE CARGAS]
+ * Este arquivo inicializa as especificacoes de carga (`CargoSpec::array`) conforme o
+ * clima selecionado e constroi tabelas de traducao para compatibilidade com NewGRFs.
+ *
+ * Destacam-se recursos modernos de C++17 e C++20 em uso pratico:
+ * - `std::visit(visitor{}, cl)` despacha em tempo de compilacao sobre um `std::variant`
+ *   que pode conter um indice `int` ou um `CargoLabel`, usando uma `struct` local com
+ *   sobrecargas de `operator()`.
+ * - `std::ranges::find(_default_cargo, label, &CargoSpec::label)` usa uma projecao
+ *   de ponteiro para membro (C++20), evitando escrever lambdas repetitivas para busca.
+ * - `std::span<const CargoLabel>` expoe vistas somente-leitura e sem posse (non-owning)
+ *   sobre `std::array`, desacoplando o chamador do tamanho fixo interno da tabela.
+ */
+
 CargoSpec CargoSpec::array[NUM_CARGO];
 
 /**

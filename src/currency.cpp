@@ -21,6 +21,19 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - MOEDAS, TABELAS TIPADAS E TIMERS ORIENTADOS A EVENTOS]
+ * Este arquivo centraliza as especificações de moedas do OpenTTD, a conversão de IDs
+ * vindos de NewGRFs legados (TTDPatch) e a lógica histórica de transição para o Euro.
+ * Em C++ moderno, destaca-se o uso de `EnumIndexArray<CurrencySpec, Currency, Currency::End>`:
+ * um array indexado diretamente pelo `enum class Currency`, garantindo acesso em O(1) com
+ * segurança de tipos e inicialização agregada de literais UTF-8 (`\u20ac`, `NBSP`).
+ * A função `GetMaskOfAllowedCurrencies()` usa `EnumRange` e o bitset `Currencies` para
+ * filtrar moedas válidas no ano atual do calendário. Já `_check_switch_to_euro` demonstra
+ * um padrão reativo desacoplado: um objeto `static const IntervalTimer<TimerGameCalendar>`
+ * com lambda `[](auto)` que se auto-registra na inicialização e dispara anualmente a
+ * conversão automática da moeda selecionada para o Euro, gerando uma notícia no jogo.
+ */
+
 	/*   exchange rate                        prefix                             code
 	 *   |  separator                            |           postfix              |  symbol_pos
 	 *   |   |   Euro year                       |              |                 |     | name

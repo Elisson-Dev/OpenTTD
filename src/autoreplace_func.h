@@ -13,6 +13,21 @@
 #include "autoreplace_type.h"
 #include "command_type.h"
 
+/* [ESTUDO - SOBRECARGA DE FUNCOES, PONTEIROS CONST E PREDICADOS INLINE]
+ * Este cabecalho declara a API do sistema de autoreplace (substituicao
+ * automatica de modelos antigos de veiculos por novos nos depositos):
+ *
+ * 1. Sobrecarga de funcoes (Function Overloading): existem duas funcoes
+ *    chamadas GetEngineRenew com listas de parametros diferentes (uma busca
+ *    direto em uma EngineRenewList; a outra resolve por CompanyID e GroupID).
+ *    O compilador escolhe qual chamar com base nos tipos dos argumentos.
+ * 2. Retorno "const EngineRenew *": devolve um ponteiro somente-leitura para
+ *    a regra encontrada (ou nullptr se nao houver). Os auxiliares inline
+ *    EngineHasReplacement e EngineHasReplacementWhenOld usam curto-circuito
+ *    logico ("er != nullptr && ...") para nunca desreferenciar ponteiro nulo.
+ * 3. Funcoes mutadoras (AddEngineReplacement, RemoveEngineReplacement) retornam
+ *    CommandCost, o padrao do OpenTTD para reportar custo ou erro de comandos.
+ */
 const EngineRenew *GetEngineRenew(const EngineRenewList &erl, EngineID engine);
 const EngineRenew *GetEngineRenew(CompanyID company, GroupID group, EngineID engine, bool search);
 CommandCost AddEngineReplacement(DoCommandFlags flags, CompanyID company, GroupID group, EngineID engine, EngineID new_engine, bool replace_when_old);

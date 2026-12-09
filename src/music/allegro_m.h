@@ -12,6 +12,20 @@
 
 #include "music_driver.hpp"
 
+/* [ESTUDO - INTERFACE MUSICDRIVER E PRIORIDADE CONDICIONAL DE COMPILACAO]
+ * Papel arquitetural: define o contrato do reprodutor MIDI Allegro
+ * (`MusicDriver_Allegro`) e sua fabrica (`FMusicDriver_Allegro`) no sistema de
+ * drivers polimorficos de musica do OpenTTD.
+ * - Especializacao de interface: alem de `Start`/`Stop`/`GetName`, implementa
+ *   os metodos proprios de `MusicDriver` (`PlaySong`, `StopSong`, `IsSongPlaying`
+ *   e `SetVolume`), todos validados em tempo de compilacao com `override`.
+ * - Configuracao condicional de prioridade: a constante estatica de classe
+ *   `PRIORITY` muda entre 9 e 2 conforme `#if !defined(WITH_SDL3) &&
+ *   defined(WITH_ALLEGRO)`, ajustando a ordem de escolha do driver de musica
+ *   de acordo com os backends habilitados no build.
+ * - Padrao Factory + RAII: `CreateInstance()` devolve `std::unique_ptr<Driver>`.
+ */
+
 /** Allegro's music player. */
 class MusicDriver_Allegro : public MusicDriver {
 public:

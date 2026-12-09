@@ -20,6 +20,22 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - ESCALONADOR ASSINCRONO, PIPELINE E CONCORRENCIA NO CARGODIST]
+ * `LinkGraphSchedule` coordena a fila de recálculo dos grafos de carga (CargoDist),
+ * disparando threads de trabalho em segundo plano sem travar o loop principal do jogo.
+ * - Singleton estático (`LinkGraphSchedule::instance`): instanciado na inicialização
+ *   do programa para eliminar condições de corrida (data races) que ocorreriam em
+ *   inicialização preguiçosa (lazy init) entre threads.
+ * - Pipeline polimórfico com `std::unique_ptr` e `std::make_unique`: o construtor
+ *   monta 6 estágios fixos (`InitHandler`, `DemandHandler`, `MCFHandler<MCF1stPass>`,
+ *   `FlowMapper`, `MCFHandler<MCF2ndPass>`, `FlowMapper`) gerenciados por RAII.
+ * - Sincronização atômica e determinismo multiplayer: a thread marca conclusão com
+ *   `std::memory_order_release` (apenas dica; a barreira real ocorre no join em
+ *   `delete next`). `StateGameLoop_LinkGraphPauseControl` pausa o jogo 2 ticks antes
+ *   do join previsto caso o cálculo atrase, compensando a latência de comandos em rede.
+ * - `std::list::splice` rotaciona grafos triviais (`Size() < 2`) em tempo O(1) sem alocar.
+ */
+
 /**
  * Static instance of LinkGraphSchedule.
  * Note: This instance is created on task start.

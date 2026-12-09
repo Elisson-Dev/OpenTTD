@@ -31,6 +31,19 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - OVERLAY DE CHAT: STD::DEQUE, BACKING STORE E BLITTER]
+ * Implementa a exibicao sobreposta (overlay) e a fila de mensagens de chat em rede,
+ * desenhando diretamente sobre o framebuffer com restauracao eficiente do fundo.
+ * - std::deque<ChatMessage>: fila dupla ideal para historico limitado, permitindo
+ *   insercao O(1) no inicio (emplace_front) e remocao O(1) no fim (pop_back) quando
+ *   MAX_CHAT_MESSAGES e atingido, sem realocar elementos contiguos como std::vector.
+ * - Expiracao com std::chrono::steady_clock::time_point: cada mensagem registra seu
+ *   instante de remocao (now() + seconds(duration)), garantindo temporizacao estavel.
+ * - Tecnica de Backing Store (ReusableBuffer<uint8_t>): antes de desenhar o texto,
+ *   o fundo da tela e salvo em buffer reutilizavel; ao ocultar, Blitter::CopyFromBuffer
+ *   restaura os pixels e VideoDriver::MakeDirty marca apenas a regiao alterada.
+ */
+
 /** Spacing between chat lines. */
 static const uint NETWORK_CHAT_LINE_SPACING = 3;
 

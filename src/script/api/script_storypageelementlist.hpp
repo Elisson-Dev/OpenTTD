@@ -13,6 +13,17 @@
 #include "script_list.hpp"
 #include "../../story_type.h"
 
+/* [ESTUDO - HERANCA DE COLECAO E SEPARACAO DE CABECALHOS]
+ * ScriptStoryPageElementList herda publicamente de ScriptList e expoe a
+ * Game Scripts (@api game) todos os elementos pertencentes a uma StoryPageID.
+ * Arquiteturalmente, segue o padrao comum das listas do OpenTTD: a subclasse
+ * define apenas o construtor que coleta os itens, reaproveitando de ScriptList
+ * toda a infraestrutura de ordenacao, filtragem e iteracao em Squirrel.
+ * Observe tambem a higiene de dependencias em C++: o cabecalho inclui apenas
+ * story_type.h (declaracao leve de StoryPageID), deixando o cabecalho pesado
+ * story_base.h restrito ao arquivo .cpp para acelerar a compilacao.
+ */
+
 /**
  * Create a list of all story page elements.
  * @api game

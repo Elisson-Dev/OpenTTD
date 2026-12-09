@@ -10,6 +10,20 @@
 #ifndef WIDGETS_OSK_WIDGET_H
 #define WIDGETS_OSK_WIDGET_H
 
+/* [ESTUDO - FAIXAS CONTIGUAS DE IDS NO TECLADO VIRTUAL (OSK)]
+ * Contrato de widgets da OskWindow (On-Screen Keyboard), usada para entrada
+ * de texto via mouse ou toque em dispositivos sem teclado fisico.
+ * - Aritmetica em enumeradores (tempo de compilacao): em vez de declarar
+ *   manualmente ~50 constantes para cada tecla, o enum reserva intervalos
+ *   contiguos com `FIRST` e `LAST = FIRST + N` (ex.: +13 para numeros, +11
+ *   para fileiras QWERTY/ASDFG/ZXCVB).
+ * - Incremento automatico em C++: o enumerador seguinte a cada `*_LAST`
+ *   assume automaticamente `LAST + 1`, encadeando as fileiras sem lacunas.
+ * - Beneficio arquitetural: permite iterar teclas em lacos simples e testar
+ *   cliques por intervalo (`widget >= FIRST && widget <= LAST`), ligando
+ *   o layout visual diretamente ao mapeamento de caracteres da janela.
+ */
+
 /** Widgets of the #OskWindow class. */
 enum OnScreenKeyboardWidgets : WidgetID {
 	WID_OSK_CAPTION,   ///< Caption of window.

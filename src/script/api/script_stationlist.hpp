@@ -13,6 +13,18 @@
 #include "script_list.hpp"
 #include "script_station.hpp"
 
+/* [ESTUDO - HIERARQUIA DE LISTAS, FRIEND E METODO TEMPLATE]
+ * Este cabecalho organiza uma hierarquia de colecoes derivadas de ScriptList
+ * para consultar estacoes e fluxos de carga (aguardando ou planejados).
+ * Arquiteturalmente, separa uma base generica (ScriptStationList_Cargo) com
+ * enums de configuracao (CargoMode e CargoSelector) de subclasses concretas
+ * ergonomicas para Squirrel (ByFrom, ViaByFrom, ByVia, FromByVia).
+ * Em C++, observe o encapsulamento com construtores protected (impedindo
+ * instanciacao vazia externa), o uso pontual de friend class ScriptStationList_Cargo
+ * para delegacao controlada e o metodo template <CargoSelector Tselector> Add(...)
+ * com parametro padrao StationID::Invalid().
+ */
+
 /**
  * Creates a list of stations of which you are the owner.
  * @api ai game

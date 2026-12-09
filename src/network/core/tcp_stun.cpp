@@ -13,6 +13,19 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - IMPLEMENTACAO MINIMALISTA DO PROTOCOLO STUN (FAIL-CLOSED)]
+ * Arquitetura: O protocolo STUN no OpenTTD e usado na travessia de NAT (TCP hole
+ * punching): cliente e servidor abrem um socket TCP para o servidor STUN apenas
+ * para expor seu IP:porta publicos ao Game Coordinator, sem trafegar respostas
+ * de volta por este canal.
+ * Padroes e C++:
+ * - Por isso o arquivo e intencionalmente enxuto: implementa apenas o gancho
+ *   padrao fail-closed ReceiveClientStun(Packet &) -> ReceiveInvalidPacket(),
+ *   garantindo que o lado cliente rejeite pacotes STUN inesperados.
+ * - Omitir o nome do parametro (Packet &) e idiomatico em C++ para evitar avisos
+ *   de parametro nao utilizado (-Wunused-parameter) sem recorrer a casts manuais.
+ */
+
 /**
  * Helper for logging receiving invalid packets.
  * @param type The received packet type.

@@ -13,6 +13,24 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - PRIMITIVAS DE FRAMEBUFFER DA CLASSE BASE 32BPP]
+ * Este arquivo implementa as operações gráficas fundamentais compartilhadas por todos os
+ * blitters 32bpp (pixels, linhas, retângulos, cópia de blocos e rolagem de tela).
+ *
+ * Recursos de C++ e conceitos de computação gráfica em destaque:
+ * 1. Aritmética de ponteiros 2D com `pitch`: o framebuffer linear armazena linhas com
+ *    espaçamento `_screen.pitch` (em pixels, podendo ser maior que a largura visível por
+ *    alinhamento de memória); o endereço de `(x, y)` é `base + x + y * _screen.pitch`.
+ * 2. Expressão lambda como callback (`DrawLine`): passa `[=](int x, int y) { ... }` para
+ *    `DrawLineGeneric` (Bresenham), separando o algoritmo geométrico da escrita do pixel
+ *    sem custo de chamada virtual por pixel (permite inlining pelo compilador).
+ * 3. `std::copy_n` da STL: substitui `memcpy` manual em `CopyFromBuffer`/`CopyToBuffer`
+ *    com segurança de tipos em `uint32_t`.
+ * 4. Rolagem sem corrupção de memória (`ScrollBuffer`): escolhe percorrer de baixo para
+ *    cima (`-_screen.pitch`) quando `scroll_y > 0` ou de cima para baixo quando `scroll_y <= 0`
+ *    para não sobrescrever pixels de origem antes de lê-los.
+ */
+
 void *Blitter_32bppBase::MoveTo(void *video, int x, int y)
 {
 	return (uint32_t *)video + x + y * _screen.pitch;

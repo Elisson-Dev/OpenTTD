@@ -10,6 +10,21 @@
 #ifndef ERROR_H
 #define ERROR_H
 
+/*
+ * [ESTUDO - FILA DE MENSAGENS DE ERRO, MOVE SEMANTICS (`&&`) E SOBRECARGA]
+ * Quando uma acao do jogador falha (ex.: "Nao e possivel construir aqui") ou um
+ * savegame corrompido e aberto, o jogo enfileira objetos `ErrorMessageData` em
+ * uma lista (`ErrorList = std::list<ErrorMessageData>`) para exibir pop-ups
+ * ordenadamente sem perder alertas simultaneos.
+ *
+ * Destaques C++ neste arquivo:
+ * - `EncodedString &&`: parametros por referencia rvalue transferem (movem) a
+ *   posse dos textos codificados sem copiar strings na memoria.
+ * - Sobrecarga de `ShowErrorMessage`: uma versao aceita diretamente `CommandCost &cc`
+ *   (integrando-se ao sistema de comandos), enquanto outra aceita niveis
+ *   explicito de `WarningLevel`, coordenadas na tela e `CompanyID` (para exibir
+ *   o rosto do diretor da empresa quando relevante).
+ */
 #include "strings_type.h"
 #include "company_type.h"
 #include "command_type.h"

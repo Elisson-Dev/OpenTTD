@@ -14,6 +14,20 @@
 #include "engine_type.h"
 #include "vehicle_type.h"
 
+/* [ESTUDO - CONSTRUCAO DE NAVIOS E PARAMETRO DE SAIDA POR PONTEIRO DUPLO]
+ * Este cabecalho declara `CmdBuildShip`, a sub-rotina interna responsavel por validar
+ * custos, criar e inicializar um objeto `Ship` quando o comando generico `CmdBuildVehicle`
+ * despacha a compra de uma embarcacao em um estaleiro (deposito naval).
+ *
+ * Padroes de C++ e arquitetura observados:
+ * - Retorno `CommandCost`: segue o padrao de resultado do OpenTTD, retornando o custo
+ *   da operacao ou uma mensagem de erro localizada sem lancar excecoes.
+ * - `Vehicle **v` (ponteiro para ponteiro): parametro de saida que permite gravar o
+ *   endereco do novo navio recem-alocado na variavel do chamador (ou passar `nullptr`
+ *   quando apenas se estima o custo sem `DoCommandFlag::Execute`).
+ * - `const Engine *e`: ponteiro para dados imutaveis do modelo de embarcacao escolhido.
+ */
+
 CommandCost CmdBuildShip(DoCommandFlags flags, TileIndex tile, const Engine *e, Vehicle **v);
 
 #endif /* SHIP_CMD_H */

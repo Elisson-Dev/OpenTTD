@@ -13,6 +13,20 @@
 
 #include "../safeguards.h"
 
+/*
+ * [ESTUDO - LEITURA BINÁRIA DE LARGURA VARIÁVEL E INVARIANTES COM NOT_REACHED()]
+ * Embora a maioria dos métodos curtos de ByteReader fique inline em newgrf_bytereader.h
+ * para eliminar sobrecarga de chamada em laços intensivos, ReadVarSize() fica separada
+ * nesta unidade de tradução para centralizar o despacho dinâmico de largura (1, 2 ou 4 bytes).
+ *
+ * O protocolo NewGRF (como em VarAction2 e Action 0x0D) frequentemente codifica o tamanho
+ * do operando em um campo do próprio stream:
+ * - O switch delega para ReadByte(), ReadWord() ou ReadDWord() (todos little-endian) e
+ *   promove o valor lido sem sinal (zero-extension) para uint32_t;
+ * - Qualquer tamanho fora de {1, 2, 4} viola o contrato da função e aciona NOT_REACHED(),
+ *   macro de asserção/invariante do OpenTTD que aborta em debug e orienta o otimizador.
+ */
+
 /**
  * Read a value of the given number of bytes.
  * @param size Number of bytes to read; must be 1, 2 or 4.

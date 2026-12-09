@@ -16,6 +16,20 @@
 
 extern bool _cocoa_video_started;
 
+/* [ESTUDO - HIERARQUIA COCOA (QUARTZ E BASE ABSTRATA) EM OBJECTIVE-C++]
+ * Define VideoDriver_Cocoa (base abstrata compartilhada pelos drivers nativos do
+ * macOS) e VideoDriver_CocoaQuartz (backend 2D via Core Graphics / Quartz).
+ * Padroes e recursos de C++/ObjC++ em destaque:
+ * - Classe abstrata + Template Method: VideoDriver_Cocoa encapsula janela, eventos
+ *   e foco, exigindo das subclasses (= 0) AllocateBackingStore(), AllocateDrawView()
+ *   e GetVideoPointer(). Alguns membros permanecem public por restricao de acesso
+ *   a partir de classes Objective-C (que nao podem ser declaradas friend em C++).
+ * - RAII para buffers de pixels: VideoDriver_CocoaQuartz usa std::unique_ptr<uint8_t[]>
+ *   (8bpp indexado) e std::unique_ptr<uint32_t[]> (tela 32bpp) com static_cast<void *>
+ *   em GetVideoPointer(), eliminando delete[] manual.
+ * - Forward declarations @class reduzem acoplamento de cabecalhos do AppKit.
+ */
+
 @class OTTD_CocoaWindowDelegate;
 @class OTTD_CocoaWindow;
 @class OTTD_CocoaView;

@@ -7,6 +7,21 @@
 
 /** @file engine_type.h Types related to engines. */
 
+/*
+ * [ESTUDO - PADRÃO TYPE OBJECT (MODELO vs INSTÂNCIA): `Engine` vs `Vehicle`]
+ * Enquanto `Vehicle` (Etapa 3) representa um trem ou caminhão específico
+ * circulando no mapa, `Engine` representa o **modelo no catálogo de compra**
+ * (ex: a locomotiva "Kirby Paul Tank" ou o avião "Darwin 300")!
+ *
+ * Este arquivo define as fichas técnicas (`RailVehicleInfo`, `RoadVehicleInfo`,
+ * `ShipVehicleInfo`, `AircraftVehicleInfo`), os dados comuns (`EngineInfo`:
+ * data de lançamento, vida útil, clima, cargas, callbacks NewGRF) e flags
+ * (`EngineMiscFlags`, `ExtraEngineFlags`, `EngineFlags`).
+ * Repare no fim do arquivo em `PackEngineNameDParam`: empacota 3 valores
+ * (`engine_id`, `context`, `extra_data`) dentro de um único `uint64_t` com
+ * deslocamentos de bits (`<< 32`, `<< 40`) para passar como `StringParameter`!
+ */
+
 #ifndef ENGINE_TYPE_H
 #define ENGINE_TYPE_H
 

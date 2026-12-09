@@ -7,6 +7,19 @@
 
 /** @file news_func.h Functions related to news. */
 
+/*
+ * [ESTUDO - API CONVENIENTE & MOVE SEMANTICS (`std::move` em Cadeia)]
+ * Em vez de obrigar todo o código a chamar `AddNewsItem` com 8 parâmetros,
+ * funções *wrapper* `inline` (`AddCompanyNewsItem`, `AddVehicleNewsItem`,
+ * `AddVehicleAdviceNewsItem`, `AddIndustryNewsItem`) preenchem estilo, flags e
+ * referências padrão — repassando `EncodedString &&` e `std::unique_ptr<...>`
+ * via `std::move(...)` sem nenhuma cópia!
+ *
+ * Observe também as funções `DeleteVehicleNews`, `DeleteStationNews` e
+ * `DeleteIndustryNews`: mantêm a integridade referencial apagando notícias que
+ * apontam para objetos destruídos.
+ */
+
 #ifndef NEWS_FUNC_H
 #define NEWS_FUNC_H
 

@@ -31,6 +31,24 @@ enum BlitterType : uint8_t {
 
 struct GRFConfig;
 
+/* [ESTUDO - ESPECIALIZACAO DE TRAITS, CRTP, MUTABLE E STATIC INLINE]
+ * Este cabecalho concretiza o framework generico de midia base (base_media_base.h)
+ * para conjuntos de graficos (ex: OpenGFX ou graficos originais do TTD):
+ *
+ * 1. Especializacao total de Traits (template <> struct BaseSetTraits<...>):
+ *    Fornece constantes em tempo de compilacao (static constexpr) especificas
+ *    para graficos — quantidade de arquivos GRF, suporte a leitura dentro de
+ *    arquivos .tar e nome do tipo ("graphics") via std::string_view.
+ * 2. CRTP (Curiously Recurring Template Pattern):
+ *    GraphicsSet herda de BaseSet<GraphicsSet>, permitindo que a classe base
+ *    conheca o tipo derivado em tempo de compilacao sem sobrecarga virtual.
+ * 3. mutable + unique_ptr e C++17 static inline:
+ *    O membro "mutable std::unique_ptr<GRFConfig> extra_cfg" permite criar a
+ *    configuracao sob demanda (lazy init) mesmo dentro de um metodo const
+ *    (GetOrCreateExtraConfig() const). Ja "static inline Ini ini_data" (C++17)
+ *    define a variavel estatica diretamente no cabecalho sem precisar de uma
+ *    definicao separada em um arquivo .cpp.
+ */
 /** Instantiation of BaseSetTraits for a GraphicSet. */
 template <> struct BaseSetTraits<struct GraphicsSet> {
 	static constexpr size_t num_files = to_underlying(GraphicsFileType::End); ///< Number of files in a graphics set.

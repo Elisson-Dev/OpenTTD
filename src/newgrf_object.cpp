@@ -28,6 +28,21 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - ESPECIFICACOES DE OBJETOS, FALLBACK SEGURO E TEMPLATES EXPLICITOS]
+ * Este arquivo gerencia o ciclo de vida, disponibilidade, classificacao e
+ * resolucao NewGRF de objetos de mapa (farol, transmissor e objetos customizados).
+ * - _object_specs (std::vector<ObjectSpec>) armazena todas as definicoes de
+ *   forma contigua na memoria, permitindo que ObjectSpec::Index() calcule o
+ *   indice em O(1) via aritmetica de ponteiros (this - _object_specs.data()).
+ * - ObjectSpec::Get() aplica um padrao defensivo similar ao Null Object: se um
+ *   indice ficar fora dos limites apos trocar NewGRFs, retorna um objeto estatico
+ *   vazio (static ObjectSpec empty = {}) evitando acessos invalidos.
+ * - Ao final da configuracao de classes, ha especializacoes explicitas de metodos
+ *   de template (template <> ObjectClass::InsertDefaults / IsUIAvailable) e a
+ *   instanciacao explicita (template class NewGRFClass<ObjectSpec, ObjectClassID>)
+ *   para gerar o codigo do template em uma unica unidade de traducao.
+ */
+
 /** The override manager for our objects. */
 ObjectOverrideManager _object_mngr(NEW_OBJECT_OFFSET, NUM_OBJECTS, INVALID_OBJECT_TYPE);
 

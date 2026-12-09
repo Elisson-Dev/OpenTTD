@@ -22,6 +22,21 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - EVOLUÇÃO DE GRAFOS (MATRIZ -> LISTA DE ADJACÊNCIA) E PADRÃO PROXY]
+ * Este arquivo serializa o subsistema CargoDist (grafos de rotas de carga: LinkGraph,
+ * seus nós, arestas e jobs assíncronos LinkGraphJob).
+ * - Evolução de estrutura de dados em SlLinkgraphEdge::Load(): ilustra três gerações
+ *   de representação de grafos em disco: (1) matriz de adjacência densa N x N;
+ *   (2) matriz esparsa encadeada por índices dest_node com checagens contra corrupção
+ *   (SlErrorCorrupt); e (3) lista de adjacência compacta em std::vector<Edge>, ordenada
+ *   com std::sort na conversão de saves legados.
+ * - Aninhamento hierárquico: LinkGraph -> StructList<SlLinkgraphNode> ->
+ *   StructList<SlLinkgraphEdge>, usando variáveis static de contexto (_linkgraph,
+ *   _linkgraph_from) durante a travessia.
+ * - Padrão Proxy (SlLinkgraphJobProxy): adapta um LinkGraphJob para reutilizar o
+ *   descritor GetLinkGraphDesc() do LinkGraph interno sem duplicar código de saveload.
+ */
+
 typedef LinkGraph::BaseNode Node;
 typedef LinkGraph::BaseEdge Edge;
 

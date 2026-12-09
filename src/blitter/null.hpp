@@ -12,6 +12,17 @@
 
 #include "factory.hpp"
 
+/*
+ * [ESTUDO - PADROES NULL OBJECT E ABSTRACT FACTORY NO SUBSISTEMA DE BLITTERS]
+ * Blitter_Null implementa o padrao Null Object: herda da interface abstrata
+ * Blitter e substitui todas as operacoes de desenho (Draw, SetPixel, DrawLine,
+ * PaletteAnimate) por metodos vazios (no-op) e profundidade 0. Assim, o codigo
+ * do servidor dedicado ou de testes automatizados pode chamar o blitter
+ * normalmente sem espalhar checagens "if (blitter != nullptr)". Logo abaixo,
+ * FBlitter_Null implementa o padrao Factory (BlitterFactory), devolvendo a
+ * instancia encapsulada em std::unique_ptr<Blitter> via std::make_unique para
+ * garantir posse exclusiva e liberacao automatica (RAII).
+ */
 /** Blitter that does nothing. */
 class Blitter_Null : public Blitter {
 public:

@@ -21,6 +21,24 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - DRIVER FLUIDSYNTH, SINCRONIZACAO EM TEMPO REAL E C++17]
+ * Este arquivo implementa o driver de musica baseado na biblioteca C FluidSynth,
+ * que sintetiza arquivos MIDI em audio PCM usando bancos de instrumentos SoundFont
+ * (.sf2/.sf3) e alimenta diretamente o mixer interno via MxSetMusicSource().
+ *
+ * Pontos-chave de C++ e arquitetura:
+ * - Concorrencia em callback de audio: o struct anonimo estatico _midi agrupa os
+ *   handles opacos da API C (settings, synth, player) protegidos por std::mutex.
+ *   No callback de tempo real RenderMusicStream(), usa-se std::unique_lock com
+ *   std::try_to_lock para nunca bloquear a thread de audio; ja Start/Stop/PlaySong
+ *   usam std::lock_guard (RAII) garantindo desbloqueio seguro em qualquer retorno.
+ * - C++17: std::optional<std::string_view> sinaliza sucesso (std::nullopt) ou
+ *   mensagem de erro sem alocacao dinamica, e std::filesystem::exists verifica
+ *   arquivos de configuracao e SoundFonts padrao em varias distribuicoes Linux.
+ * - Auto-registro: a instancia estatica iFMusicDriver_FluidSynth registra o driver
+ *   na fabrica global de musica antes de main().
+ */
+
 static struct {
 	fluid_settings_t *settings; ///< FluidSynth settings handle
 	fluid_synth_t *synth; ///< FluidSynth synthesizer handle

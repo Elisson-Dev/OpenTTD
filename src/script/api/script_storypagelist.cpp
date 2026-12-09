@@ -13,6 +13,16 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - CONVERSAO DE TIPOS DE FRONTEIRA E PREDICADO LAMBDA]
+ * ScriptStoryPageList demonstra a traducao na fronteira entre a API Squirrel
+ * e o nucleo do OpenTTD: ScriptCompany::FromScriptCompanyID converte o enum
+ * de script no identificador fortemente tipado ::CompanyID (escopo global ::).
+ * A coleta reutiliza ScriptList::FillList<StoryPage> com uma lambda capturando
+ * [c] por valor, cujo predicado (p->company == c || p->company == CompanyID::Invalid())
+ * reflete a regra de negocio do Story Book: toda companhia enxerga tanto suas
+ * proprias paginas quanto as paginas globais marcadas com CompanyID::Invalid().
+ */
+
 ScriptStoryPageList::ScriptStoryPageList(ScriptCompany::CompanyID company)
 {
 	::CompanyID c = ScriptCompany::FromScriptCompanyID(company);

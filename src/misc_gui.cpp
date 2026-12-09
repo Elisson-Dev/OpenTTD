@@ -43,6 +43,20 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - JANELAS AUXILIARES E LAYOUT DECLARATIVO DE WIDGETS]
+ * Este arquivo reune janelas utilitarias da interface (como LandInfoWindow para
+ * inspecao de terreno e dialogos diversos) ilustrando a arquitetura GUI do OpenTTD:
+ * 1. Definicao declarativa de layout: a arvore de widgets e descrita em tempo de
+ *    compilacao via static constexpr std::initializer_list<NWidgetPart> e ligada
+ *    a um WindowDesc, separando estrutura visual da logica da janela.
+ * 2. Ciclo de vida polimorfico (Window): subclasses sobrescrevem (override)
+ *    OnInit para coletar dados do modelo (GetTileDesc, AddAcceptedCargo),
+ *    UpdateWidgetSize para medir texto dinamico (GetStringBoundingBox, ScaleGUITrad)
+ *    usando [[maybe_unused]] do C++17, e DrawWidget para renderizar o conteudo.
+ * 3. Diagnostico em tempo de compilacao: diretivas #if defined(_DEBUG) escolhem
+ *    static constexpr Severity para registrar os bytes internos do tile (m1..m8).
+ */
+
 
 static constexpr std::initializer_list<NWidgetPart> _nested_land_info_widgets = {
 	NWidget(NWID_HORIZONTAL),

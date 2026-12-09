@@ -19,6 +19,16 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - BUFFER DE TEXTO UTF-8, STD::OPTIONAL E COMPOSICAO IME]
+ * Textbuf encapsula toda a logica de edicao de texto de linha unica das caixas
+ * de entrada da GUI. Para lidar corretamente com Unicode multi-byte, combina
+ * char32_t, EncodeUtf8 com structured bindings (auto [src, len] = ...) do C++17,
+ * Utf8View e StringIterator (distinguindo navegacao por caractere e por palavra
+ * com Ctrl). O uso de std::optional (em GetClipboardContents e nos parametros de
+ * InsertString) evita valores sentinela frageis ao suportar colagem, filtragem
+ * de caracteres e texto marcado por metodos de entrada (IME), mantendo cursor,
+ * largura em pixels e iteradores sempre sincronizados apos cada mutacao.
+ */
 /**
  * Try to retrieve the current clipboard contents.
  *

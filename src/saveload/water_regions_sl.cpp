@@ -13,6 +13,18 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - PADRÃO TOMBSTONE (DEPRECAÇÃO SEGURA DE CHUNK EM SAVEGAMES)]
+ * Quando uma estrutura passa a ser calculada sob demanda em memória em vez de salva
+ * em disco (caso das Water Regions usadas no pathfinding naval), não basta apagar
+ * seu chunk handler — savegames antigos ainda contêm o bloco `"WRGN"` no arquivo.
+ * - `WaterRegionChunkHandler` adota o padrão Tombstone / No-Op Reader: registra-se
+ *   com `ChunkType::ReadOnly` (nunca grava nada em novos saves) e sobrescreve apenas
+ *   `Load()`, que lê o cabeçalho vazio (`SlTableHeader({})`) e descarta todo o corpo
+ *   do array via `SlSkipArray()`.
+ * - Arquiteturalmente, isso preserva 100% de retrocompatibilidade de leitura mantendo
+ *   o código mínimo e completamente desacoplado da implementação atual de Water Regions.
+ */
+
 extern void SlSkipArray();
 
 /** Water Region savegame data is no longer used, but still needed for old savegames to load without errors. */

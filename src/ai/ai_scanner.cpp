@@ -21,6 +21,20 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - C++20 VIEWS/RANGES, SEMANTICA DE MOVIMENTO E RESOLUCAO DE VERSOES]
+ * `AIScannerInfo` e `AIScannerLibrary` descobrem e indexam scripts (`info.nut`) e
+ * bibliotecas (`library.nut`) de IA disponíveis no disco e em pacotes `.tar`.
+ * - Construtor/destrutor `= default` no `.cpp`: técnica clássica em C++ quando o
+ *   cabeçalho guarda um `std::unique_ptr<AIInfo>` de tipo declarado antecipadamente
+ *   (incomplete type); definir o destrutor aqui garante visibilidade de `~AIInfo()`.
+ * - Pipeline preguiçoso com C++20 Ranges (`SelectRandomAI`): `info_single_list |
+ *   std::views::filter(...)` filtra IAs elegíveis sem alocar contêiner temporário;
+ *   `std::ranges::distance` e `std::ranges::next` selecionam o item sorteado pelo
+ *   gerador determinístico (`ScriptObject::GetRandomizer`), com fallback para `info_dummy`.
+ * - Resolução flexível (`FindInfo`): busca última versão (`-1`), exata (`name.version`
+ *   via `fmt::format`) ou a maior versão retrocompatível (`CanLoadFromVersion`).
+ */
+
 
 AIScannerInfo::AIScannerInfo() = default;
 AIScannerInfo::~AIScannerInfo() = default;

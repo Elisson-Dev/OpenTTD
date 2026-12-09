@@ -21,6 +21,21 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - SERIALIZAÇÃO ORIENTADA A METADADOS E VALIDAÇÃO DE CONFIGURAÇÕES]
+ * Em vez de declarar manualmente cada campo em um array estático `SaveLoad`,
+ * este módulo deriva a tabela de serialização diretamente de `SettingTable`:
+ * - `GetSettingsDesc()` filtra `SettingDesc` em tempo de execução: ignora flags
+ *   `NotInSave` e, em clientes multiplayer (`_networking && !_network_server`),
+ *   impede que opções `NoNetworkSync` sobrescrevam preferências locais — inserindo
+ *   um campo descartável `VarMemType::Null` para pular bytes em savegames pré-tabelas.
+ * - `LoadSettings()` aplica validação pós-leitura (`MakeValueValidAndWrite`) em
+ *   cada `IntSettingDesc`, garantindo invariantes caso limites min/max tenham mudado.
+ * - `OPTSChunkHandler` (`ChunkType::ReadOnly`) mantém retrocompatibilidade com o
+ *   antigo array `_old_diff_custom` (`PrepareOldDiffCustom`/`HandleOldDiffCustom`),
+ *   enquanto `PATSChunkHandler` implementa `LoadCheck()` para pré-visualizar paisagem
+ *   e ano inicial na tela de carregar jogo sem restaurar o estado global.
+ */
+
 /**
  * Prepare for reading and old diff_custom by zero-ing the memory.
  */

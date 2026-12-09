@@ -65,6 +65,19 @@ void LinkGraphOverlay::GetWidgetDpi(DrawPixelInfo *dpi) const
 	dpi->height = wi->current_y;
 }
 
+/* [ESTUDO - CACHE DE RENDERIZACAO, CULLING COHEN-SUTHERLAND E LAMBDA C++11]
+ * Implementa a camada visual (overlay) do CargoDist sobre o mapa e o minimapa:
+ * - `LINK_COLOURS` e uma tabela de consulta (LUT) 2D de `PixelColour` que
+ *   mapeia a saturacao dos enlaces em 12 niveis (incluindo paletas acessiveis).
+ * - `RebuildCache()` aplica cache sob demanda e recorte de viewport (culling):
+ *   filtra estacoes/cargas pelas bitmasks `cargo_mask` e `company_mask`,
+ *   guardando em `cached_links` e `cached_stations` apenas o que esta visivel.
+ * - `IsLinkVisible()` implementa o algoritmo classico de recorte de segmentos
+ *   Cohen-Sutherland com codigos de regiao de 4 bits, usando uma lambda C++11
+ *   com captura por referencia e tipo de retorno explicito
+ *   (`auto out_code = [&](int x, int y) -> uint8_t`).
+ */
+
 /**
  * Rebuild the cache and recalculate which links and stations to be shown.
  */

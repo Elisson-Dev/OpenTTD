@@ -13,6 +13,16 @@
 #include "../../tile_type.h"
 #include "../water_regions.h"
 
+/*
+ * [ESTUDO - INTERFACE MINIMA E FORWARD DECLARATION NO PATHFINDING NAVAL]
+ * Este cabecalho expoe apenas o ponto de entrada publico da busca de caminhos
+ * por regioes aquaticas: YapfShipFindWaterRegionPath, que retorna uma sequencia
+ * de patches (std::vector<WaterRegionPatchDesc>) a partir de um tile inicial.
+ * Repare no uso de declaracao antecipada (forward declaration) com "struct Ship;"
+ * em vez de incluir ship.h inteiro: como a funcao recebe apenas um ponteiro
+ * const Ship *, o compilador nao precisa conhecer o layout completo de Ship
+ * neste header, reduzindo acoplamento e tempo de compilacao entre modulos.
+ */
 struct Ship;
 
 std::vector<WaterRegionPatchDesc> YapfShipFindWaterRegionPath(const Ship *v, TileIndex start_tile, int max_returned_path_length);

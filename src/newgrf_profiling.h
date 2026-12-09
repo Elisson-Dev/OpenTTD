@@ -14,6 +14,17 @@
 #include "newgrf_callbacks.h"
 #include "newgrf_spritegroup.h"
 
+/* [ESTUDO - STRUCT ANINHADA, INICIALIZADORES PADRAO E CONTROLE ESTATICO]
+ * Este cabecalho declara o profiler de desempenho para desenvolvimento NewGRF:
+ * - NewGRFProfiler agrupa o estado de coleta de um unico GRFFile e define a
+ *   struct aninhada Call para armazenar cada amostra de resolucao (pseudo-sprite
+ *   raiz, item, resultado, subchamadas recursivas, tempo em us, tick e callback).
+ * - Todos os campos usam default member initializers (= nullptr, = false, {}),
+ *   garantindo inicializacao deterministica mesmo em multiplos construtores.
+ * - A API separa operacoes por instancia (Start/Finish/Abort/BeginResolve) de
+ *   operacoes static de coordenacao global (StartTimer/AbortTimer/FinishAll),
+ *   que orquestram o registro global _newgrf_profilers.
+ */
 
 /**
  * Callback profiler for NewGRF development

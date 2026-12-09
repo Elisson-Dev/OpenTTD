@@ -7,6 +7,23 @@
 
 /** @file lrucache.hpp Size limited cache map with a least recently used eviction strategy. */
 
+/*
+ * [ESTUDO - ALGORITMO CLÁSSICO DE ENTREVISTA: Cache LRU em Tempo O(1)]
+ * Este arquivo de 120 linhas implementa a estrutura de dados **LRU Cache**
+ * (*Least Recently Used*, usada pelo `Layouter` de texto na Etapa 25) com
+ * TODAS as operações em tempo médio **O(1)** combinando 2 containers da STL:
+ * 1. `std::list<PairType> data`: mantém os itens ordenados por recência —
+ *    o mais recente fica na frente (`front`) e o mais antigo no fim (`back`);
+ * 2. `std::unordered_map<Tkey, IteratorType> lookup`: encontra o iterador
+ *    exato na lista em O(1)!
+ *
+ * O grande truque está na linha `this->data.splice(this->data.begin(), this->data, it->second)`:
+ * `std::list::splice` move um nó para o início da lista apenas trocando ponteiros
+ * internos em **O(1)**, sem copiar dados e SEM invalidar nenhum iterador no mapa!
+ * Repare ainda em `GetIfValid(const auto &key)` (template abreviado C++20) para
+ * permitir busca heterogênea sem alocação.
+ */
+
 #ifndef LRUCACHE_HPP
 #define LRUCACHE_HPP
 

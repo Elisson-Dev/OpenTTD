@@ -12,6 +12,19 @@
 
 #include "../saveload.h"
 
+/* [ESTUDO - DESSERIALIZACAO ORIENTADA A DADOS (SUBSIDIOS)]
+ * Mapeia a sequencia historica de campos do chunk de subsidios (`_subsidies_desc`)
+ * para permitir a leitura de savegames antigos sem cabecalhos de tabela. Os
+ * campos cobrem a carga (`cargo_type`), prazo restante (`remaining`), empresa
+ * premiada (`awarded`) e origem/destino (`src_type`, `dst_type`, `src`, `dst`).
+ *
+ * Arquiteturalmente, o uso de um array `const SaveLoadCompat[]` preenchido com
+ * `SLC_VAR` ilustra o padrao Data-Driven Design em C++: em vez de duplicar
+ * logica imperativa de leitura para formatos legados, descreve-se o esquema
+ * antigo como dados estaticos em tempo de compilacao, e o motor `saveload`
+ * interpreta essa tabela genericamente para preencher os objetos atuais.
+ */
+
 /** Original field order for _subsidies_desc. */
 const SaveLoadCompat _subsidies_sl_compat[] = {
 	SLC_VAR("cargo_type"),

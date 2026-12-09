@@ -7,6 +7,18 @@
 
 /** @file game.hpp Base functions for all Games. */
 
+/*
+ * [ESTUDO - ARQUITETURA COMPARADA: `Game` (GameScript) vs `AI` (Etapa 11)]
+ * Compare esta fachada `class Game` com `class AI` (`src/ai/ai.hpp`):
+ * - Ambas usam o mesmo motor Squirrel (`ScriptInstance`) e o padrão **Facade**;
+ * - Enquanto existem até 15 IAs competidoras (cada uma vinculada a um `CompanyID`),
+ *   existe no máximo **UM único GameScript** por partida (`static std::unique_ptr<GameInstance> instance`)
+ *   atuando como "diretor do cenário / deus do mundo" (`OWNER_DEITY`): ele cria
+ *   missões, tabelas de pontuação, livros de história, regras de crescimento de
+ *   cidades e tutoriais interativos — por isso `StartNew()`, `Pause()`, `Save()`
+ *   e `NewEvent()` aqui NÃO recebem `CompanyID`!
+ */
+
 #ifndef GAME_HPP
 #define GAME_HPP
 

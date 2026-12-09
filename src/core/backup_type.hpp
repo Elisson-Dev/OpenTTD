@@ -7,11 +7,33 @@
 
 /** @file backup_type.hpp Class for backupping variables and making sure they are restored later. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO: PADRÃO RAII PARA VARIÁVEIS TEMPORÁRIAS]
+ * Como o OpenTTD tem variáveis globais importantes (como `_current_company`), frequentemente
+ * precisamos alterar uma global temporariamente durante uma função e depois restaurá-la.
+ * Se fizermos isso na mão (`old = x; x = novo; ...; x = old;`), qualquer `return` antecipado
+ * ou exceção no meio da função pode pular a linha `x = old;` e corromper o jogo inteiro!
+ *
+ * Este arquivo resolve esse problema usando templates e destrutores (RAII) em duas versões:
+ * 1. `Backup<T>`: exige que o programador chame `.Restore()` ou `.Trash()` explicitamente
+ *    (útil quando, em certos casos, queremos manter o valor alterado em vez de restaurar).
+ * 2. `AutoRestoreBackup<T>`: restaura AUTOMATICAMENTE no destrutor ao sair do escopo `{}`.
+ */
 #ifndef BACKUP_TYPE_HPP
 #define BACKUP_TYPE_HPP
 
 #include "../debug.h"
 
+/*
+ * [ESTUDO - TEMPLATE DE CLASSE, REFERÊNCIA COMO ATRIBUTO (T &original) E DESTRUTOR (~Backup)]
+ * - `template <typename T>`: funciona com qualquer tipo (`CompanyID`, `bool`, `int`, ponteiros...).
+ * - `T &original;` (no bloco `private:` lá embaixo): guarda uma REFERÊNCIA (apelido direto na memória)
+ *   para a variável original, permitindo modificá-la e restaurá-la depois.
+ * - `T original_value;`: guarda uma CÓPIA do valor que a variável tinha no momento da criação.
+ * - `~Backup()`: o til (`~`) define o **destrutor**, executado automaticamente quando o objeto sai de escopo.
+ *   Se `this->valid` ainda for `true`, significa que o programador esqueceu de chamar `Restore()` ou `Trash()`:
+ *   ele registra o erro com o arquivo e a linha exatos (via `std::source_location`) e restaura por segurança!
+ */
 /**
  * Class to backup a specific variable and restore it later.
  * The variable is not restored automatically, but assertions make sure it is restored.
@@ -140,6 +162,16 @@ private:
 	const std::source_location location; ///< Call location where the backup was created.
 };
 
+/*
+ * [ESTUDO - RAII PURO E RESTRIÇÕES COM = delete]
+ * `AutoRestoreBackup<T>` é ainda mais simples e seguro: você cria no início do bloco, ele troca o valor
+ * e garante 100% que `this->original = this->original_value;` rodará no destrutor `~AutoRestoreBackup()`.
+ *
+ * Repare nas 4 linhas finais na seção `private:` marcadas com `= delete`:
+ * - Construtor de cópia e `operator=` deletados: não faz sentido ter duas cópias restaurando a mesma variável.
+ * - `operator new` e `operator new[]` deletados: proíbe alocar `AutoRestoreBackup` na heap com `new`,
+ *   garantindo que ele viva sempre na pilha (stack) e seja destruído automaticamente ao sair do bloco `{}`!
+ */
 /**
  * Class to backup a specific variable and restore it upon destruction of this object to prevent
  * stack values going out of scope before resetting the global to its original value. Contrary to

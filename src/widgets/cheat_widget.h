@@ -10,6 +10,17 @@
 #ifndef WIDGETS_CHEAT_WIDGET_H
 #define WIDGETS_CHEAT_WIDGET_H
 
+/* [ESTUDO - PAINEL DESENHADO PROCEDURALMENTE VS. ARVORE DE WIDGETS]
+ * CheatWidgets declara apenas tres regioes macro para #CheatWindow: aviso no
+ * topo (WID_C_NOTE), painel de cheats (WID_C_PANEL) e painel de opcoes sandbox
+ * (WID_C_SETTINGS).
+ * Esse design mostra um compromisso arquitetural classico em interfaces graficas:
+ * em vez de criar um WidgetID para cada linha de trapaca, o painel WID_C_PANEL
+ * delega desenho (DrawWidget) e deteccao de cliques (OnClick) a um laco orientado
+ * por dados sobre a tabela de cheats, reduzindo boilerplate quando todos os itens
+ * compartilham o mesmo comportamento visual e de interacao.
+ */
+
 /** Widgets of the #CheatWindow class. */
 enum CheatWidgets : WidgetID {
 	WID_C_NOTE,  ///< Note on top of panel for use of cheat.

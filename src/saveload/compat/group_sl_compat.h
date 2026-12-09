@@ -12,6 +12,19 @@
 
 #include "../saveload.h"
 
+/*
+ * [ESTUDO - HIERARQUIA POR `parent` E ELIMINACAO DE DADOS DERIVADOS EM GRUPOS]
+ * Grupos de veiculos (`Group`) permitem organizar frotas em arvore (grupos e subgrupos) e
+ * aplicar esquemas de pintura proprios (`livery.in_use`, `livery.colour1`, `livery.colour2`).
+ * - Arvore achatada em pool: em vez de serializar nos recursivamente, cada grupo grava apenas
+ *   o identificador do pai (`"parent"`). Isso evita estouro de pilha na serializacao e simplifica
+ *   a reconstrucao da hierarquia na fase pos-carregamento.
+ * - `SLC_NULL(2, MinVersion, VehicleCentreAndZPos)`: pula 2 bytes de uma antiga contagem de
+ *   veiculos armazenada em disco. Como dados derivados (redundantes) tendem a dessincronizar,
+ *   o OpenTTD moderno recalcula esses contadores a partir dos veiculos carregados.
+ * - Struct composta achatada: os membros de `Livery` aparecem com notacao pontuada no mesmo
+ *   array `const SaveLoadCompat`, resolvidos por nome em `SlCompatTableHeader()`.
+ */
 /** Original field order for _group_desc. */
 const SaveLoadCompat _group_sl_compat[] = {
 	SLC_VAR("name"),

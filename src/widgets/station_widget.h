@@ -10,6 +10,20 @@
 #ifndef WIDGETS_STATION_WIDGET_H
 #define WIDGETS_STATION_WIDGET_H
 
+/* [ESTUDO - WIDGETS DE ESTACOES E INVARIANTE DE ORDEM PARA BITMASK]
+ * Declara os widgets de tres janelas de estacoes: inspecao detalhada
+ * (`StationViewWidgets`), listagem da empresa (`StationListWidgets`) e
+ * selecao de estacao adjacente ao unir estruturas (`JoinStationWidgets`).
+ * - Acoplamento de ordem por bitmask: em `StationListWidgets`, a sequencia
+ *   `WID_STL_TRAIN`, `TRUCK`, `BUS`, `AIRPLANE`, `SHIP` deve espelhar a
+ *   ordem dos bits de `StationFacility`, permitindo mapear um clique direto
+ *   para uma flag de filtro via deslocamento (`widget - WID_STL_TRAIN`).
+ *   Alterar essa ordem quebraria a filtragem sem erro de compilacao.
+ * - Visibilidade condicional e prefixacao: `WID_SV_CLOSE_AIRPORT_SEL` oculta
+ *   o fechamento de pista em estacoes sem aeroporto, e o prefixo `WID_STL_`
+ *   evita colisao no escopo global com `SaveLoadWidgets`.
+ */
+
 /** Widgets of the #StationViewWindow class. */
 enum StationViewWidgets : WidgetID {
 	WID_SV_CAPTION,            ///< Caption of the window.

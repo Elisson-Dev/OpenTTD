@@ -13,6 +13,20 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - ADAPTADOR FINO PARA GEOMETRIA DE GRADE E VALIDACAO DEFENSIVA]
+ * Implementa ScriptMap como um adaptador (Adapter) fino que delega consultas
+ * de dimensoes, coordenadas e metricas de distancia as funcoes globais do
+ * motor de mapa (::Map::Size, ::TileX, ::TileXY, ::DistanceManhattan, etc.).
+ * - Desambiguacao com escopo global (::): como os metodos de ScriptMap tem
+ *   exatamente o mesmo nome das funcoes livres do OpenTTD, o prefixo :: e
+ *   obrigatorio para evitar recursao infinita ao chamar a implementacao real.
+ * - Fronteira segura de script: antes de repassar qualquer TileIndex ao motor
+ *   interno, ::IsValidTile() protege contra indices fora dos limites do mapa,
+ *   retornando -1 em vez de disparar assercoes internas (crash) no jogo.
+ * - Excecao intencional em GetTileIndex(): nao valida limites para permitir
+ *   que scripts calculem deslocamentos relativos (ex.: TileXY(-1, -1)).
+ */
+
 /* static */ bool ScriptMap::IsValidTile(TileIndex t)
 {
 	return ::IsValidTile(t);

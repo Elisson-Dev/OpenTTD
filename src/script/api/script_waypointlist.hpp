@@ -13,6 +13,17 @@
 #include "script_list.hpp"
 #include "script_waypoint.hpp"
 
+/* [ESTUDO - LISTAS ESPECIALIZADAS DE WAYPOINTS NA API SQUIRREL]
+ * Declara duas subclasses de ScriptList voltadas a enumeracao de waypoints:
+ * por tipo de infraestrutura (ScriptWaypointList) e pelas ordens atribuidas a
+ * um veiculo especifico (ScriptWaypointList_Vehicle).
+ * - Arquitetura orientada a colecoes: ambas herdam de ScriptList toda a API de
+ *   filtragem, ordenacao e avaliacao (Valuate), expondo apenas construtores
+ *   tipados que definem o conjunto inicial de StationIDs.
+ * - Tipagem forte na fronteira C++: o uso de ScriptWaypoint::WaypointType
+ *   (bitmask) e VehicleID permite que o gerador de bindings Squirrel valide
+ *   e converta automaticamente os argumentos vindos da maquina virtual.
+ */
 /**
  * Creates a list of waypoints of which you are the owner.
  * @api ai game

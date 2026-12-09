@@ -7,6 +7,27 @@
 
 /** @file mixer.h Functions to mix sound samples. */
 
+/*
+ * [ESTUDO - ARQUITETURA DE ÁUDIO: O Mixer PCM em Tempo Real]
+ * A placa de som do sistema operacional pede continuamente um único fluxo de
+ * áudio digital (**PCM — Pulse Code Modulation**: amostras estéreo de 16 bits
+ * intercaladas `[Esq, Dir, Esq, Dir, ...]`, tipicamente a 44.100 Hz).
+ *
+ * O papel do **Mixer** (`mixer.h` / `mixer.cpp`) é misturar em tempo real:
+ * 1. A trilha musical opcional (fornecida pelo callback `MxStreamCallback`);
+ * 2. Até 8 efeitos sonoros simultâneos (apitos de trem, cliques, explosões),
+ *    cada um em seu próprio `MixerChannel`, com volume, posição estéreo (pan)
+ *    e conversão de taxa de amostragem (*resampling*)!
+ *
+ * Conceitos de C++ neste header:
+ * - Tipo opaco (*Forward Declaration* `struct MixerChannel;`): quem chama o
+ *   mixer recebe apenas `MixerChannel *` sem enxergar os campos internos;
+ * - Ponteiro de função callback (`typedef void(*MxStreamCallback)(...)`);
+ * - `std::shared_ptr<std::vector<std::byte>>` (C++17 `std::byte`): compartilha
+ *   os bytes brutos do áudio de forma segura entre a thread principal e a thread
+ *   de áudio.
+ */
+
 #ifndef MIXER_H
 #define MIXER_H
 

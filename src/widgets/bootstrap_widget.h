@@ -10,6 +10,17 @@
 #ifndef WIDGETS_BOOTSTRAP_WIDGET_H
 #define WIDGETS_BOOTSTRAP_WIDGET_H
 
+/* [ESTUDO - CONTRATOS DE INTERFACE MINIMA NA INICIALIZACAO (BOOTSTRAP)]
+ * Quando o OpenTTD inicia sem um pacote grafico base instalado, ele executa um
+ * fluxo reduzido de bootstrap para exibir erros ou baixar arquivos essenciais.
+ * Este arquivo reune os tres contratos de widgets desse subsistema: o fundo
+ * (#BootstrapBackground), o dialogo de erro (#BootstrapErrmsgWindow) e a
+ * confirmacao de download (#BootstrapContentDownloadStatusWindow).
+ * Cada janela possui seu proprio enum tipado por WidgetID e prefixo distinto
+ * (WID_BB_, WID_BEM_, WID_BAFD_), permitindo que o sistema de eventos (OnClick)
+ * despache cliques de forma clara e segura mesmo nesse ambiente minimo.
+ */
+
 /** Widgets of the #BootstrapBackground class. */
 enum BootstrapBackgroundWidgets : WidgetID {
 	WID_BB_BACKGROUND, ///< Background of the window.

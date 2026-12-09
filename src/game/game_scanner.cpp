@@ -17,6 +17,19 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - INDEXACAO E RESOLUCAO DE VERSOES DE GAMESCRIPTS E BIBLIOTECAS]
+ * `GameScannerInfo` e `GameScannerLibrary` especializam `ScriptScanner` ("GSScanner")
+ * para catalogar GameScripts e bibliotecas compartilhadas disponíveis no sistema.
+ * - Contraste arquitetural com `AIScannerInfo`: como GameScripts são opcionais em uma
+ *   partida, não há sorteio de script aleatório nem script "dummy" de fallback.
+ * - Três estratégias em `FindInfo`: busca direta da versão mais recente em
+ *   `info_single_list` (`version == -1`), correspondência exata `"name.version"` via
+ *   `fmt::format` em `info_list`, ou seleção da maior versão compatível iterando
+ *   `info_list` com `StrEqualsIgnoreCase` e `CanLoadFromVersion(version)`.
+ * - `GameScannerLibrary` compõe chaves `category.instance_name` e `library.version`
+ *   com `fmt::format`, convertendo `ScriptInfo*` para `GameLibrary*` via `static_cast`.
+ */
+
 
 void GameScannerInfo::Initialize()
 {

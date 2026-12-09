@@ -18,6 +18,23 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - FACHADA DE API DE SCRIPT, PRE-CONDICOES E COMANDOS TIPADOS]
+ * `ScriptAirport` expoe a IAs e Game Scripts operacoes de consulta (dimensoes,
+ * raio de cobertura, ruido, manutencao, hangares e helipontos) e acoes de
+ * construcao/remocao de aeroportos, usando apenas metodos estaticos (padrao
+ * Facade sem estado proprio, operando sobre o contexto global da instancia).
+ *
+ * Padroes de C++ e arquitetura do OpenTTD visiveis aqui:
+ * - Design by Contract: `EnforceCompanyModeValid`, `EnforceDeityOrCompanyModeValid`
+ *   e `EnforcePrecondition` validam modo e argumentos antes de executar acoes,
+ *   registrando erros padronizados para o script sem corromper o estado do jogo.
+ * - Despacho tipado de comandos: `ScriptObject::Command<Commands::BuildAirport>::Do(...)`
+ *   e `Commands::LandscapeClear` encaminham mudancas pelo mesmo barramento
+ *   deterministico de comandos usado por jogadores humanos e multiplayer.
+ * - Operador de escopo global (`::IsValidTile`, `::AirportSpec::Get`, `::Station`)
+ *   para desambiguar funcoes do nucleo do jogo frente aos nomes da API de script.
+ */
+
 /* static */ bool ScriptAirport::IsValidAirportType(AirportType type)
 {
 	return IsAirportInformationAvailable(type) && ::AirportSpec::Get(type)->IsAvailable();

@@ -12,6 +12,17 @@
 
 #include "core/enum_type.hpp"
 
+/* [ESTUDO - ENUM CLASS COMPACTA, ENUMBITSET E CONSTANTES CONSTEXPR]
+ * Define os tipos basicos de clima/paisagem e as flags de bordas aquaticas do mapa.
+ * Conceitos de C++ modernos em destaque:
+ * 1) `enum class` com tipo subjacente `uint8_t`: evita colisoes de nomes no escopo global,
+ *    impede conversoes implicitas para inteiros e fixa o tamanho em exatamente 1 byte.
+ * 2) `EnumBitSet<T, uint8_t>`: substitui operacoes manuais de deslocamento de bits (`1 << x`)
+ *    por conjuntos tipados (`LandscapeTypes`, `BorderFlags`) com metodos expressivos como
+ *    `.Test()`, `.Set()` e `.Reset()`, prevenindo erros ao combinar flags de enums distintos.
+ * 3) `static constexpr BorderFlags BORDERFLAGS_ALL`: constroi a mascara completa das quatro
+ *    bordas cardeais diretamente em tempo de compilacao com inicializacao uniforme (`{...}`).
+ */
 /** Landscape types */
 enum class LandscapeType : uint8_t {
 	Temperate = 0, ///< Base landscape.

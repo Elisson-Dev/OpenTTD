@@ -14,6 +14,22 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - FALLBACK DE COMPATIBILIDADE, STD::BYTE E OPERACOES BITWISE]
+ * Este arquivo implementa o carregador fallback de PCM bruto (8 bits, 11025 Hz,
+ * mono), mantido para compatibilidade historica com um som legado sem cabecalho
+ * RIFF presente no `sample.cat` original do Transport Tycoon Deluxe.
+ *
+ * Destaques de C++ e Arquitetura:
+ * - Prioridade `INT_MAX`: garante que `SoundLoader_Raw` seja tentado por ultimo
+ *   na cadeia de `ProviderManager`, apenas quando loaders estruturados falham.
+ * - `std::data(data)` e `std::size(data)` (C++17): funcoes livres genericas
+ *   que funcionam com containers STL e arrays C, usadas junto de `reserve` para
+ *   evitar realocacao quando `LoadSoundData` adicionar a amostra extra ao fim.
+ * - Conversao unsigned -> signed via XOR (`sample ^= std::byte{0x80}`): inverte
+ *   o bit mais significativo de cada amostra de 8 bits diretamente em `std::byte`,
+ *   sem precisar converter para inteiros.
+ */
+
 /** Raw PCM sound loader, used as a fallback if other sound loaders fail. */
 class SoundLoader_Raw : public SoundLoader {
 public:

@@ -13,6 +13,19 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - CONSULTA DE WAYPOINTS, BOIAS PUBLICAS E VALIDACAO BITWISE]
+ * Implementa as consultas estaticas de ScriptWaypoint sobre o pool ::Waypoint,
+ * que compartilha o espaco de identificadores StationID com estacoes.
+ * - Regras de propriedade e entidades neutras: IsValidWaypoint aceita waypoints
+ *   da propria companhia, do modo Deity ou com owner == OWNER_NONE — caso das
+ *   boias maritimas (buoys), que nao pertencem a nenhuma empresa especifica.
+ * - Curto-circuito defensivo: GetWaypointID valida o tile, verifica TileType
+ *   e confirma ::Waypoint::GetByTile(tile) != nullptr antes de retornar o
+ *   indice, devolvendo StationID::Invalid() em qualquer falha.
+ * - Validacao de bit unico: HasWaypointType usa HasExactlyOneBit(waypoint_type)
+ *   para garantir que o script consultou exatamente uma flag (rail ou buoy) e
+ *   entao testa o conjunto de bits forte via facilities.Any(...).
+ */
 /* static */ bool ScriptWaypoint::IsValidWaypoint(StationID waypoint_id)
 {
 	EnforceDeityOrCompanyModeValid(false);

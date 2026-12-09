@@ -19,6 +19,18 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - PERSISTÊNCIA DE POOLS, REFERÊNCIAS E SANEAMENTO PÓS-LOAD]
+ * Este arquivo combina dois chunks complementares para objetos do mapa (faróis,
+ * transmissores e objetos NewGRF): "OBID" (mapeamento de tipos via herança de
+ * NewGRFMappingChunkHandler sobre _object_mngr) e "OBJS" (instâncias no pool Object).
+ * - Referência entre pools: SaveLoad::Reference<SLRefType::Town> persiste o ponteiro
+ *   Object::town como índice numérico e o restaura na passagem FixPointers().
+ * - Saneamento de dados legados em FixPointers(): para saves anteriores a
+ *   IndustryPlatform, onde um bug antigo podia deixar objetos órfãos no pool sem tile
+ *   correspondente no mapa, o handler verifica IsTileType(...) e executa delete o
+ *   com segurança durante a iteração (Object::Iterate() suporta remoção no loop).
+ */
+
 static const SaveLoad _object_desc[] = {
 	SaveLoad::Variable<VarFileType::U32>("location.tile", SLE_OBJECT_ADDRESS(Object, location.tile)),
 	SaveLoad::Variable<VarFileType::U8>("location.w", SLE_OBJECT_ADDRESS(Object, location.w)),

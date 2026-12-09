@@ -22,6 +22,19 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - SERIALIZAÇÃO DE GAMESCRIPTS, AUTOLENGTH E SUB-HANDLERS CRTP]
+ * Este arquivo persiste o GameScript ativo (chunk "GSDT") e suas strings de idioma
+ * (chunk "GSTR"), aplicando padrões importantes do motor de saveload:
+ * - SlAutolength(SaveReal_GSDT, 0): grava em memória primeiro para medir o tamanho
+ *   total do registro quando o conteúdo tem comprimento dinâmico (como dados do script).
+ * - CRTP em sub-estruturas (DefaultSaveLoadHandler<SlGameLanguageString, LanguageStrings>):
+ *   vincula listas aninhadas (SaveLoad::StructList) a um handler dedicado com validação
+ *   de texto (StringValidationSetting) e compatibilidade de tamanho (SaveloadListLength).
+ * - Segurança e degradação graciosa: se o GameScript salvo não existir localmente ou
+ *   estiver em modo menu/cliente de rede, descarta os dados internos com segurança e
+ *   permite que o jogo continue sem falhar.
+ */
+
 static std::string _game_saveload_name;
 static int         _game_saveload_version;
 static std::string _game_saveload_settings;

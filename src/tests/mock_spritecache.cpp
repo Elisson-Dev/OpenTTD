@@ -16,6 +16,19 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - TEST DOUBLE (MOCK) DO CACHE DE SPRITES PARA TESTES HEADLESS]
+ * Muitos subsistemas do OpenTTD consultam o sprite cache mesmo sem renderizar
+ * na tela. Para permitir testes unitarios rapidos e independentes de arquivos
+ * graficos externos (BaseGFX/NewGRF), MockGfxLoadSprites() substitui o
+ * carregamento real em disco por um cache preenchido em memoria:
+ * - Seleciona o blitter "null" via BlitterFactory::SelectBlitter("null"),
+ *   pre-requisito para inicializar GfxInitSpriteMem() em ambiente headless.
+ * - Preenche os slots ate SPR_OPENTTD_BASE + OPENTTD_SPRITE_COUNT usando
+ *   UniquePtrSpriteAllocator e transfere a posse da memoria alocada com
+ *   std::move(allocator.data) para sc->ptr, mantendo gerenciamento seguro via
+ *   smart pointer e classificando SpriteType::MapGen vs. SpriteType::Normal.
+ */
+
 static bool MockLoadNextSprite(SpriteID load_index)
 {
 	UniquePtrSpriteAllocator allocator;

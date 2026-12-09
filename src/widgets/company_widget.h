@@ -10,6 +10,23 @@
 #ifndef WIDGETS_COMPANY_WIDGET_H
 #define WIDGETS_COMPANY_WIDGET_H
 
+/* [ESTUDO - ARQUITETURA DE WIDGETS DE EMPRESA E ENUM TIPADO]
+ * Este cabecalho declara exclusivamente os identificadores (IDs) de widgets
+ * usados pelas janelas relacionadas a empresas: informacoes gerais, financas,
+ * esquema de cores (livery), rosto do presidente, infraestrutura e compra de empresa.
+ *
+ * Recurso de C++ moderno em destaque:
+ *   enum CompanyWidgets : WidgetID { ... };
+ * Em C++11+, especificar o tipo subjacente (underlying type) apos os dois pontos
+ * (`: WidgetID`) garante que todos os enumeradores tenham exatamente o tamanho e
+ * tipo de `WidgetID`, permitindo passar esses valores diretamente para o motor
+ * de janelas (Window) sem conversoes inseguras nem desperdicio de memoria.
+ *
+ * Separar os `enum` de widgets em headers dedicados (`src/widgets/<modulo>_widget.h`)
+ * desacopla o layout/identificacao de controles da implementacao da janela,
+ * reduzindo dependencias de compilacao entre modulos de GUI e logica do jogo.
+ */
+
 /** Widgets of the #CompanyWindow class. */
 enum CompanyWidgets : WidgetID {
 	WID_C_CAPTION,                    ///< Caption of the window.

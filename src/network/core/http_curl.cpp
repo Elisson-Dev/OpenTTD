@@ -24,6 +24,21 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - BACKEND HTTP ASSÍNCRONO COM LIBCURL, PRODUTOR-CONSUMIDOR E C++20]
+ * Implementa o cliente HTTP/HTTPS do OpenTTD usando `libcurl` em uma thread trabalhadora
+ * dedicada (`_http_thread`) para nunca bloquear o loop principal do jogo durante I/O de rede.
+ * - Padrão Produtor-Consumidor: `Connect()` enfileira `std::unique_ptr<NetworkHTTPRequest>` em
+ *   `_http_requests` sob `std::lock_guard<std::mutex>` e sinaliza `_http_cv.notify_one()`;
+ *   `HttpThread()` aguarda com `std::unique_lock` em um `while` (proteção contra spurious
+ *   wakeups), transfere a posse via `std::move` e chama `lock.unlock()` antes de executar rede.
+ * - C++20 e C++17 modernos: `CurlSetOption(CURL *curl, auto option, auto value)` usa sintaxe
+ *   abreviada de template de função (C++20); listas de certificados CA Unix usam
+ *   `constexpr std::initializer_list<std::string_view>` com literais `""sv` (sem alocação).
+ * - Segurança contra invalidação de iterador: novos callbacks entram primeiro em
+ *   `_new_http_callbacks` e só são fundidos em `_http_callbacks` antes de `HandleQueue()`,
+ *   enquanto `~NetworkHTTPRequest()` remove a si mesmo usando o idioma erase-remove.
+ */
+
 #if defined(UNIX)
 /** List of certificate bundles, depending on OS. Taken from: https://go.dev/src/crypto/x509/root_linux.go. */
 static constexpr std::initializer_list<std::string_view> _certificate_files = {

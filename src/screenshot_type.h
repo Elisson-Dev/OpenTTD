@@ -10,6 +10,19 @@
 #ifndef SCREENSHOT_TYPE_H
 #define SCREENSHOT_TYPE_H
 
+/*
+ * [ESTUDO - PROVEDOR AUTO-REGISTRADO (RAII) E STREAMING POR CALLBACK]
+ * Este arquivo mostra na pratica como `PriorityBaseProvider` + `ProviderManager`
+ * funcionam juntos para suportar varios formatos de imagem (PNG, BMP, etc.):
+ * - Ao construir um `ScreenshotProvider`, o construtor chama
+ *   `ProviderManager<ScreenshotProvider>::Register(*this)`.
+ * - Ao destruir, o destrutor chama `Unregister(*this)` (RAII limpo).
+ *
+ * Repare no `ScreenshotCallback` (`std::function<void(void *buf, uint y, uint pitch, uint n)>`):
+ * em capturas gigantes do mapa inteiro (que teriam gigabytes se fossem
+ * renderizadas inteiras na RAM), o formato de imagem pede os pixels em faixas
+ * de `n` linhas por vez, mantendo o consumo de memoria baixo e constante!
+ */
 #include "gfx_type.h"
 #include "provider_manager.h"
 

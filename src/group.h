@@ -7,6 +7,21 @@
 
 /** @file group.h Base class for groups and group functions. */
 
+/*
+ * [ESTUDO - ESTRUTURAS DE DADOS: Árvore de Grupos + Estatísticas Incrementais]
+ * Grupos de veículos permitem organizar frotas em hierarquia (ex: "Trens ->
+ * Carvão -> Região Norte"), com pintura própria (`Livery`) e regras de
+ * substituição automática (`EngineRenewList`).
+ *
+ * Dois padrões de performance claros aqui:
+ * 1. **Árvore com `FlatSet<GroupID> children` + `GroupID parent`**: reaproveita
+ *    o `FlatSet` amigo do cache (Etapa 18!) para listar subgrupos sem alocações
+ *    de árvore rubro-negra;
+ * 2. **Cache Incremental (`GroupStatistics`)**: em vez de percorrer milhares de
+ *    veículos toda vez que a janela de grupos é redesenhada, `CountVehicle(v, +1/-1)`
+ *    e `AddProfitLastYear(v)` mantêm contadores atualizados em O(1)!
+ */
+
 #ifndef GROUP_H
 #define GROUP_H
 

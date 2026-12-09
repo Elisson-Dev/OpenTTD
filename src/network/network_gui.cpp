@@ -88,6 +88,18 @@ using GUIGameServerList = GUIList<NetworkGame*, std::nullptr_t, StringFilter&>; 
 using ServerListPosition = int; ///< A location within the server list
 static const ServerListPosition SLP_INVALID = -1; ///< Sentinel for an invalid location in the server list.
 
+/*
+ * [ESTUDO - ARQUITETURA DE GUI MULTIPLAYER, WIDGETS RESPONSIVOS E C++20]
+ * Este arquivo implementa as janelas de rede (navegador de servidores, criacao
+ * de sala, lobby e administracao), combinando listas ordenaveis/filtraveis
+ * (GUIList<NetworkGame*, std::nullptr_t, StringFilter&>) com widgets compostos.
+ * Em NWidgetServerListHeader (subclasse de NWidgetContainer), os botoes filhos
+ * sao construidos com std::make_unique<NWidgetLeaf>, inicializadores designados
+ * do C++20 (WidgetData{.string = ...}) e transferencia de posse via std::move.
+ * Em AssignSizePosition(), iteradores (std::next/std::prev) ocultam colunas
+ * intermediarias dinamicamente quando a janela encolhe, preservando sempre o
+ * nome do servidor e os icones de informacao em um layout responsivo.
+ */
 /** Full blown container to make it behave exactly as we want :) */
 class NWidgetServerListHeader : public NWidgetContainer {
 	static const uint MINIMUM_NAME_WIDTH_BEFORE_NEW_HEADER = 150; ///< Minimum width before adding a new header

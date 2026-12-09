@@ -41,6 +41,24 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - JANELA UNIFICADA DE DEPOSITOS, LAYOUT REUTILIZAVEL E COMMANDS]
+ * Implementa a interface de depositos (ferroviario, rodoviario, naval) e hangares
+ * aereos, permitindo comprar, clonar, vender, iniciar/parar frotas e reorganizar
+ * composicoes de trens por arrastar-e-soltar (drag-and-drop).
+ *
+ * Recursos de C++ e Padroes Arquiteturais:
+ * - Reuso polimorfico de layout declarativo: uma unica arvore `constexpr`
+ *   (`_nested_train_depot_widgets`) alimenta quatro descritores `WindowDesc`
+ *   distintos (um por modal). Widgets exclusivos de trens (`WID_D_SELL_CHAIN`,
+ *   `WID_D_H_SCROLL`) ficam em blocos `NWID_SELECTION` ocultos nos demais modais.
+ * - Padrao Command assincrono (`Command<Commands::MoveRailVehicle>::Post`):
+ *   toda mutacao de estado do jogo e serializada para rodar de forma deterministica
+ *   em singleplayer e multiplayer; respostas na GUI chegam por callbacks como
+ *   `CcCloneVehicle(Commands, const CommandCost &, VehicleID)`.
+ * - Metricas indexadas por tipo (`VehicleTypeIndexArray<VehicleCellSize>`): guarda
+ *   dimensoes de celulas de desenho de forma segura por tipo de veiculo.
+ */
+
 /*
  * Since all depot window sizes aren't the same, we need to modify sizes a little.
  * It's done with the following arrays of widget indexes. Each of them tells if a widget side should be moved and in what direction.

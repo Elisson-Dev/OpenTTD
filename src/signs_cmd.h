@@ -14,6 +14,20 @@
 #include "signs_type.h"
 #include "gfx_type.h"
 
+/* [ESTUDO - COMANDOS DE PLACAS, STD::TUPLE E CALLBACKS ASSINCRONOS]
+ * Este cabecalho declara os comandos sincronizados em rede para criar, renomear e mover
+ * placas no mapa (`CmdPlaceSign`, `CmdRenameSign` e `CmdMoveSign`).
+ *
+ * Recursos de C++ moderno e arquitetura do OpenTTD:
+ * - `std::tuple<CommandCost, SignID>` (C++11): permite que `CmdPlaceSign` devolva
+ *   multiplos valores (custo/erro da acao + ID da placa criada) sem precisar de parametros
+ *   de saida por ponteiro.
+ * - `DEF_CMD_TRAIT` com `CommandFlag::Deity`: registra os metadados do comando em tempo
+ *   de compilacao e autoriza tanto jogadores quanto Game Scripts (`OWNER_DEITY`) a usa-lo.
+ * - Callback de conclusao (`CcPlaceSign`): invocado automaticamente pelo sistema de
+ *   comandos apos a execucao, recebendo os valores desempacotados da tupla (`SignID`).
+ */
+
 std::tuple<CommandCost, SignID> CmdPlaceSign(DoCommandFlags flags, TileIndex tile, const std::string &text);
 CommandCost CmdRenameSign(DoCommandFlags flags, SignID sign_id, const std::string &text, Colours text_colour);
 CommandCost CmdMoveSign(DoCommandFlags flags, SignID sign_id, TileIndex tile);

@@ -7,6 +7,22 @@
 
 /** @file newgrf.h Base for the NewGRF implementation. */
 
+/*
+ * [ESTUDO - ARQUITETURA: Carregador Multi-Fases e Interoperabilidade de Mods]
+ * Como o OpenTTD consegue carregar 50 mods feitos por autores diferentes — um
+ * adicionando indústrias novas, outro adicionando trens novos, outro criando
+ * tipos de trilhos — e fazer TODOS funcionarem juntos sem conflito de IDs?
+ *
+ * Este header revela os 2 grandes segredos de arquitetura do motor NewGRF:
+ * 1. **Carregamento em 6 Fases (`GrfLoadingStage`)**: em vez de ler cada arquivo
+ *    uma única vez, o motor faz múltiplas passagens coordenadas sobre todos os
+ *    mods (escanear labels -> inicializar -> reservar recursos -> ativar),
+ *    permitindo que um mod reaja à presença ou ausência de outro mod!
+ * 2. **Tabelas de Tradução por Rótulos (`cargo_list`, `railtype_list`, etc.)**:
+ *    cada `GRFFile` usa seus próprios IDs locais e traduz via rótulos de 4 letras
+ *    (ex: `"COAL"`, `"PASS"`, `"ELRL"`) para os IDs globais da partida atual!
+ */
+
 #ifndef NEWGRF_H
 #define NEWGRF_H
 
@@ -53,6 +69,18 @@ struct CanalProperties {
 	CanalFeatureFlags flags; ///< Flags controlling display.
 };
 
+/*
+ * [ESTUDO - PIPELINE DE CARREGAMENTO: Por que 6 Fases (`GrfLoadingStage`)?]
+ * Um arquivo NewGRF é um programa binário de "Ações" (Action 0..14) que pode
+ * conter desvios condicionais (`goto` para um `GRFLabel`) e consultas a outros
+ * mods. Por isso o carregamento acontece em estágios bem ordenados:
+ *   1. `FileScan`   -> Lê apenas metadados (Action 8: ID, nome, descrição);
+ *   2. `SafetyScan` -> Verifica se o mod só muda gráficos (seguro como "static");
+ *   3. `LabelScan`  -> Mapeia onde fica cada rótulo `goto` dentro do arquivo;
+ *   4. `Init`       -> Carrega ações iniciais e parâmetros;
+ *   5. `Reserve`    -> Cada mod reserva slots compartilhados (GRM) antes de usar;
+ *   6. `Activation` -> Ativa definitivamente veículos, estações, indústrias e regras!
+ */
 /** Stages of loading all NewGRFs. */
 enum class GrfLoadingStage : uint8_t {
 	FileScan, ///< Load the Action 8 metadata (GRF ID, name).
@@ -122,6 +150,19 @@ struct GRFLabel {
 	size_t pos; ///< Position in file.
 };
 
+/*
+ * [ESTUDO - ARQUITETURA: `GRFFile` — O Estado em Memória de um Mod Carregado]
+ * Cada mod ativo ganha uma struct `GRFFile` contendo:
+ * - Suas definições próprias em vetores de `std::unique_ptr` (estações, casas,
+ *   indústrias, objetos, aeroportos — gerenciados via RAII);
+ * - **Tabelas de Tradução bidirecionais** (`*_list` e `*_map`): por exemplo,
+ *   o mod pode chamar Carvão de "carga local #3", mas na partida atual Carvão
+ *   pode estar no slot global #1. `cargo_list` e `cargo_map` fazem essa ponte
+ *   em O(1) usando `std::array`!
+ * - Note `GRFFile(GRFFile &&other);` (construtor de movimentação / *move constructor*):
+ *   como `GRFFile` possui `std::unique_ptr`, ele não pode ser copiado, mas pode
+ *   ser movido eficientemente sem duplicar memória.
+ */
 /** Dynamic data of a loaded NewGRF */
 struct GRFFile {
 	std::string filename{}; ///< The filename.
@@ -242,6 +283,15 @@ void ResetNewGRFData();
 void ResetPersistentNewGRFData();
 void ResetUnhandledVariableWarnings();
 
+/*
+ * [ESTUDO - C++20: Macro Segura `do { ... } while (false)` e `__VA_OPT__`]
+ * Por que a macro `GrfMsg` envolve o `if` em `do { ... } while (false)`?
+ * É um idioma clássico de C/C++ para que a macro se comporte como UMA única
+ * instrução terminada por `;`, mesmo dentro de `if (...) GrfMsg(...); else ...`
+ * (sem o `do/while(false)`, o `else` se ligaria ao `if` interno da macro!).
+ * Já `__VA_OPT__(,)` (C++20) insere a vírgula SOMENTE se houver argumentos extras
+ * em `...`, evitando erro de sintaxe quando `GrfMsg` recebe só a string fixa.
+ */
 void GrfMsgI(Severity severity, const std::string &msg);
 #define GrfMsg(severity, format_string, ...) do { if ((severity) == Severity::Critical || IsVisibleSeverity(Facility::Grf, (severity))) GrfMsgI(severity, fmt::format(FMT_STRING(format_string) __VA_OPT__(,) __VA_ARGS__)); } while (false)
 
@@ -253,6 +303,18 @@ void ShowNewGRFError();
 GrfSpecFeature GetGrfSpecFeature(VehicleType type);
 VehicleType GetVehicleType(GrfSpecFeature feature);
 
+/*
+ * [ESTUDO - C++20 CONCEPTS & BITWISE: `requires` + Empacotamento Little-Endian]
+ * `template <typename T> requires std::is_base_of_v<BaseLabel, T>` usa uma
+ * cláusula **`requires`** (C++20) para restringir o template: esta função só
+ * aceita tipos `T` que herdem de `BaseLabel` (como `GrfID`, `CargoLabel`,
+ * `RailTypeLabel`). Se alguém passar `int`, o compilador dá um erro claro!
+ *
+ * `FlattenNewGRFLabel` compacta 4 bytes (`label[0..3]`) em um único `uint32_t`
+ * deslocando cada byte para sua posição (`<< 8`, `<< 16`, `<< 24`), e
+ * `UnflattenNewGRFLabel` faz o inverso com `GB(value, bit, 8)`. Ambas são
+ * `constexpr`, podendo ser avaliadas já durante a compilação!
+ */
 /**
  * Flatten a NewGRF related label to a 32 bits integer.
  * @param label The label to flatten.

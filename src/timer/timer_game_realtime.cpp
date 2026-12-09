@@ -14,6 +14,22 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - ESPECIALIZACAO DE TEMPLATES, STD::CHRONO E ITERACAO SEGURA]
+ * O subsistema de temporizadores do OpenTTD usa templates genericos
+ * (IntervalTimer<T>, TimeoutTimer<T> e TimerManager<T>) parametrizados pelo
+ * dominio de relogio. Aqui temos as especializacoes explicitas (template <>)
+ * para TimerGameRealtime, que mede tempo real (std::chrono::milliseconds)
+ * sujeito a regras de pausa (Trigger::Unpaused e Trigger::Autosave via bitset
+ * _pause_mode).
+ * - IntervalTimer acumula delta e desconta multiplos periodos num loop,
+ *   repassando count ao callback (evitando perda de ticks sob lag);
+ * - TimeoutTimer dispara apenas uma vez, protegido pela flag booleana fired;
+ * - TimerManager::Elapsed aplica o idioma classico de pos-incremento antes do
+ *   callback (auto &timer = *it++; timer->Elapsed(delta);): se o proprio timer
+ *   se remover do conteiner durante o callback, o iterador ja aponta para o
+ *   proximo elemento valido, evitando invalidacao de iterador (UB).
+ */
+
 template <>
 void IntervalTimer<TimerGameRealtime>::Elapsed(TimerGameRealtime::TElapsed delta)
 {

@@ -12,6 +12,18 @@
 
 #include "../saveload.h"
 
+/*
+ * [ESTUDO - REFERENCIA POLIMORFICA LEVE (`type` + `dst`) E TABELA SEM LACUNAS]
+ * Este header descreve o layout legado do chunk de metas (`Goal`) criadas por Game Scripts,
+ * vinculadas a uma empresa especifica ou globais (`"company"`), com texto, progresso e conclusao.
+ * - Polimorfismo sem heranca virtual: o par `"type"` + `"dst"` implementa uma referencia
+ *   etiquetada (tagged ID) — dependendo de `type`, o inteiro `dst` identifica uma cidade,
+ *   industria, estacao, empresa ou tile, evitando ponteiros polimorficos e vtables no pool.
+ * - Ausencia de `SLC_NULL`: diferentemente de chunks herdados do Transport Tycoon Deluxe original,
+ *   `Goal` nasceu em uma fase madura do OpenTTD e manteve seu conjunto de campos estavel ate
+ *   `SaveLoadVersion::TableChunks`, preservando esta tabela enxuta com 6 entradas `SLC_VAR`.
+ * - Include guards tradicionais (`#ifndef`/`#define`) garantem inclusao idempotente em C++.
+ */
 /** Original field order for _goals_desc. */
 const SaveLoadCompat _goals_sl_compat[] = {
 	SLC_VAR("company"),

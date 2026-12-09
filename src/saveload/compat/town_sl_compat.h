@@ -12,6 +12,22 @@
 
 #include "../saveload.h"
 
+/* [ESTUDO - EVOLUCAO DE ESQUEMA COM SLC_VAR E SLC_NULL (CIDADES)]
+ * Este arquivo demonstra tecnicas avancadas de evolucao de esquema (schema
+ * evolution) no OpenTTD ao carregar cidades (Town) de savegames antigos.
+ * Alem da tabela principal `_town_sl_compat`, ele define tabelas auxiliares
+ * para subestruturas aninhadas (`supplied`, `received` e `acceptance_matrix`).
+ *
+ * Dois recursos merecem destaque para iniciantes em C++ e arquitetura:
+ * 1) `SLC_VAR(...)` suporta tanto campos simples quanto caminhos compostos
+ *    (`area.tile`) e indices historicos (`supplied[CT_PASSENGERS].old_max`),
+ *    migrando contadores fixos antigos para listas genericas por tipo de carga.
+ * 2) `SLC_NULL(bytes, ver_ini, ver_fim)` usa o `enum class SaveLoadVersion`
+ *    para instruir o leitor a pular exatamente N bytes de campos obsoletos
+ *    removidos ao longo dos anos (ex.: `RemoveHouseCount`, `RemoveTownCargoCache`),
+ *    garantindo compatibilidade com decadas de versoes de savegames.
+ */
+
 /** Original field order for SlTownSupplied. */
 const SaveLoadCompat _town_supplied_sl_compat[] = {
 	SLC_VAR("old_max"),

@@ -21,6 +21,22 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - TILES DE INDUSTRIA, VARACTION2 E EMPACOTAMENTO BIT A BIT]
+ * Este arquivo implementa a resolucao de variaveis, animacoes, randomizacao e
+ * desenho de tiles individuais pertencentes a industrias customizadas (NewGRF).
+ * - GetRelativePosition() demonstra empacotamento bit a bit (bit packing):
+ *   combina deslocamentos X e Y em nibbles (4 bits) e bytes no formato 00yxYYXX
+ *   usando deslocamentos (<<), mascaras (& 0xF) e OR binario (|).
+ * - IndustryTileScopeResolver::GetVariable() faz o despacho (switch) de
+ *   variaveis VarAction2 (0x40..0x7A): estagio de construcao, terreno, zona
+ *   urbana, quadro de animacao, inspecao de tiles vizinhos e badges.
+ * - IndustryTileResolverObject conecta o tile ao seu root_spritegroup e herda
+ *   de SpecializedResolverObject<IndustryRandomTriggers> para tratar gatilhos
+ *   aleatorios de forma tipada.
+ * - No desenho (IndustryDrawTileLayout), macros/helpers como HasBit e GB
+ *   extraem flags e indices de sprites ajustados pelo estagio de construcao.
+ */
+
 /**
  * Based on newhouses equivalent, but adapted for newindustries
  * @param parameter from callback.  It's in fact a pair of coordinates

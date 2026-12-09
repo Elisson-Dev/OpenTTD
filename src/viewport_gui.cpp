@@ -21,6 +21,19 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - JANELA DE VIEWPORT EXTRA E ARVORE DECLARATIVA DE WIDGETS]
+ * Implementa a janela flutuante de camera secundaria (ExtraViewportWindow), permitindo observar
+ * outra regiao do mapa simultaneamente e copiar/colar posicoes entre ela e a janela principal.
+ * - Layout declarativo em tempo de compilacao: _nested_extra_viewport_widgets usa
+ *   'static constexpr std::initializer_list<NWidgetPart>' para descrever hierarquia horizontal,
+ *   botoes de zoom e o widget NWID_VIEWPORT sem alocacao dinamica previa.
+ * - Polimorfismo e callbacks da classe Window: sobreescreve (override) eventos como OnClick,
+ *   OnResize, OnScroll, OnMouseWheel e OnInvalidateData, usando o atributo C++17 [[maybe_unused]]
+ *   para silenciar avisos de parametros exigidos pela assinatura virtual mas nao usados aqui.
+ * - Sincronizacao de coordenadas: ao copiar a posicao entre viewports, compensa a diferenca de
+ *   dimensoes virtuais (virtual_width/height) para manter exatamente o mesmo ponto centralizado.
+ */
+
 /** Extra viewport window widgets. */
 static constexpr std::initializer_list<NWidgetPart> _nested_extra_viewport_widgets = {
 	NWidget(NWID_HORIZONTAL),

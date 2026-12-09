@@ -10,6 +10,21 @@
 #ifndef WIDGETS_WAYPOINT_WIDGET_H
 #define WIDGETS_WAYPOINT_WIDGET_H
 
+/* [ESTUDO - CONTRATO DE WIDGETS DE WAYPOINTS]
+ * Declara os identificadores tipados (`: WidgetID`) utilizados pela janela
+ * WaypointWindow para inspecionar pontos de passagem (waypoints ferroviarios
+ * e boias maritimas) usados no roteamento fino de frotas.
+ *
+ * Papel arquitetural e boas praticas:
+ * - Cabecalho de contrato puro (Header-Only Interface): nao inclui dependencias
+ *   pesadas e expoe somente os indices simbolicos que conectam a arvore estatica
+ *   de layout (NWidgetPart) aos handlers de clique (OnClick) e atualizacao visual.
+ * - Composicao reutilizavel: ilustra o padrao recorrente das janelas de entidades
+ *   do mapa no OpenTTD, combinando viewport embarcada (`WID_W_VIEWPORT`), acao de
+ *   foco na camera principal, renomeacao, consulta de veiculos associados e
+ *   alternancia da visualizacao de area de cobertura (`WID_W_CATCHMENT`).
+ */
+
 /** Widgets of the #WaypointWindow class. */
 enum WaypointWidgets : WidgetID {
 	WID_W_CAPTION,       ///< Caption of window.

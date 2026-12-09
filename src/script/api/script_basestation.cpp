@@ -20,6 +20,20 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - CONSULTA POLIMORFICA, STD::OPTIONAL E COMANDOS EM REDE]
+ * `ScriptBaseStation` unifica operacoes comuns a estacoes (`Station`) e waypoints
+ * (`Waypoint`), aproveitando a hierarquia interna `BaseStation` do OpenTTD.
+ * - Controle de acesso e escopo global (`::BaseStation::GetIfValid`): valida o ID no
+ *   pool de entidades e checa se o script possui permissao (mesma companhia, modo Deity
+ *   de Game Script ou estrutura sem dono `OWNER_NONE`).
+ * - C++17 `std::optional<std::string>` em `GetName()`: representa ausencia de valor sem
+ *   strings sentinela, retornando `std::nullopt` para IDs invalidos; `::StrMakeValid`
+ *   higieniza o texto UTF-8 retornado por `::GetString`.
+ * - Gerenciamento de tempo de vida e mutacao segura em `SetName()`: `ScriptObjectRef`
+ *   (RAII com contagem de referencias) protege o ponteiro `Text *`, valida tamanho UTF-8
+ *   e despacha o comando deterministico via template `ScriptObject::Command<...>::Do()`.
+ */
+
 /* static */ bool ScriptBaseStation::IsValidBaseStation(StationID station_id)
 {
 	EnforceDeityOrCompanyModeValid(false);

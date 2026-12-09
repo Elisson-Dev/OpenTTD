@@ -28,6 +28,21 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - JANELA DE PLANTIO DE ARVORES, LAYOUT DINAMICO E EDITOR DE CENARIOS]
+ * Implementa a interface grafica BuildTreesWindow para plantar arvores tanto durante
+ * o jogo quanto no Editor de Cenarios (onde desbloqueia pincel de florestas pequenas/
+ * grandes e preenchimento aleatorio do mapa).
+ * Padroes de C++ e GUI do OpenTTD exemplificados aqui:
+ * - Tabela constante de sprites e paletas (const PalSpriteID tree_sprites[]) consultada
+ *   dinamicamente conforme o clima ativo (LandscapeType) via to_underlying(...).
+ * - Dimensionamento responsivo em UpdateWidgetSize: percorre todos os sprites de arvore
+ *   do clima atual (GetMaxTreeSpriteSize) para calcular a maior caixa delimitadora,
+ *   garantindo botoes uniformes mesmo com pacotes NewGRF de tamanhos variados.
+ * - NWidgetStacked (WID_BT_SE_PANE): alterna planos de widgets conforme _game_mode,
+ *   ocultando ferramentas exclusivas do editor sem criar uma segunda classe de janela.
+ * - Integracao com o cursor de selecao de tiles (SetObjectToPlace / ResetObjectToPlace).
+ */
+
 void PlaceTreesRandomly();
 uint PlaceTreeGroupAroundTile(TileIndex tile, TreeType treetype, uint radius, uint count, bool set_zone);
 

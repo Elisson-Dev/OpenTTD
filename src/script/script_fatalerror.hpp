@@ -7,6 +7,24 @@
 
 /** @file script_fatalerror.hpp The definition of Script_FatalError. */
 
+/*
+ * [ESTUDO - ARQUITETURA: Isolamento de Falhas de Scripts via Exceções C++]
+ * No OpenTTD, scripts de IA (inteligência artificial) e GameScripts são escritos
+ * por terceiros na linguagem Squirrel. Um bug em um script (ex: tentar executar
+ * uma ação proibida ou estourar limites de segurança) NUNCA pode derrubar o jogo!
+ *
+ * Para isso, o motor lança (`throw`) um objeto `Script_FatalError`. O loop que
+ * controla o script captura (`catch`) essa exceção, exibe a mensagem de erro na
+ * janela de depuração de IA e encerra apenas aquela IA — mantendo a partida viva.
+ *
+ * Conceitos de C++ neste arquivo:
+ * - Classe de exceção leve guardando uma `const std::string msg` imutável;
+ * - Passagem e retorno por referência constante (`const std::string &`) para
+ *   evitar cópias desnecessárias de texto na memória;
+ * - Método marcado com `const` no final (`GetErrorMessage() const`), prometendo
+ *   que não modifica nenhum campo do objeto.
+ */
+
 #ifndef SCRIPT_FATALERROR_HPP
 #define SCRIPT_FATALERROR_HPP
 

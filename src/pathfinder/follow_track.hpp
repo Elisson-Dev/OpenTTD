@@ -20,6 +20,21 @@
 #include "../depot_map.h"
 #include "pathfinder_func.h"
 
+/* [ESTUDO - PARAMETROS DE TEMPLATE NAO-TIPO E ESPECIALIZACAO EM TEMPO DE COMPILACAO]
+ * CFollowTrackT e o nucleo compartilhado pelos pathfinders (YAPF) e controladores
+ * de veiculos para descobrir, a partir de (old_tile, old_td), quais trilhos/vias
+ * sao alcancaveis no proximo tile.
+ *
+ * Em vez de usar heranca virtual (que teria custo por chamada no loop quente do
+ * pathfinder), a classe usa parametros de template nao-tipo (TransportType,
+ * bool T90deg_turns_allowed_, bool Tmask_reserved_tracks) alem do tipo VehicleType:
+ * - Metodos como IsRailTT(), IsRoadTT() e DoTrackMasking() retornam constantes
+ *   conhecidas na compilacao, permitindo ao compilador eliminar ramos inativos
+ *   (dead-code elimination) em cada versao especializada.
+ * - Dentro de Follow(), note o uso de uma lambda imediatamente invocada
+ *   ("assert([&]() { ... }());") para executar uma verificacao de invariante
+ *   multi-linha somente em builds de debug, sem custo em release.
+ */
 /**
  * Track follower helper template class (can serve pathfinders and vehicle
  *  controllers). See 6 different typedefs below for 3 different transport
@@ -502,6 +517,12 @@ public:
 	}
 };
 
+/* [ESTUDO - INSTANCIACOES CONCRETAS DO TEMPLATE VIA TYPEDEF]
+ * Os 6 typedefs abaixo geram as combinacoes praticas de CFollowTrackT usadas no
+ * OpenTTD: agua (Navio), estrada/bonde (RoadVehicle) e quatro variantes de trem
+ * (permitindo ou proibindo curvas de 90 graus, e ignorando ou mascarando trilhos
+ * ja reservados por sinais PBS com Tmask_reserved_tracks = true).
+ */
 typedef CFollowTrackT<TransportType::Water, Ship, true> CFollowTrackWater;
 typedef CFollowTrackT<TransportType::Road, RoadVehicle, true> CFollowTrackRoad;
 typedef CFollowTrackT<TransportType::Rail, Train, true> CFollowTrackRail;

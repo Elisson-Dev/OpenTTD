@@ -23,6 +23,22 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - IMPLEMENTACAO DA FACHADA DE CIDADES E COMANDOS DETERMINISTICOS]
+ * Implementa os metodos estaticos de ScriptTown, conectando chamadas da VM
+ * Squirrel ao pool interno ::Town do motor do OpenTTD.
+ * - Validacao defensiva e modos de execucao: macros como EnforceDeityMode e
+ *   EnforcePrecondition protegem invariantes antes de acessar o pool ou enviar
+ *   comandos, garantindo que apenas Game Scripts (modo Deity) alterem cidades.
+ * - RAII com ScriptObjectRef: retem a contagem de referencias de objetos Text
+ *   vindos do Squirrel durante a funcao, prevenindo liberacao prematura.
+ * - Retorno opcional (std::optional<std::string>): retorna std::nullopt quando
+ *   o TownID e invalido, evitando ponteiros nulos ou strings sentinela ambiguas.
+ * - Padrao Command (ScriptObject::Command<Commands::...>::Do): toda mutacao
+ *   passa pela fila deterministica de comandos do motor, preservando sincronia
+ *   em partidas multiplayer e suportando estimativa de custo (TestMode).
+ * - Interoperabilidade segura: usa Clamp<SQInteger>, iteradores STL (std::end)
+ *   e static_cast para traduzir tipos da API de script aos tipos internos.
+ */
 /* static */ SQInteger ScriptTown::GetTownCount()
 {
 	return ::Town::GetNumItems();

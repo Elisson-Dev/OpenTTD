@@ -12,6 +12,16 @@
 
 #include "script_object.hpp"
 
+/* [ESTUDO - SCOPE GUARD EXPOSTO A SCRIPT, PONTEIRO DE FUNCAO E OVERRIDE]
+ * Este cabecalho declara ScriptTestMode, um objeto de escopo herdado de
+ * ScriptObject que permite a AIs e Game Scripts simular comandos sem executa-los.
+ * Em C++, encapsula como private o ponteiro de funcao ScriptModeProc *last_mode
+ * e o ponteiro ScriptObject *last_instance para restauracao no destrutor virtual.
+ * O especificador override em ~ScriptTestMode() e FinalRelease() verifica em tempo
+ * de compilacao a sobrescrita de metodos virtuais da classe base; ja a tag
+ * @api -all oculta FinalRelease() da API Squirrel, mantendo-o restrito ao motor.
+ */
+
 /**
  * Class to switch current mode to Test Mode.
  * If you create an instance of this class, the mode will be switched to

@@ -15,6 +15,22 @@
 
 #include "../safeguards.h"
 
+/*
+ * [ESTUDO - ACTION 0x14 (METADADOS ESTÁTICOS DE NEWGRF) E CALLBACKS BINÁRIOS]
+ * A Action 0x14 permite que um arquivo NewGRF declare metadados estruturados (nome,
+ * descrição, URL, versão VRSN/MINV, paleta PALS, blitter BLTR e parâmetros configuráveis)
+ * organizados em blocos hierárquicos identificados por tags de 4 bytes (ex.: 'INFO'->'NAME').
+ *
+ * Em C++ moderno, este arquivo ilustra:
+ * - Passagem de texto sem cópia com std::string_view (C++17) nos handlers de tradução;
+ * - Leitura binária segura via ByteReader (ReadByte, ReadDWord, Skip) com validação
+ *   defensiva de tamanho (len) e saturação com std::min contra limites de GRFConfig;
+ * - Operações bit a bit com máscaras (&= ~MASK seguido de |= valor) para atualizar
+ *   subcampos de flags em GRFPalette sem corromper os demais bits;
+ * - Encapsulamento em unidade de tradução usando linkage interno (static) para callbacks
+ *   e para o ponteiro de contexto do parâmetro corrente (_cur_parameter).
+ */
+
 /** Callback function for 'INFO'->'NAME' to add a translation to the newgrf name. @copydoc TextHandler */
 static bool ChangeGRFName(GRFLanguage langid, std::string_view str)
 {

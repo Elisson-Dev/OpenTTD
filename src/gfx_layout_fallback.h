@@ -12,6 +12,20 @@
 
 #include "gfx_layout.h"
 
+/* [ESTUDO - PADRÃO FACTORY/POLICY PARA TEMPLATES DE LAYOUT DE TEXTO]
+ * Este cabeçalho expõe apenas a classe-fábrica `FallbackParagraphLayoutFactory`,
+ * mantendo `FallbackParagraphLayout` completamente privada em
+ * `gfx_layout_fallback.cpp`.
+ *
+ * - Interface de policy/traits para `GetLayouter<T>` (`gfx_layout.cpp`):
+ *   define o tipo associado `CharType` (`char32_t`, um codepoint Unicode por
+ *   elemento), a constante de capacidade `SUPPORTS_RTL = false` e as operações
+ *   estáticas `AppendToBuffer` e `GetParagraphLayout`.
+ * - Posse polimórfica via RAII: `GetParagraphLayout` retorna
+ *   `std::unique_ptr<ParagraphLayouter>`, permitindo que o código cliente
+ *   trabalhe apenas contra a interface abstrata sem conhecer o tipo concreto.
+ */
+
 /**
  * Helper class to construct a new #FallbackParagraphLayout.
  */

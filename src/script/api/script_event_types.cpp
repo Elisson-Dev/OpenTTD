@@ -24,6 +24,23 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - EVENTOS INTERATIVOS, JSON SEM EXCEÇÕES E PILHA SQUIRREL]
+ * Este arquivo implementa subclasses concretas de ScriptEvent que vão além de
+ * simples notificações passivas:
+ * - Eventos acionáveis: ScriptEventEnginePreview::AcceptPreview() e
+ *   ScriptEventCompanyAskMerger::AcceptMerger() validam o modo de empresa e
+ *   despacham comandos ao motor (WantEnginePreview, BuyCompany) diretamente a
+ *   partir do objeto de evento recebido.
+ * - Ponte JSON -> Squirrel em ScriptEventAdminPort: nlohmann::json::parse(...,
+ *   nullptr, false) faz o parsing sem lançar exceções, e a função recursiva
+ *   ScriptEventAdminPortReadValue() usa structured bindings (C++17: auto &[key,
+ *   value]) para converter objetos, arrays, strings, inteiros e booleanos para
+ *   a pilha da VM (sq_newtable, sq_rawset, sq_newarray, sq_arrayappend).
+ * - Segurança de pilha: GetObject() salva sq_gettop(vm) e chama sq_settop(vm, top)
+ *   caso encontre tipos não suportados (como number_float, recusado para evitar
+ *   não-determinismo), evitando corrupção da pilha Squirrel.
+ */
+
 bool ScriptEventEnginePreview::IsEngineValid() const
 {
 	const Engine *e = ::Engine::GetIfValid(this->engine);

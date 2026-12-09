@@ -17,6 +17,22 @@
 
 #include "table/sprites.h"
 
+/* [ESTUDO - CABECALHO INTERNO PARA TESTES UNITARIOS E METADADOS DE CACHE]
+ * Este cabecalho separa os detalhes privados do cache de sprites (como a
+ * struct `SpriteCache` e `AllocateSpriteCache`) da API publica `spritecache.h`,
+ * expondo-os apenas a `spritecache.cpp` e aos testes unitarios (padrao
+ * `*_internal.h` para testabilidade sem poluir a interface publica).
+ *
+ * Destaques de C++ e Arquitetura:
+ * - `std::unique_ptr<std::byte[]> ptr`: possui o bloco de memoria alocado para
+ *   o sprite decodificado (RAII de array dinamico), garantindo liberacao limpa
+ *   em `ClearSpriteData()` ou quando o cache e destruido.
+ * - `SpriteType` + `warned`: protege contra NewGRFs mal-comportados que reutilizam
+ *   o mesmo ID ora como sprite grafico, ora como tabela de recoloracao.
+ * - `lru` e `control_flags`: guardam o carimbo de uso recente e permissoes de
+ *   zoom minimo por sprite sem inflar o tamanho da entrada no vetor.
+ */
+
 /* These declarations are internal to spritecache but need to be exposed for unit-tests. */
 
 struct SpriteCache {

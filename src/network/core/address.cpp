@@ -17,6 +17,19 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - ABSTRAÇÃO DE ENDEREÇOS IPV4/IPV6, ENDIANNESS E CIDR]
+ * Implementa `NetworkAddress`, camada portável sobre `sockaddr_storage` (POSIX/Winsock) que
+ * unifica manipulação de endereços IPv4 (`AF_INET`) e IPv6 (`AF_INET6`) no OpenTTD.
+ * - Ordem de bytes de rede (Endianness): `GetPort()` e `SetPort()` usam `ntohs()` e `htons()`
+ *   para converter entre host byte order (geralmente little-endian) e network byte order
+ *   (big-endian), inspecionando `ss_family` antes do cast para `sockaddr_in`/`sockaddr_in6`.
+ * - Resolução preguiçosa (Lazy Evaluation): `GetHostname()` converte sob demanda via
+ *   `getnameinfo(..., NI_NUMERICHOST)` e `GetAddress()` resolve DNS uma única vez (`resolved`).
+ * - Formatação e parsing modernos: `GetAddressAsString()` usa `fmt::format(fmt::runtime(...))`
+ *   para colchetes em IPv6 (`[ip]:porta`); `IsInNetmask()` usa `StringConsumer` para interpretar
+ *   notação CIDR (`ip/prefixo`) e testar pertencimento bit a bit em endereços de 32 ou 128 bits.
+ */
+
 /**
  * Get the hostname; in case it wasn't given the
  * IPv4 dotted representation is given.

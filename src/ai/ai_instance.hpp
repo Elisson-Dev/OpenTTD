@@ -7,6 +7,30 @@
 
 /** @file ai_instance.hpp The AIInstance tracks an AI. */
 
+/*
+ * [ESTUDO - OOP NA PRÁTICA: Especialização Enxuta via Herança (`AIInstance`)]
+ * Veja como um bom design de classe base (`ScriptInstance`) simplifica as
+ * subclasses: `AIInstance` tem apenas 36 linhas!
+ *
+ * Tudo o que é comum (VM Squirrel, suspensão, ticks, eventos, Save/Load) já é
+ * herdado de `ScriptInstance`. Aqui `AIInstance` só precisa preencher os 6
+ * ganchos específicos de Inteligência Artificial:
+ * - `GetSetting` / `FindLibrary`: ler configurações e bibliotecas de IA;
+ * - `RegisterAPI`: registrar as classes com prefixo `AI*` (como `AIRoad`, `AITrain`);
+ * - `Died`: avisar o jogador na tela se a IA travar com erro fatal;
+ * - `GetDoCommandCallback` / `LoadDummyScript`: callback de rede e IA "dummy"
+ *   (usada quando o usuário não instalou nenhuma IA real).
+ *
+ * Dois detalhes importantes de C++ moderno neste arquivo:
+ * 1. `override` (C++11): pede ao compilador que VERIFIQUE se realmente existe
+ *    um método `virtual` com essa exata assinatura na classe base — evitando
+ *    bugs silenciosos causados por erros de digitação;
+ * 2. Métodos `override` na seção `private`: em C++, uma subclasse PODE tornar
+ *    `private` um método que era `protected` na classe base! Quem chama esses
+ *    métodos é a própria `ScriptInstance` (via polimorfismo), e ninguém de fora
+ *    precisa chamá-los diretamente em `AIInstance`.
+ */
+
 #ifndef AI_INSTANCE_HPP
 #define AI_INSTANCE_HPP
 

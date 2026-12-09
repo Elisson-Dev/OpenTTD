@@ -15,6 +15,20 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - PERSISTENT STORAGE, ANTI-DESYNC E STATIC DESTRUCTION ORDER]
+ * Este arquivo gerencia os arrays de armazenamento persistente (PSA) de NewGRFs
+ * e garante consistencia entre simulacao, modo de teste e rede (multiplayer):
+ * - _changed_storage_arrays e um ponteiro estatico alocado via new para um
+ *   std::set (padrao "leaky/immortal singleton"), evitando o Static Destruction
+ *   Order Fiasco quando destrutores estaticos executam ~BasePersistentStorageArray()
+ *   e chamam erase(this) durante o encerramento do programa.
+ * - Em vez de limpar todos os PSAs do jogo apos cada callback, apenas os arrays
+ *   modificados sao inseridos no conjunto (AddChangedPersistentStorage).
+ * - SwitchMode() opera uma maquina de estados (gameloop, command, testmode)
+ *   validada por asserts: alteracoes feitas em testmode ou fora de contexto
+ *   seguro sao descartadas com ClearChanges(), prevenindo desyncs em rede.
+ */
+
 PersistentStoragePool _persistent_storage_pool("PersistentStorage");
 INSTANTIATE_POOL_METHODS(PersistentStorage)
 

@@ -23,6 +23,23 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - CONSULTA DE MODELOS DE VEÍCULOS, STL E REGRAS DE VISIBILIDADE]
+ * ScriptEngine implementa a ponte entre a API Squirrel e o pool global ::Engine,
+ * expondo características técnicas (carga, capacidade, potência, peso, preço,
+ * confiabilidade e compatibilidade de trilhos) de cada modelo de veículo.
+ *
+ * Recursos de C++ e detalhes arquiteturais presentes aqui:
+ * - Acesso seguro ao pool e isolamento por empresa: IsValidEngine() usa
+ *   ::Engine::GetIfValid() e garante que AIs só consultem modelos compráveis ou
+ *   ainda em frota, enquanto Game Scripts (Deity) enxergam todo o catálogo.
+ * - Algoritmos da STL (<algorithm>/<iterator>): GetCargoType() combina
+ *   std::max_element e std::distance sobre std::cbegin/std::cend do CargoArray
+ *   de partes articuladas para descobrir a carga predominante sem laços manuais.
+ * - Máscaras de bits e invariantes: GetUnionOfArticulatedRefitMasks().Test()
+ *   agrega capacidades de reconfiguração (refit) de veículos articulados, e
+ *   NOT_REACHED() sinaliza ramos impossíveis nos switch sobre VehicleType.
+ */
+
 /* static */ bool ScriptEngine::IsValidEngine(EngineID engine_id)
 {
 	EnforceDeityOrCompanyModeValid(false);

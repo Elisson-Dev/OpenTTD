@@ -13,6 +13,21 @@
 #include "32bpp_base.hpp"
 #include "factory.hpp"
 
+/* [ESTUDO - CLASSE BASE CONCRETA 32BPP E PADRÃO FACTORY]
+ * Este cabeçalho declara `Blitter_32bppSimple` e sua fábrica `FBlitter_32bppSimple`.
+ * Além de ser um blitter utilizável, serve como classe pai para blitters mais avançados
+ * (como `Blitter_32bppOptimized`), que herdam `DrawColourMappingRect()` dela.
+ *
+ * Recursos de C++ e estruturas de dados em destaque:
+ * 1. Tipo aninhado privado (`struct Pixel`): agrupa os 6 canais (`r, g, b, a, m, v`) de
+ *    cada pixel codificado (AoS — Array of Structures). É simples de ler, mas ocupa 6 bytes
+ *    por pixel mesmo em áreas totalmente transparentes (problema resolvido pelo RLE).
+ * 2. Polimorfismo com `override`: implementa os métodos virtuais puros de `Blitter`
+ *    (`Draw`, `DrawColourMappingRect`, `Encode`, `GetName`).
+ * 3. Padrão Abstract Factory (`BlitterFactory`): desacopla a descoberta e criação do
+ *    blitter (`std::make_unique<Blitter_32bppSimple>()`) do motor de renderização.
+ */
+
 /** The most trivial 32 bpp blitter (without palette animation). */
 class Blitter_32bppSimple : public Blitter_32bppBase {
 	struct Pixel {

@@ -7,6 +7,21 @@
 
 /** @file multimap.hpp Multimap with deterministic ordering of items with equal keys. */
 
+/*
+ * [ESTUDO - ESTRUTURAS DE DADOS & ITERADOR COMPOSTO (`MultiMap`)]
+ * Por que o OpenTTD implementou seu próprio `MultiMap` (usado nos pacotes de
+ * carga em estações — Etapa 3, `cargopacket.h`) em vez de usar `std::multimap`?
+ *
+ * Para garantir **ordenação 100% determinística** (FIFO) entre itens com a mesma
+ * chave (`Tkey`): cada chave mapeia para uma `std::list<Tvalue>` dentro de um
+ * `std::map<Tkey, std::list<Tvalue>, Tcompare>`.
+ *
+ * O grande desafio didático aqui é `MultiMapIterator`: como "achatar" uma
+ * estrutura de 2 níveis (mapa externo + listas internas) em um ÚNICO iterador
+ * linear (`++it`, `--it`, `*it`, `it->...`) sem incorrer em Undefined Behavior
+ * ao comparar iteradores de listas diferentes (resolvido com a flag `list_valid`!).
+ */
+
 #ifndef MULTIMAP_HPP
 #define MULTIMAP_HPP
 
@@ -212,6 +227,14 @@ public:
 	}
 };
 
+/*
+ * [ESTUDO - C++ STL: Herança de Container e `equal_range`]
+ * `MultiMap` herda de `std::map<Tkey, std::list<Tvalue>, Tcompare>` e expõe
+ * `iterator` / `const_iterator` achatados, `Insert(key, val)` (sempre ao final
+ * da lista com `push_back`), `erase(it)` (removendo a entrada do mapa quando a
+ * lista fica vazia!) e `equal_range(key)` (retornando um par `[início, fim)`
+ * de todos os valores associados àquela chave em O(log N)).
+ */
 /**
  * Hand-rolled multimap as map of lists. Behaves mostly like a list, but is sorted
  * by Tkey so that you can easily look up ranges of equal keys. Those ranges are

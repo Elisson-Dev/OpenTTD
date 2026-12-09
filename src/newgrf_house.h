@@ -16,6 +16,21 @@
 #include "newgrf_spritegroup.h"
 #include "newgrf_town.h"
 
+/* [ESTUDO - COMPOSICAO DE ESCOPOS HIERARQUICOS (CASA -> CIDADE) NO SISTEMA NEWGRF]
+ * Este header declara os resolvers, o mapeamento de classes de casas e a API de desenho,
+ * animacao, contagem de edificios e callbacks de casas NewGRF (feature 07).
+ *
+ * Conceitos de C++ e arquitetura em destaque:
+ * 1. Composicao de escopos em HouseResolverObject (Self = house_scope, Parent = town_scope):
+ *    como toda casa pertence a uma cidade, VarSpriteGroupScope::Parent redireciona consultas
+ *    de variaveis NewGRF diretamente ao TownScopeResolver embutido, reutilizando toda a logica
+ *    de cidades sem duplicacao de codigo nem alocacoes dinamicas extras.
+ * 2. HouseClassMapping efemero: associa o par (grfid, class_id) a um HouseClassID global unico
+ *    apenas em memoria, evitando colisoes entre GRFs distintos sem precisar serializar a tabela.
+ * 3. Assinaturas com std::span<const uint> e argumentos padrao (regs100 = {}): oferecem acesso
+ *    somente-leitura seguro as contagens de casas e chamadas flexiveis para testes pre-construcao.
+ */
+
 /** Scope resolver for houses. */
 struct HouseScopeResolver : public ScopeResolver {
 	HouseID house_id;              ///< Type of house being queried.

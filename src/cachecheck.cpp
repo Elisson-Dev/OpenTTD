@@ -25,6 +25,20 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - VERIFICACAO DE CACHES E DETECCAO DE DESYNC]
+ * No OpenTTD, o multiplayer funciona em modelo deterministico (lockstep): todos os
+ * clientes executam os mesmos comandos e precisam manter o estado identico. Para
+ * acelerar a simulacao, dados derivados (estatisticas de cidades, infraestrutura de
+ * empresas, propriedades de veiculos e NewGRF) sao guardados em estruturas de cache.
+ *
+ * `CheckCaches()` aplica o padrao "snapshot, recalculo e comparacao": copia os caches
+ * atuais para `std::vector` (usando `emplace_back` para construir no lugar), forca a
+ * reconstrucao a partir dos dados base (`RebuildTownCaches`, `ConsistChanged`, etc.)
+ * e emite avisos de `Facility::Desync` se houver divergencia (`!=`).
+ * Note o atributo C++17 `[[maybe_unused]]` nas variaveis locais usadas apenas em
+ * `assert(...)`, evitando avisos do compilador em builds Release onde `assert` e removido.
+ */
+
 extern void AfterLoadCompanyStats();
 extern void RebuildTownCaches();
 

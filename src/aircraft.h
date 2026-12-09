@@ -7,6 +7,24 @@
 
 /** @file aircraft.h Base for aircraft. */
 
+/*
+ * [ESTUDO - ENTIDADE COMPOSTA & MÁQUINA DE ESTADOS DE AEROPORTOS (`Aircraft`)]
+ * Diferente de trens e caminhões, `Aircraft` herda diretamente de
+ * `SpecializedVehicle<Aircraft, VehicleType::Aircraft>` (não usa `GroundVehicle`).
+ *
+ * Três truques arquiteturais muito interessantes neste arquivo:
+ * 1. **Sombra e Rotor como Sub-Veículos (`AircraftSubType`)**: a sombra do avião
+ *    no solo (`AIR_SHADOW`) e a hélice do helicóptero (`AIR_ROTOR`) são objetos
+ *    `Aircraft` ligados na mesma corrente `Next()`! Assim o Algoritmo do Pintor
+ *    (Etapa 19) ordena automaticamente a sombra na altura do chão enquanto o avião
+ *    voa a `z = 120..360` pixels acima!
+ * 2. **Distância ao Quadrado (`cached_max_range_sqr`)**: guardar `alcance^2`
+ *    permite verificar se o aeroporto está no alcance com `dx*dx + dy*dy <= range_sqr`,
+ *    evitando calcular raiz quadrada (`sqrt`);
+ * 3. **Máquina de Estados de Aeroporto (`state`, `pos`, `previous_pos`)**:
+ *    controla hangar -> pátio -> pista -> decolagem -> voo -> espera -> pouso!
+ */
+
 #ifndef AIRCRAFT_H
 #define AIRCRAFT_H
 

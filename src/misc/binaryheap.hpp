@@ -7,6 +7,23 @@
 
 /** @file binaryheap.hpp Binary heap implementation. */
 
+/*
+ * [ESTUDO - ESTRUTURA DE DADOS CLÁSSICA: Min-Heap Binário (`CBinaryHeapT`)]
+ * Esta é a fila de prioridade que acelera o algoritmo **A\*** (YAPF, Etapa 4)
+ * entregando sempre o nó de menor custo estimado `f = g + h` em O(1) (`Begin()`)
+ * e inserindo/removendo em O(log N) (`Include`/`Shift`/`Remove`)!
+ *
+ * Por que o OpenTTD não usa `std::priority_queue` da STL?
+ * 1. `std::priority_queue` não permite remover/atualizar um elemento no MEIO da
+ *    fila (necessário no A* quando achamos um caminho mais curto para um nó aberto);
+ * 2. Aqui o topo é o MENOR elemento (*Min-Heap*), não o maior (*Max-Heap*).
+ *
+ * Truque clássico de implementação: o índice `0` de `std::vector<T *> data` é
+ * deixado vazio (`data.resize(1)`)! Com indexação começando em `1`:
+ * - Pai de `i` fica em `i / 2` (`HeapifyUp`);
+ * - Filhos de `i` ficam em `2 * i` e `2 * i + 1` (`HeapifyDown`)!
+ */
+
 #ifndef BINARYHEAP_HPP
 #define BINARYHEAP_HPP
 

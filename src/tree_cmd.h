@@ -12,6 +12,19 @@
 
 #include "command_type.h"
 
+/* [ESTUDO - DECLARACAO DE COMANDO E TRAITS DE REDE (DEF_CMD_TRAIT)]
+ * Cabecalho da camada de comandos de arvores. Expoe a funcao utilitaria PlaceTree
+ * (com argumento padrao keep_density = false) e o comando de simulacao CmdPlantTree,
+ * responsavel por plantar uma arvore ou uma area retangular/diagonal de arvores.
+ * Em C++ moderno e na arquitetura de comandos do OpenTTD:
+ * - A macro DEF_CMD_TRAIT vincula o identificador do enum Commands::PlantTree a sua
+ *   funcao executora CmdPlantTree, definindo metadados em tempo de compilacao via
+ *   especializacao de template (CommandTraits): flags (CommandFlag::Auto) e categoria
+ *   (CommandType::LandscapeConstruction).
+ * - Isso permite que Command<Commands::PlantTree>::Post(...) verifique os tipos dos
+ *   argumentos em tempo de compilacao e serialize o comando automaticamente na rede.
+ */
+
 void PlaceTree(TileIndex tile, uint32_t r, bool keep_density = false);
 
 CommandCost CmdPlantTree(DoCommandFlags flags, TileIndex tile, TileIndex start_tile, uint8_t tree_to_plant, bool diagonal);

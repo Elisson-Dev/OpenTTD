@@ -12,6 +12,29 @@
 
 #include "sound_driver.hpp"
 
+/* [ESTUDO - PADRAO NULL OBJECT E DRIVERS DE SOM]
+ * Este cabecalho implementa o padrao de projeto "Null Object" (Objeto Nulo)
+ * para efeitos sonoros no OpenTTD. Em vez de espalhar verificacoes como
+ * `if (sound_driver != nullptr)` por todo o motor do jogo (por exemplo, em
+ * servidores dedicados sem placa de som ou quando o jogador desativa o audio),
+ * o jogo instancia `SoundDriver_Null`, que respeita a mesma interface abstrata
+ * `SoundDriver`, mas executa operacoes vazias (no-op) de forma segura.
+ *
+ * Recursos de C++ em destaque:
+ * - Heranca publica e `override`: garante em tempo de compilacao que metodos
+ *   como `Start`, `Stop`, `GetName` e `HasOutput` sobrescrevem exatamente os
+ *   metodos virtuais da classe base `SoundDriver`.
+ * - `std::optional<std::string_view>` (C++17): modela um retorno que pode ser
+ *   uma mensagem de erro (sem alocar memoria na heap, pois `string_view` e
+ *   apenas uma visao nao-proprietaria de texto) ou `std::nullopt` indicando
+ *   sucesso na inicializacao.
+ * - Parametro anonimo `(const StringList &)`: omitir o nome do parametro evita
+ *   avisos do compilador sobre variaveis nao utilizadas em metodos vazios.
+ * - `FSoundDriver_Null` implementa o padrao Factory Method com prioridade `1`
+ *   (baixa, servindo como fallback) e retorna `std::unique_ptr<Driver>` via
+ *   `std::make_unique`, transferindo posse exclusiva sem vazamentos de memoria.
+ */
+
 /** Implementation of the null sound driver. */
 class SoundDriver_Null : public SoundDriver {
 public:

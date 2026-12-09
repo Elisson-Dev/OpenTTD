@@ -12,6 +12,17 @@
 
 #include "../saveload.h"
 
+/*
+ * [ESTUDO - LOG DE AUDITORIA (EVENT SOURCING) E VARIANTES DE MUDANCAS NO GAMELOG]
+ * O Gamelog registra o historico imutavel de eventos relevantes de um savegame (versao do jogo,
+ * alteracoes de configuracoes, adicao/remocao/movimentacao de NewGRFs e salvamentos de emergencia),
+ * essencial para diagnosticar bugs e dessincronizacoes em partidas multiplayer.
+ * - Cada sub-tabela abaixo (`_gamelog_mode_sl_compat` ate `_gamelog_emergency_sl_compat`) define
+ *   a ordem posicional de um tipo especifico de payload dentro de uma estrutura discriminada
+ *   (equivalente conceitual a uma `union` etiquetada ou `std::variant` serializada em disco).
+ * - Os nomes com prefixo pontuado (ex.: `"grfadd.md5sum"`, `"revision.slver"`) refletem campos
+ *   internos de structs aninhadas, mapeados por nome contra os descritores de `gamelog_sl.cpp`.
+ */
 /** Original field order for SlGamelogMode. */
 const SaveLoadCompat _gamelog_mode_sl_compat[] = {
 	SLC_VAR("mode.mode"),
@@ -79,6 +90,15 @@ const SaveLoadCompat _gamelog_emergency_sl_compat[] = {
 	SLC_VAR("is_emergency_save"),
 };
 
+/*
+ * [ESTUDO - COMPOSICAO DE EVENTOS DISCRIMINADOS (`ct` -> SUB-HANDLERS -> `action`)]
+ * Aqui as 11 sub-tabelas de mudancas convergem em dois niveis de agregacao hierarquica:
+ * - `_gamelog_action_sl_compat`: inicia pelo discriminador `"ct"` (change type) seguido por
+ *   cada variante (`"mode"`, `"revision"`, `"grfadd"`, ..., `"emergency"`), permitindo que o
+ *   motor de saveload despache apenas o sub-handler correspondente ao tipo de mudanca registrado.
+ * - `_gamelog_sl_compat`: encapsula cada acao com seu tipo (`"at"`), instante de simulacao
+ *   (`"tick"`) e a lista de mudancas (`"action"`), formando um historico cronologico completo.
+ */
 /** Original field order for SlGamelogAction. */
 const SaveLoadCompat _gamelog_action_sl_compat[] = {
 	SLC_VAR("ct"),

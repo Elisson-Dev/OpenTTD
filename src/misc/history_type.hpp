@@ -10,6 +10,20 @@
 #ifndef HISTORY_TYPE_HPP
 #define HISTORY_TYPE_HPP
 
+/* [ESTUDO - HISTORICO MULTI-RESOLUCAO EM TEMPO DE COMPILACAO (CONSTEXPR)]
+ * Os graficos de empresas, cidades e industrias no OpenTTD guardam 24 periodos mensais,
+ * trimestrais e anuais sem desperdicar memoria com dados duplicados.
+ * - HistoryRange usa construtores constexpr para montar em tempo de compilacao uma cadeia
+ *   encadeada (via ponteiro const HistoryRange *hr): HISTORY_MONTH -> HISTORY_QUARTER -> HISTORY_YEAR.
+ * - Otimizacao de armazenamento: os trimestres mais recentes podem ser calculados somando os
+ *   meses recentes ja guardados, entao 'records' armazena apenas os periodos mais antigos
+ *   que sairam da janela anterior, empacotando tudo em um unico bloco contiguo.
+ * - std::max({ ... }) em static constexpr calcula constantes (HISTORY_MAX_DIVISION e
+ *   HISTORY_RECORDS) antes mesmo do jogo rodar, permitindo definir o alias template
+ *   HistoryData<T> = std::array<T, HISTORY_RECORDS> (tamanho fixo, zero alocacoes no heap).
+ * - ValidHistoryMask (uint64_t): mascara de bits onde cada bit indica se o slot equivalente
+ *   ja contem um registro historico valido (empresas recem-fundadas nao tem 24 anos de dados).
+ */
 struct HistoryRange {
 	const HistoryRange *hr;
 	const uint8_t periods; ///< Number of periods for this range.

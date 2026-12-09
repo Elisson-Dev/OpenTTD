@@ -16,6 +16,23 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - PADRAO NULL OBJECT E GERACAO DINAMICA DE SCRIPT]
+ * Este arquivo aplica o padrao Null Object / Fail-Safe Fallback no subsistema
+ * de scripts: caso o usuario apague os diretorios `ai/` ou `game/` (ou falte
+ * uma IA referenciada por um savegame), o OpenTTD sintetiza em memoria uma
+ * classe Squirrel `DummyAI` / `DummyGS` que apenas registra a mensagem de erro
+ * traduzida, sem quebrar o restante do motor.
+ *
+ * Pontos de C++ moderno interessantes aqui:
+ * - `EscapeQuotesAndSlashesAndSplitOnNewLines()` usa `std::move` seguido de
+ *   `safe_message.clear()`: pelo padrao C++, um objeto movido fica em estado
+ *   valido porem nao especificado, entao limpar explicitamente antes de reusar
+ *   evita bugs sutis.
+ * - `dummy_script.reserve(...)` + `fmt::format` / `format_append` montam o
+ *   codigo-fonte Squirrel com poucas realocacoes, compilando-o direto da RAM
+ *   via `sq_compilebuffer` e `sq_call`.
+ */
+
 /* The reason this exists in C++, is that a user can trash their ai/ or game/ dir,
  *  leaving no Scripts available. The complexity to solve this is insane, and
  *  therefore the alternative is used, and make sure there is always a Script

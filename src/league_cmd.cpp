@@ -21,6 +21,18 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - POOLS RELACIONADOS, COMANDOS EM DUAS FASES E INVALIDACAO DE GUI]
+ * Implementa os comandos que permitem a GameScripts (`OWNER_DEITY`) criar e atualizar tabelas
+ * de liga (rankings personalizados) e seus elementos com links clicaveis para objetos do jogo.
+ * Conceitos de C++17 e arquitetura em destaque:
+ * 1) Pools acoplados por ID: `LeagueTablePool` e `LeagueTableElementPool` armazenam tabelas e
+ *    linhas separadamente, referenciando-se por IDs tipados (`LeagueTableID`, `LeagueTableElementID`).
+ * 2) Validacao polimorfica de alvos: `IsValidLink` inspeciona a discriminante `LinkType` e
+ *    consulta o pool correspondente (`Industry::IsValidID`, `Town::IsValidID`, etc.).
+ * 3) Padrao Command em duas fases (Teste vs Execucao): toda funcao valida permissoes e limites
+ *    antes de checar `flags.Test(DoCommandFlag::Execute)`, retornando `std::tuple` via lista
+ *    de inicializacao `{ CommandCost(), lt->index }` e notificando a UI com `InvalidateWindowData`.
+ */
 LeagueTableElementPool _league_table_element_pool("LeagueTableElement");
 INSTANTIATE_POOL_METHODS(LeagueTableElement)
 

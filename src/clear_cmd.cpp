@@ -27,6 +27,21 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - COMANDO DE DUAS FASES, LOOKUP CONSTEXPR E DESENHO ISOMETRICO]
+ * Este arquivo implementa o comportamento dos tiles de terreno livre (`TileType::Clear`):
+ * limpeza, calculo de custo, renderizacao isometrica e evolucao periodica do solo.
+ *
+ * Conceitos-chave de C++ e engenharia do OpenTTD visiveis aqui:
+ * - `static constexpr EnumIndexArray<Price, ClearGround, ClearGround::MaxSize>` cria
+ *   uma tabela de precos em tempo de compilacao indexada com seguranca pelo proprio enum.
+ * - `ClearTile_Clear` segue o padrao Command em duas fases: calcula o `CommandCost`
+ *   sempre (modo teste/estimativa) e so modifica o mapa quando `DoCommandFlag::Execute`
+ *   esta ativo.
+ * - `DrawRoughLandTile` usa `TileHash(ti->x, ti->y)` para variar sprites de forma
+ *   deterministica sem gastar bits extras no mapa, enquanto `DrawClearLandFence` agrupa
+ *   cercas com `StartSpriteCombine`/`EndSpriteCombine` e `SpriteBounds` para ordenacao 2.5D.
+ */
+
 /** @copydoc ClearTileProc */
 static CommandCost ClearTile_Clear(TileIndex tile, DoCommandFlags flags)
 {

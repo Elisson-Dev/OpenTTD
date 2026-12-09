@@ -7,6 +7,18 @@
 
 /** @file console_type.h Globally used console related types. */
 
+/*
+ * [ESTUDO - CONSOLE IN-GAME: Estados de Exibição e Constantes Semânticas]
+ * O OpenTTD possui um terminal interativo estilo Quake/Unix embutido no jogo
+ * (aberto pela tecla crase `` ` ``), usado tanto para depuração quanto para
+ * administrar servidores dedicados.
+ *
+ * Repare na boa prática das constantes abaixo (`CC_ERROR`, `CC_WARNING`,
+ * `CC_INFO`, `CC_COMMAND`): em vez de espalhar `TextColour::Red` ou `Yellow`
+ * por todo o código, dá-se **nomes semânticos** (pelo significado da mensagem).
+ * Assim, mudar a cor de avisos no projeto inteiro exige editar apenas 1 linha!
+ */
+
 #ifndef CONSOLE_TYPE_H
 #define CONSOLE_TYPE_H
 

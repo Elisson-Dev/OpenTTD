@@ -7,6 +7,23 @@
 
 /** @file viewport_type.h Types related to viewports. */
 
+/*
+ * [ESTUDO - ARQUITETURA DE CÂMERA 2.5D: `Viewport` e Dois Espaços de Coordenadas]
+ * Uma `Viewport` é uma "janela para o mundo" (tanto a tela principal quanto
+ * aquelas janelinhas extras que seguem um trem ou mostram uma cidade!).
+ *
+ * Observe os 2 sistemas de coordenadas dentro de `struct Viewport`:
+ * 1. **Tela física (`left`, `top`, `width`, `height`)**: onde o retângulo da
+ *    viewport aparece em pixels reais no monitor;
+ * 2. **Mundo virtual (`virtual_left`, `virtual_top`, `virtual_width`, `virtual_height`)**:
+ *    qual fatia da projeção isométrica do mapa ela enxerga (na escala `In4x`,
+ *    então `virtual_width = width << zoom`)!
+ *
+ * Além disso, `std::shared_ptr<LinkGraphOverlay> overlay` conecta a câmera
+ * diretamente ao subsistema LinkGraph (Etapa 10) para desenhar as linhas
+ * coloridas de fluxo de carga por cima do mapa!
+ */
+
 #ifndef VIEWPORT_TYPE_H
 #define VIEWPORT_TYPE_H
 
@@ -58,6 +75,21 @@ struct ViewportSign {
 	void MarkDirty(ZoomLevel maxzoom = ZoomLevel::Max) const;
 };
 
+/*
+ * [ESTUDO - ÍNDICE ESPACIAL (K-d Tree) & OCULTAÇÃO DE NOME EM C++ (`TrackedViewportSign`)]
+ * Um mapa gigante pode ter milhares de placas de nomes (cidades, estações,
+ * placas de texto). Testar todas a cada frame seria lento — por isso o OpenTTD
+ * indexa os `TrackedViewportSign` em uma **K-d Tree 2D** (`_viewport_sign_kdtree`),
+ * buscando em tempo logarítmico apenas as placas dentro da câmera atual!
+ *
+ * Detalhe didático de C++ em `UpdatePosition`: `TrackedViewportSign` define um
+ * método não-virtual com o mesmo nome da classe base `ViewportSign` (*name hiding*)
+ * e chama explicitamente a versão da base com `this->ViewportSign::UpdatePosition(...)`!
+ *
+ * Mais abaixo, `BB_HEIGHT_UNDER_BRIDGE = 6` e `BB_Z_SEPARATOR = 7` definem as
+ * caixas 3D (*Bounding Boxes*) usadas para ordenar o que fica EMBAIXO vs EM CIMA
+ * de pontes no algoritmo do pintor!
+ */
 /** Specialised ViewportSign that tracks whether it is valid for entering into a Kdtree */
 struct TrackedViewportSign : ViewportSign {
 	bool kdtree_valid = false; ///< Are the sign data valid for use with the _viewport_sign_kdtree?

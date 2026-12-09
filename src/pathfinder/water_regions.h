@@ -10,6 +10,25 @@
 #ifndef WATER_REGIONS_H
 #define WATER_REGIONS_H
 
+/*
+ * [ESTUDO - PATHFINDING HIERARQUICO PARA NAVIOS (WATER REGIONS 16x16)]
+ * Encontrar rotas para navios em oceanos abertos e historicamente caro para o
+ * algoritmo A*, pois ha milhares de tiles de agua sem paredes para guiar a busca.
+ *
+ * A solucao moderna do OpenTTD divide o mapa em regioes quadradas de 16x16 tiles
+ * (`WATER_REGION_EDGE_LENGTH = 16`, 256 tiles por regiao). Dentro de cada regiao,
+ * tiles de agua conectados entre si recebem o mesmo rotulo (`WaterRegionPatchLabel`),
+ * formando um grafo macroscopico muito menor que o mapa completo!
+ *
+ * Conceitos C++ destacados aqui:
+ * - `StrongType::Typedef`: cria tipos fortes distintos (`WaterRegionIndex` e
+ *   `WaterRegionPatchLabel`) para impedir que o compilador aceite misturar um
+ *   indice de regiao com um rotulo de ilha/lagoa.
+ * - Sobrecarga de construtores em `WaterRegionDesc`: permite construir uma
+ *   regiao tanto por `(x, y)` quanto diretamente a partir de `WaterRegionPatchDesc`.
+ * - Callback funcional (`std::function<void(const WaterRegionPatchDesc &)>`)
+ *   para visitar vizinhos sem precisar alocar um `std::vector` a cada chamada.
+ */
 #include "../core/strong_typedef_type.hpp"
 #include "../tile_type.h"
 

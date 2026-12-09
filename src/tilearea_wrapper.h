@@ -7,6 +7,19 @@
 
 /** @file tilearea_wrapper.h Tile area and iterator wrappers to allow mixing different tile area types. */
 
+/* [ESTUDO - CONCEPTS C++20, STD::VARIANT E POLIMORFISMO ESTÁTICO]
+ * Este cabeçalho permite manipular diferentes tipos de áreas do mapa (como
+ * OrthogonalTileArea e DiagonalTileArea) de forma uniforme sem herança virtual
+ * nem alocação dinâmica na heap. Recursos modernos de C++20 em destaque:
+ * - concept TileIterator: valida em tempo de compilação que um tipo possui *iter
+ *   retornando exatamente TileIndex (via std::same_as).
+ * - std::variant<Titer...> e std::visit: implementam polimorfismo fechado (type-safe
+ *   tagged union) com visitantes genéricos (operator()(const auto &)), despachando
+ *   operações de dereferência, incremento e begin() sem vtable.
+ * - Templates abreviados (TileIterator auto &&) suportam cópia e movimentação
+ *   (std::move) dos iteradores e áreas subjacentes com overhead mínimo.
+ */
+
 #ifndef TILEAREA_WRAPPER_H
 #define TILEAREA_WRAPPER_H
 

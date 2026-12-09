@@ -10,6 +10,18 @@
 #ifndef NEWGRF_PROPERTIES_H
 #define NEWGRF_PROPERTIES_H
 
+/* [ESTUDO - ENUM COM TIPO SUBJACENTE FIXO E CODIGOS BINARIOS NFO/ACTION 0]
+ * Este cabecalho mapeia os identificadores numericos de propriedades usados na
+ * Action 0 (definicao estatica) e no Callback 0x36 (alteracao dinamica de
+ * propriedades de veiculos: CBID_VEHICLE_MODIFY_PROPERTY).
+ * - enum PropertyID : uint8_t fixa o tamanho em exatamente 1 byte, casando com
+ *   o formato binario compacto da especificacao NewGRF/NFO.
+ * - Observe que varios enumeradores compartilham o mesmo valor hexadecimal
+ *   (ex.: 0x09 e velocidade em trens e custo operacional em veiculos rodoviarios):
+ *   em C++ isso e valido em enums, e em tempo de execucao o significado correto
+ *   e desambiguado pela feature/tipo de veiculo que dispara o callback.
+ */
+
 /**
  * List of NewGRF properties used in Action 0 or Callback 0x36 (CBID_VEHICLE_MODIFY_PROPERTY).
  * Names are formatted as PROP_<CLASS>_<NAME>

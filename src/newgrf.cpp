@@ -51,6 +51,21 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - NUCLEO DO DECODIFICADOR NEWGRF E RANGES COM PROJECOES (C++20)]
+ * Este e o coracao do subsistema NewGRF, responsavel por carregar, interpretar e
+ * validar arquivos de extensao (sprites, veiculos, industrias, strings e regras):
+ * 1. Encapsulamento e seguranca de tipos: _grf_files permanece privado ao modulo
+ *    e e exposto somente para leitura via std::span<const GRFFile> (zero copias);
+ *    _gted usa TypedIndexContainer<std::vector<...>, EngineID> para impedir que
+ *    inteiros arbitrarios sejam usados como indices de veiculos.
+ * 2. Algoritmos C++20 com projecoes: std::ranges::find(_grf_files, grfid,
+ *    &GRFFile::grfid) busca diretamente por um campo membro via ponteiro-para-membro,
+ *    substituindo lambdas verbosas por codigo declarativo e conciso.
+ * 3. Isolamento de falhas no parsing: GrfProcessingState rastreia arquivo e linha
+ *    NFO correntes, permitindo que DisableGrf desative apenas o GRF defeituoso e
+ *    registre GRFError com emplace sem comprometer o restante do jogo.
+ */
+
 /* TTDPatch extended GRF format codec
  * (c) Petr Baudis 2004 (GPL'd)
  * Changes by Florian octo Forster are (c) by the OpenTTD development team.

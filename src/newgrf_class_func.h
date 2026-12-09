@@ -11,6 +11,20 @@
 
 #include "table/strings.h"
 
+/* [ESTUDO - IMPLEMENTACAO DE TEMPLATES SEPARADA E ALGORITMOS DE std::ranges (C++20)]
+ * Este arquivo contem as definicoes dos metodos de template de NewGRFClass<Tspec, Tindex>.
+ * Ele e incluido apenas pelos arquivos .cpp que instanciam explicitamente cada classe
+ * (como estacoes ou aeroportos), evitando recompilar a implementacao em todo header consumidor.
+ *
+ * Conceitos de C++20 e boas praticas em destaque:
+ * 1. std::ranges::find com projecao (&NewGRFClass::global_id): busca uma classe pelo campo
+ *    global_id sem precisar escrever um lambda manual de comparacao.
+ * 2. std::ranges::count_if com lambda generico ([](const auto &cls)): conta classes visiveis
+ *    na UI de forma declarativa e legivel.
+ * 3. Gestao explicita de memoria (clear + shrink_to_fit em Reset) e uso de std::distance apos
+ *    emplace/insert para calcular indices consistentes com seguranca contra realocacao.
+ */
+
 /** Reset the classes, i.e. clear everything. */
 template <typename Tspec, typename Tindex>
 void NewGRFClass<Tspec, Tindex>::Reset()

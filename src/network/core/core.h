@@ -12,6 +12,20 @@
 
 #include "../network_crypto.h"
 
+/* [ESTUDO - CLASSE BASE POLIMÓRFICA DE SOCKETS, FRIEND E ENCRIPTAÇÃO]
+ * Define os pilares comuns a todos os manipuladores de socket (TCP e UDP) no OpenTTD:
+ * o enumerador de estado `NetworkRecvStatus` e a classe base `NetworkSocketHandler`.
+ * - `enum class NetworkRecvStatus : uint8_t`: codifica em 1 byte cada motivo de término ou
+ *   erro de recepção (`Okay`, `Desync`, `NewGRFMismatch`, `MalformedPacket`, `ConnectionLost`).
+ * - Destrutor virtual padrão (`virtual ~NetworkSocketHandler() = default;`): obrigatório em
+ *   classes base polimórficas para que `delete` / `std::unique_ptr<NetworkSocketHandler>`
+ *   execute o destrutor da subclasse concreta corretamente.
+ * - Encapsulamento seletivo (`friend struct Packet;`): concede acesso direto aos ponteiros
+ *   `std::unique_ptr<class NetworkEncryptionHandler>` (com forward declaration inline) apenas
+ *   à camada de serialização/criptografia de pacotes, mantendo o estado lógico (`has_quit`)
+ *   protegido para suportar fechamento virtual de sockets UDP sem conexão.
+ */
+
 bool NetworkCoreInitialize();
 void NetworkCoreShutdown();
 

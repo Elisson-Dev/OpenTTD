@@ -10,6 +10,19 @@
 #ifndef WIDGETS_MUSIC_WIDGET_H
 #define WIDGETS_MUSIC_WIDGET_H
 
+/* [ESTUDO - SEPARACAO DE CONTROLE DE REPRODUCAO E CURADORIA DE PLAYLISTS]
+ * Este cabeçalho declara dois contratos complementares do subsistema de áudio:
+ * `MusicTrackSelectionWidgets` (edição de playlists e escolha de conjunto
+ * musical) e `MusicWidgets` (jukebox principal com controles de transporte
+ * PREV/NEXT/STOP/PLAY, sliders de volume de música/efeitos e visor de faixa).
+ *
+ * Ambos os enums usam o tipo subjacente explícito `WidgetID` e compartilham
+ * conceitos de preset (`ALL`, `OLD`, `NEW`, `EZY`, `CUSTOM1`, `CUSTOM2`), mas
+ * empregam prefixos distintos (`WID_MTS_*` vs. `WID_M_*`). Em C++, essa
+ * convenção resolve o problema de vazamento de nomes de `enum` não escopados,
+ * preservando a conversão implícita direta para `WidgetID`.
+ */
+
 /** Widgets of the #MusicTrackSelectionWindow class. */
 enum MusicTrackSelectionWidgets : WidgetID {
 	WID_MTS_CAPTION,    ///< Window caption.

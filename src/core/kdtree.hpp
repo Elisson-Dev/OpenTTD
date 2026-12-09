@@ -7,6 +7,27 @@
 
 /** @file kdtree.hpp K-d tree template specialised for 2-dimensional Manhattan geometry. */
 
+/*
+ * [ESTUDO - GEOMETRIA COMPUTACIONAL: Árvore K-d 2D (`Kdtree`)]
+ * Como encontrar rapidamente a cidade mais próxima (`FindNearest`) ou todas as
+ * placas de texto visíveis na câmera (`_viewport_sign_kdtree`, Etapa 19) entre
+ * milhares de objetos no mapa sem varrer todos eles em O(N)?
+ *
+ * A **K-d Tree** (árvore k-dimensional) particiona o plano 2D alternando os eixos
+ * a cada nível de profundidade (`level % 2`: X nos níveis pares, Y nos ímpares)!
+ *
+ * Três detalhes excelentes de C++ de alta performance dentro desta classe:
+ * 1. **Arena Contígua em `std::vector<node>` + `free_list`**: em vez de ponteiros
+ *    `node *` espalhados na heap, filhos são índices `size_t` no vetor (excelente
+ *    para o cache da CPU!);
+ * 2. **`std::nth_element` + `std::partition` em `SelectSplitCoord`/`BuildSubtree`**:
+ *    encontra a mediana em tempo linear O(N) (*Quickselect*) para construir a
+ *    árvore perfeitamente balanceada em O(N log N);
+ * 3. **Armadilha clássica de `std::vector` (veja `InsertRecursive`)**: ao chamar
+ *    `AddNode`, o `std::vector` pode realocar memória — invalidando referências
+ *    `node &n` antigas! Por isso o código busca `this->nodes[node_idx]` novamente!
+ */
+
 #ifndef KDTREE_HPP
 #define KDTREE_HPP
 

@@ -16,6 +16,22 @@
 #include "strings_type.h"
 #include "town_type.h"
 
+/* [ESTUDO - TAGGED UNION COMPACTA, CONCEPTS E OPERATOR<=> (C++20)]
+ * Este cabecalho define `Source`, um identificador compacto (3 bytes uteis)
+ * que representa a origem ou destino de uma carga: industria, cidade ou sede
+ * de empresa, usado por pacotes de carga, estatisticas e noticias.
+ *
+ * Destaques de C++ e Arquitetura:
+ * - `static_assert(sizeof(SourceID) >= sizeof(...))`: verifica em tempo de
+ *   compilacao que `uint16_t` comporta `CompanyID`, `IndustryID` e `TownID`
+ *   sem truncamento.
+ * - Concepts (C++20) em abreviacao de template (`ConvertibleThroughBase auto`):
+ *   permite construir `Source` a partir de IDs fortemente tipados chamando
+ *   `.base()`, mantendo conversao segura e verificada no compilador.
+ * - Operador spaceship (`auto operator<=>(const Source &) const = default;`):
+ *   gera automaticamente `==`, `!=`, `<`, `<=`, `>` e `>=` em uma linha (C++20).
+ */
+
 /** Types of cargo source and destination */
 enum class SourceType : uint8_t {
 	Industry = 0, ///< Source/destination is an industry

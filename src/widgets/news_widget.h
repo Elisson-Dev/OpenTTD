@@ -12,6 +12,19 @@
 
 #include "../news_type.h"
 
+/* [ESTUDO - CONTRATO MULTILAYOUT DE NOTICIAS E HISTORICO DE MENSAGENS]
+ * Este cabeçalho define os IDs de `NewsWindow` (jornais e alertas do jogo) e
+ * `MessageHistoryWindow` (histórico rolável de mensagens recebidas).
+ *
+ * Um destaque arquitetural de `NewsWidgets : WidgetID` é o padrão de contrato
+ * único para múltiplos layouts: o mesmo `enum` declara IDs para jornais
+ * clássicos, notícias pequenas (`WID_N_CAPTION`, `WID_N_INSET`, `WID_N_MESSAGE`),
+ * comunicados de empresa (`WID_N_MGR_FACE`, `WID_N_MGR_NAME`) e anúncios de
+ * novos veículos (`WID_N_VEH_SPR`, `WID_N_VEH_INFO`, além do seletor opcional
+ * `WID_N_SHOW_GROUP_SEL`). Cada variante instancia apenas o subconjunto de
+ * widgets de que precisa, unificando o tratamento de eventos em uma só classe.
+ */
+
 /** Widgets of the #NewsWindow class. */
 enum NewsWidgets : WidgetID {
 	WID_N_PANEL,       ///< Panel of the window.

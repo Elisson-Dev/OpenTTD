@@ -14,6 +14,19 @@
 #include "newgrf.h"
 #include "tile_type.h"
 
+/* [ESTUDO - FERRAMENTAS DE DEPURACAO NEWGRF E CONCEPTS C++20 (auto CONSTRANGIDO)]
+ * Este header declara a interface das janelas de depuracao voltadas a autores de NewGRFs:
+ * o Inspetor de NewGRF (NewGRFInspectWindow) e o Alinhador/Seletor de Sprites (SpriteAligner).
+ *
+ * Conceitos de C++20 e estruturas de dados em destaque:
+ * 1. Abbreviated Function Templates com Concepts (ConvertibleThroughBase auto index):
+ *    sobrecargas como InvalidateNewGRFInspectWindow(..., ConvertibleThroughBase auto index)
+ *    aceitam qualquer StrongType (VehicleID, TileIndex, IndustryID, etc.) que exponha .base(),
+ *    convertendo-o automaticamente para uint sem precisar escrever sobrecargas manuais.
+ * 2. FlatSet<SpriteID>: conjunto ordenado sobre vetor contiguo que evita o overhead de nos
+ *    alocados individualmente (std::set) ao coletar sprites sob o pixel clicado no blitter.
+ */
+
 /** Current state of spritepicker */
 enum NewGrfDebugSpritePickerMode : uint8_t {
 	SPM_NONE,

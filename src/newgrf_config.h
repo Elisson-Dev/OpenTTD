@@ -7,6 +7,21 @@
 
 /** @file newgrf_config.h Functions to find and configure NewGRFs. */
 
+/*
+ * [ESTUDO - ARQUITETURA: Metadados, Integridade (MD5) e Configuração de Mods]
+ * Antes de carregar os gráficos e regras de um NewGRF em jogo, o OpenTTD precisa
+ * descobrir quais arquivos `.grf` existem no disco, mostrar seus nomes/parâmetros
+ * na tela de configuração e verificar compatibilidade ao abrir um savegame ou
+ * entrar em um servidor multiplayer.
+ *
+ * Este arquivo define:
+ * - `GRFIdentifier`: identidade dupla `GrfID` + `MD5Hash` (impressão digital
+ *   única do arquivo — garante que todos os jogadores no multiplayer tenham
+ *   exatamente a mesma versão do mod);
+ * - `GRFParameterInfo`: metadados dos parâmetros configuráveis pelo usuário;
+ * - `GRFConfig`: estado completo de um mod na lista de configuração.
+ */
+
 #ifndef NEWGRF_CONFIG_H
 #define NEWGRF_CONFIG_H
 
@@ -83,6 +98,17 @@ enum GRFPalette : uint8_t {
 };
 
 
+/*
+ * [ESTUDO - SEGURANÇA & VERSIONAMENTO: `GRFIdentifier` (ID Lógico + Hash MD5)]
+ * Por que guardar DOIS identificadores?
+ * - `grfid` identifica o "projeto" do mod (ex: "FIRS Industry Replacement Set");
+ * - `md5sum` é o hash MD5 de 16 bytes do conteúdo exato do arquivo `.grf`.
+ *
+ * Se um servidor usa a v4.1 e você só tem a v4.2, o `grfid` bate mas o `md5sum`
+ * difere! Em savegames singleplayer, o OpenTTD pode aceitar a versão mais nova
+ * como `GRFConfigFlag::Compatible` se o autor declarou `min_loadable_version`.
+ * No multiplayer, porém, exige-se correspondência exata para evitar desync!
+ */
 /** Basic data to distinguish a GRF. Used in the server list window */
 struct GRFIdentifier {
 	GrfID grfid; ///< GRF ID (defined by Action 0x08)
@@ -123,6 +149,13 @@ enum class GRFParameterType : uint8_t {
 
 /** Information about one grf parameter. */
 struct GRFParameterInfo {
+	/*
+	 * [ESTUDO - C++: Construtor `explicit`]
+	 * Sem `explicit`, o compilador C++ poderia converter silenciosamente um número
+	 * inteiro `5` em um objeto `GRFParameterInfo(5)` se você passasse `5` por
+	 * engano a uma função que espera `GRFParameterInfo`. Marcar construtores de
+	 * 1 argumento como `explicit` evita essas conversões implícitas acidentais.
+	 */
 	/**
 	 * Create a new empty GRFParameterInfo object.
 	 * @param nr The newgrf parameter that is changed.
@@ -154,6 +187,15 @@ struct GRFParameterInfo {
 struct GRFConfig {
 	static constexpr uint8_t MAX_NUM_PARAMS = 0x80;
 
+	/*
+	 * [ESTUDO - C++: Construtor Padrão, Cópia Customizada e `= delete`]
+	 * - `GRFConfig() = default;`: pede ao compilador para gerar o construtor vazio
+	 *   padrão (que deixaria de existir automaticamente só porque declaramos
+	 *   outros construtores abaixo);
+	 * - `GRFConfig &operator=(GRFConfig &rhs) = delete;`: PROÍBE atribuição por
+	 *   cópia (`cfgA = cfgB;`) em tempo de compilação porque a cópia padrão
+	 *   poderia deixar campos internos inconsistentes.
+	 */
 	GRFConfig() = default;
 	GRFConfig(const std::string &filename) : filename(filename) {}
 	GRFConfig(const GRFConfig &config);
@@ -214,6 +256,17 @@ extern GRFConfigList _grfconfig_newgame; ///< First item in list of default GRF 
 extern GRFConfigList _grfconfig_static;  ///< First item in list of static GRF set up
 extern uint _missing_extra_graphics;  ///< Number of sprites provided by the fallback extra GRF, i.e. missing in the baseset.
 
+/*
+ * [ESTUDO - C++: Interface de Callback (`NewGRFScanCallback`) e Move Semantics (`&&`)]
+ * 1. `NewGRFScanCallback` é uma interface polimórfica pura (`= 0`): como a
+ *    varredura de arquivos `.grf` no disco pode rodar em paralelo sem travar a
+ *    tela, quem chama `ScanNewGRFFiles(callback)` passa um objeto que será
+ *    notificado via `OnNewGRFsScanned()` assim que terminar.
+ * 2. Mais abaixo, `AppendToGRFConfigList(GRFConfigList &dst, std::unique_ptr<GRFConfig> &&el)`
+ *    usa `&&` (referência de *rvalue* — C++11) para sinalizar transferência de
+ *    posse (*move semantics*): o chamador entrega o `unique_ptr` via `std::move(...)`
+ *    e a lista passa a ser a nova dona daquela configuração na memória.
+ */
 /** Callback for NewGRF scanning. */
 struct NewGRFScanCallback {
 	/** Ensure the destructor of the sub classes are called as well. */

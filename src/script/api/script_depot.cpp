@@ -21,6 +21,23 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - VALIDAÇÃO DE PRÉ-CONDIÇÕES E DESPACHO DE COMANDOS DE DEPÓSITO]
+ * Este arquivo ilustra o fluxo canônico de leitura e mutação de estado do jogo
+ * a partir da API Squirrel:
+ * - Leitura segura com std::optional (C++17): GetName() valida se o ladrilho
+ *   (TileIndex) é um depósito ferroviário, rodoviário ou naval; caso contrário
+ *   retorna std::nullopt. Se válido, formata o texto com ::GetString() e o
+ *   higieniza via ::StrMakeValid().
+ * - Gerenciamento RAII de referência (ScriptObjectRef counter(name)): mantém o
+ *   objeto Text vivo durante SetName(), prevenindo destruição prematura.
+ * - Guardas declarativas (EnforceCompanyModeValid, EnforcePrecondition*):
+ *   checam modo de empresa, nulidade, codificação e limite UTF-8 de caracteres,
+ *   registrando o erro apropriado em ScriptError e retornando false em falha.
+ * - Comando tipado: ScriptObject::Command<Commands::RenameDepot>::Do(...) envia
+ *   a renomeação pelo pipeline determinístico de comandos do motor (compatível
+ *   com multiplayer e TestMode).
+ */
+
 /* static */ std::optional<std::string> ScriptDepot::GetName(TileIndex tile)
 {
 	if (!IsRailDepotTile(tile) && !IsRoadDepotTile(tile) && !IsShipDepotTile(tile)) return std::nullopt;

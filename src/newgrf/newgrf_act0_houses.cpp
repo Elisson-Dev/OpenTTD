@@ -20,6 +20,21 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - ACTION 0 DE CASAS, PADRAO PROTOTYPE E SINCRONIZACAO DE STREAM]
+ * Este arquivo processa a Action 0x00 do NewGRF para edificios urbanos (HouseSpec),
+ * permitindo desabilitar casas originais (substituto 0xFF) ou criar novas a partir
+ * de um edificio-base existente.
+ * - Padrao Prototype com smart pointer: ao ler a propriedade 0x08, o codigo usa
+ *   std::make_unique<HouseSpec>(*HouseSpec::Get(subs_id)) para clonar uma casa
+ *   original na heap com posse exclusiva (RAII), ajustando depois cores e flags.
+ * - Sincronizacao defensiva do leitor binario: se propriedades chegarem antes
+ *   da definicao 0x08 (housespec == nullptr), IgnoreTownHouseProperty() descarta
+ *   exatamente o numero de bytes esperado de cada propriedade para nao corromper
+ *   a leitura das acoes seguintes no fluxo do ByteReader.
+ * - Manipulacao de bits e enums: GB() extrai faixas de bits (ex.: anos min/max
+ *   em uma word) e BuildingFlags oferece operacoes seguras como Reset({...}).
+ */
+
 /**
  * Ignore a house property
  * @param prop Property to read.

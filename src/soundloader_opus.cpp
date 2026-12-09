@@ -19,6 +19,22 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - DECODIFICADOR OPUS, AUTO-REGISTRO E RAII COM BIBLIOTECA C]
+ * Este arquivo implementa o carregador de audio no formato Ogg Opus (suportado
+ * pelo formato novo de bancos de som e NewGRFs), usando a biblioteca C `opusfile`
+ * para decodificar streams comprimidos em PCM de 16 bits a 48 kHz mono.
+ *
+ * Destaques de C++ e Arquitetura:
+ * - Auto-registro estatico (`static SoundLoader_Opus instance{}`): ao construir
+ *   o singleton estatico, o construtor da classe base registra o loader no
+ *   `ProviderManager` com prioridade 10, sem precisar editar `soundloader.cpp`.
+ * - Wrapper RAII `AutoRelease<OggOpusFile, op_free>`: envolve o ponteiro bruto
+ *   C retornado por `op_open_memory` para chamar `op_free` automaticamente em
+ *   todos os caminhos de retorno (incluindo erros no meio do loop).
+ * - `reinterpret_cast<opus_int16 *>`: ponte controlada entre `std::byte` do
+ *   buffer C++ e o ponteiro de amostras inteiras esperado pela API C `op_read`.
+ */
+
 /** Opus sound loader. */
 class SoundLoader_Opus : public SoundLoader {
 public:

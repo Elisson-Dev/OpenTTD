@@ -15,6 +15,21 @@
 
 #include <CoreFoundation/CoreFoundation.h>
 
+/* [ESTUDO - ADAPTADOR DE FONTES NATIVO, MOVE SEMANTICS E OVERRIDE]
+ * Este cabecalho declara CoreTextFontCache, implementacao especifica para macOS
+ * da hierarquia polimorfica TrueTypeFontCache -> FontCache.
+ *
+ * Pontos-chave de C++ e arquitetura:
+ * - Encapsulamento de plataforma: esconde detalhes do framework CoreText
+ *   (CTFontDescriptorRef e CTFontRef) por tras da interface comum de FontCache,
+ *   expondo o handle bruto apenas via GetOSHandle() como const void *.
+ * - Posse exclusiva com RAII e semantica de movimento: os membros font_desc e font
+ *   usam CFAutoRelease<T>, e o construtor recebe CFAutoRelease<CTFontDescriptorRef> &&
+ *   (rvalue reference) para transferir a posse do descritor sem copiar ou vazar.
+ * - Seguranca polimorfica: metodos sobrescritos sao anotados com override, fazendo
+ *   o compilador validar que correspondem exatamente a metodos virtuais da base.
+ */
+
 class CoreTextFontCache : public TrueTypeFontCache {
 	CFAutoRelease<CTFontDescriptorRef> font_desc; ///< Font descriptor excluding font size.
 	CFAutoRelease<CTFontRef> font;                ///< CoreText font handle.

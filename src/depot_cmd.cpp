@@ -22,6 +22,23 @@
 
 #include "safeguards.h"
 
+/*
+ * [ESTUDO - RECEITA DE UM COMANDO REAL EM 2 FASES (`depot_cmd.cpp`)]
+ * Este arquivo de 78 linhas é o melhor "Olá, Mundo!" para ver na prática o
+ * **Padrão Command em 2 Fases** (estudado na Etapa 2 em `command_func.h` / `command.cpp`):
+ *
+ * Todo `Cmd*` do OpenTTD segue exatamente esta anatomia:
+ *   1. **Fase de Validação (sempre executada — tanto em Teste quanto em Execução)**:
+ *      - Nunca confie em IDs vindos da rede/cliente: use `Depot::GetIfValid(depot_id)`;
+ *      - Verifique permissão (`CheckTileOwnership`), tamanho UTF-8 (`Utf8StringLength`)
+ *        e unicidade (`IsUniqueDepotName`, percorrendo o Pool com `Depot::Iterate()`);
+ *      - Se algo falhar, retorne `CMD_ERROR` ou `CommandCost(STR_ERROR_...)` SEM
+ *        ter alterado nenhum dado do jogo!
+ *   2. **Fase de Execução (`if (flags.Test(DoCommandFlag::Execute))`)**:
+ *      - Só aqui o estado do jogo é modificado (`d->name = text`) e as janelas
+ *        afetadas são marcadas como sujas (`SetWindowDirty`) para redesenho!
+ */
+
 /**
  * Check whether the given name is globally unique amongst depots.
  * @param name The name to check.

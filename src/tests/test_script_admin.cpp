@@ -24,6 +24,23 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - RAII PARA AMBIENTE DE SCRIPTING, API DE PILHA SQUIRREL E std::optional]
+ * O OpenTTD usa a linguagem embutida Squirrel para Game Scripts e IAs, que se
+ * comunicam com ferramentas externas (Admin Port) trocando objetos JSON.
+ *
+ * Destaques de C++ e integracao com VMs de script neste arquivo:
+ * 1) `TestScriptController` usa RAII puro via composicao: os membros sao
+ *    construidos na ordem exata de declaracao (`game` -> `active` -> `engine`
+ *    -> `scope`) e destruidos na ordem inversa ao sair do `TEST_CASE`, ativando
+ *    automaticamente o alocador e o logger do Squirrel durante cada teste.
+ * 2) VM baseada em pilha (stack-based VM): a API C do Squirrel (`sq_push...`,
+ *    `sq_call`, `sq_gettype(vm, -1)`) usa indices negativos a partir do topo da
+ *    pilha (`-1` e o ultimo valor empilhado).
+ * 3) `std::optional<std::string>` + `std::nullopt` (C++17): modela de forma
+ *    explicita que uma conversao pode falhar (ex.: tentar converter uma classe
+ *    Squirrel ou um JSON com `float`, tipo nao suportado nos scripts do OpenTTD).
+ */
+
 /**
  * A controller to start enough so we can use Squirrel for testing.
  *
@@ -117,6 +134,15 @@ static std::optional<std::string> TestScriptEventAdminPort(const std::string &js
 	sq_close(vm);
 	return squirrel_json.dump();
 }
+
+/* [ESTUDO - RAW STRING LITERALS COM DELIMITADORES CUSTOMIZADOS (C++11)]
+ * Repare na sintaxe `R"sq(...)sq"` e `R"json(...)json"` nos testes abaixo:
+ * sao "Raw String Literals" do C++11. Tudo entre `(` e `)` e tratado literalmente,
+ * sem precisar escapar aspas duplas (`\"`) nem barras invertidas (`\\`).
+ * Os delimitadores customizados `sq` e `json` nao alteram o valor da string em
+ * tempo de execucao — servem tanto para evitar conflitos com `)"` dentro do texto
+ * quanto para documentar visualmente qual linguagem cada trecho representa.
+ */
 
 TEST_CASE("Squirrel -> JSON conversion")
 {

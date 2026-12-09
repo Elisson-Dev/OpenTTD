@@ -13,6 +13,22 @@
 #include "../../gfx_layout.h"
 #include "../../string_base.h"
 
+/* [ESTUDO - ITERADOR UNICODE, BIT-FIELDS E FABRICA PARAMETRIZADA PARA LAYOUT]
+ * Este cabecalho declara as abstracoes de texto localizado no macOS: o iterador
+ * de grafemas/palavras (OSXStringIterator), a fabrica de layout CoreText e
+ * funcoes de comparacao/busca sensiveis ao locale usando std::string_view.
+ *
+ * Pontos-chave de C++ e arquitetura:
+ * - Compactacao com bit-fields: struct CharInfo usa campos de 1 bit (word_stop : 1,
+ *   char_stop : 1) para marcar fronteiras de palavras e clusters de grafemas,
+ *   enquanto utf16_to_utf8 mapeia indices entre UTF-16 (CoreText) e UTF-8 (OpenTTD).
+ * - Traits de politica na fabrica: CoreTextParagraphLayoutFactory expoe CharType
+ *   (UniChar / UTF-16) e SUPPORTS_RTL = true para que templates genericos do
+ *   sistema de texto adaptem buffers e direcao em tempo de compilacao.
+ * - Conversao UTF-32 -> UTF-16 inline: AppendToBuffer() codifica caracteres fora
+ *   do BMP (>= 0x010000U) em pares substitutos (0xD800/0xDC00) verificando limites.
+ */
+
 /** String iterator using CoreText as a backend. */
 class OSXStringIterator : public StringIterator {
 	/** Break info for a character. */

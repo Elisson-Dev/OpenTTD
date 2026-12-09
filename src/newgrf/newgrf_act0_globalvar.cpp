@@ -32,6 +32,21 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - VARIAVEIS GLOBAIS, TABELAS DE TRADUCAO E TEMPLATES COM LAMBDAS]
+ * Este arquivo processa a Action 0x00 para variaveis globais do NewGRF (Feature 0x08),
+ * abrangendo tabelas de traducao (cargas, trilhos, estradas, bondes e badges),
+ * multiplicadores de preco, moedas e consulta de estado global em tempo de execucao.
+ * - Generics + Lambdas: LoadTranslationTable<T, TGetTableFunc>() parametriza tanto
+ *   o tipo do rotulo quanto uma expressao lambda que seleciona o std::vector<T>&
+ *   correspondente em GRFFile, eliminando duplicacao de codigo entre 4 tabelas.
+ * - Closures para mapeamento tardio: AddStringForMapping recebe uma lambda
+ *   capturando [curidx] para atualizar o nome da moeda somente quando as strings
+ *   do NewGRF forem resolvidas.
+ * - Duas fases (Reserve e Activation): especializa ambos os metodos de
+ *   GrfChangeInfoHandler<GrfSpecFeature::GlobalVar>, pois tabelas de traducao
+ *   precisam estar prontas ja na reserva e tambem durante a ativacao.
+ */
+
 /**
  * Load a cargo- or railtype-translation table.
  * @param first ID of the first translation table entry.

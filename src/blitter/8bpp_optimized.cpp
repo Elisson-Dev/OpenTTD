@@ -14,6 +14,20 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - BLITTER 8BPP OTIMIZADO (COMPRESSAO RLE E CACHE POR ZOOM)]
+ * Este arquivo implementa o blitter 8bpp-optimized, que acelera a renderizacao
+ * de sprites indexados (1 byte por pixel) combinando duas tecnicas classicas:
+ * 1) Compressao RLE (Run-Length Encoding) por linha: em vez de testar cada
+ *    pixel transparente em Draw(), Encode() grava pares (trans, pixels) que
+ *    permitem pular trechos transparentes via aritmetica de ponteiros (dst += trans)
+ *    e copiar trechos opacos em bloco com std::copy_n e std::fill_n.
+ * 2) Pre-calculo multi-zoom: SpriteData armazena um fluxo comprimido para cada
+ *    ZoomLevel configurado, indexado por offset[zoom], evitando reamostragem em tempo real.
+ * 3) Reuso de memoria e fabrica estatica: static ReusableBuffer<uint8_t> em Encode()
+ *    evita alocacoes repetitivas na heap, enquanto a instancia static FBlitter_8bppOptimized
+ *    registra automaticamente este blitter no gerenciador de fabricas na inicializacao.
+ */
+
 /** Instantiation of the 8bpp optimised blitter factory. */
 static FBlitter_8bppOptimized iFBlitter_8bppOptimized;
 

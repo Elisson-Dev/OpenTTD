@@ -13,6 +13,19 @@
 #include "core/geometry_type.hpp"
 #include "gfx_type.h"
 
+/* [ESTUDO - ALIAS DE FUNCAO, STD::OPTIONAL E SOBRECARGA INLINE ADAPTADORA]
+ * Este cabecalho declara a interface publica do controle deslizante (slider) horizontal.
+ *
+ * Recursos de C++ moderno em destaque:
+ * - `using SliderMarkFunc = std::optional<std::string>(int, int, int);`: alias de tipo
+ *   de funcao (mais legivel que `typedef` em C) usado como ponteiro de callback para
+ *   formatar rotulos opcionais nas marcas da escala.
+ * - Argumentos padrao (`soft_min = INT_MIN`, `soft_max = INT_MAX`): permitem restringir
+ *   visualmente faixas recomendadas sem obrigar todos os chamadores a informa-las.
+ * - Sobrecarga `inline` para `uint8_t &value`: adapta variaveis de 8 bits delegando toda
+ *   a matematica para a versao `int &`, evitando duplicacao de logica e sem custo extra.
+ */
+
 using SliderMarkFunc = std::optional<std::string>(int nmarks, int mark, int value);
 void DrawSliderWidget(Rect r, Colours wedge_colour, Colours handle_colour, TextColour text_colour, int min_value, int max_value, int nmarks, int value, SliderMarkFunc *mark_func, int soft_min = INT_MIN, int soft_max = INT_MAX);
 bool ClickSliderWidget(Rect r, Point pt, int min_value, int max_value, int nmarks, int &value);

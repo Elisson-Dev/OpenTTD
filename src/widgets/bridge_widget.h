@@ -10,6 +10,16 @@
 #ifndef WIDGETS_BRIDGE_WIDGET_H
 #define WIDGETS_BRIDGE_WIDGET_H
 
+/* [ESTUDO - CONTRATO DE LISTA ORDENAVEL E INDICES DENSO EM WIDGETID]
+ * BuildBridgeSelectionWidgets define o contrato simbolico de #BuildBridgeWindow,
+ * ilustrando o padrao recorrente de "lista rolavel e ordenavel" na GUI do OpenTTD:
+ * titulo (CAPTION), controles de direcao e criterio de ordenacao (DROPDOWN_*),
+ * area de exibicao (BRIDGE_LIST) e barra de rolagem pareada (SCROLLBAR).
+ * Ao especificar ": WidgetID", o compilador gera uma sequencia densa de indices
+ * inteiros a partir de 0 que mapeia diretamente para os nos da arvore NWidget,
+ * desacoplando a identidade logica de cada controle da sua geometria de tela.
+ */
+
 /** Widgets of the #BuildBridgeWindow class. */
 enum BuildBridgeSelectionWidgets : WidgetID {
 	WID_BBS_CAPTION,           ///< Caption of the window.

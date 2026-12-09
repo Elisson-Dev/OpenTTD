@@ -13,6 +13,23 @@
 #include "script_object.hpp"
 #include "../../timer/timer_game_economy.h"
 
+/* [ESTUDO - FACHADA TEMPORAL: TEMPO DE ECONOMIA VS. TEMPO DE CALENDÁRIO]
+ * ScriptDate atua como uma Fachada (Facade) puramente estática sobre o sistema
+ * de datas de economia (EconomyTime) do OpenTTD, herdando de ScriptObject.
+ *
+ * Conceitos arquiteturais e de C++ relevantes:
+ * - Separação entre Calendar-Time e Economy-Time: no modo wallclock, o jogo
+ *   mantém dois relógios independentes (calendário gregoriano para tecnologia e
+ *   ano econômico de 360 dias para finanças/produção); esta classe expõe as
+ *   datas do relógio econômico.
+ * - enum Date sem escopo com constante de sentinela: DATE_INVALID reutiliza
+ *   ::EconomyTime::INVALID_DATE.base(), mantendo fonte única de verdade entre o
+ *   núcleo C++ e a VM Squirrel (que trafega inteiros via SQInteger).
+ * - Restrição de API (@api -ai em GetSystemTime): impede que AIs leiam o relógio
+ *   do sistema operacional (o que quebraria o determinismo em partidas em rede),
+ *   liberando o recurso apenas para Game Scripts.
+ */
+
 /**
  * Class that handles all date related (calculation) functions.
  * @api ai game

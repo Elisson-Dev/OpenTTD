@@ -16,6 +16,22 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - SERIALIZACAO RECURSIVA SQUIRREL -> JSON E TESTABILIDADE]
+ * `ScriptAdmin` permite que Game Scripts enviem dados estruturados (tabelas
+ * Squirrel) para bots e ferramentas externas conectados a porta de administracao
+ * do servidor (`NetworkAdminGameScript`), serializados via `nlohmann::json`.
+ *
+ * Conceitos tecnicos relevantes neste arquivo:
+ * - Recursao segura sobre a pilha Squirrel: `ScriptAdminMakeJSON()` inspeciona
+ *   o tipo dinamico com `sq_gettype` (`OT_INTEGER`, `OT_STRING`, `OT_ARRAY`,
+ *   `OT_TABLE`, `OT_BOOL`, `OT_NULL`) e impoe o teto `SQUIRREL_MAX_DEPTH` (25)
+ *   para impedir estouro de pilha diante de tabelas aninhadas ou ciclicas.
+ * - Eficiencia: usa `std::string_view` na leitura da VM e `std::move(key)` /
+ *   `std::move(value)` ao inserir pares no objeto JSON, evitando copias extras.
+ * - Design para testes: `ScriptAdminMakeJSON` evita o qualificador `static`
+ *   propositalmente para ter ligacao externa e ser exercitada em testes unitarios.
+ */
+
 /**
  * Convert a Squirrel structure into a JSON object.
  *

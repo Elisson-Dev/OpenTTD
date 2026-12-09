@@ -18,6 +18,23 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - COMANDOS DE REDE, RAII E MODO DEITY EM TABELAS DE LIGA]
+ * Implementa ScriptLeagueTable, permitindo que Game Scripts criem e
+ * atualizem tabelas de classificacao (league tables) na interface do jogo.
+ * - RAII com ScriptObjectRef: objetos Text* vindos da VM Squirrel sao
+ *   envolvidos por ScriptObjectRef logo na entrada de cada metodo, garantindo
+ *   contagem de referencias segura (evita vazamento de memoria mesmo em
+ *   retornos antecipados por falha de pre-condicao).
+ * - Pre-condicoes e seguranca: EnforceDeityMode() restringe mutacoes ao
+ *   modo Deity (Game Script sem empresa), enquanto EnforcePrecondition() e
+ *   EnforcePreconditionEncodedText() validam IDs, ponteiros e links antes
+ *   de enviar comandos ao nucleo.
+ * - Padrao Command + Templates: ScriptObject::Command<Commands::...>::Do()
+ *   despacha acoes sincronizadas em rede de forma deterministica. Metodos
+ *   de criacao passam um callback de retorno (ex.: DoCommandReturnLeagueTableID)
+ *   e devolvem ::Begin() quando executados em modo de teste (test-mode).
+ */
+
 
 /* static */ bool ScriptLeagueTable::IsValidLeagueTable(LeagueTableID table_id)
 {

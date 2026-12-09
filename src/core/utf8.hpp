@@ -7,6 +7,25 @@
 
 /** @file utf8.hpp Handling of UTF-8 encoded data. */
 
+/*
+ * [ESTUDO - UNICODE & UTF-8: Por que `str.size()` NÃO é o número de letras!]
+ * Em C++, `std::string` guarda uma sequência de bytes (`char`). Na codificação
+ * **UTF-8** (padrão da web e do OpenTTD):
+ * - Letras ASCII (`'A'..'Z'`, `'0'..'9'`) ocupam **1 byte** (`0xxxxxxx`);
+ * - Acentos e símbolos (`'ç'`, `'ã'`, `'é'`) ocupam **2 bytes**;
+ * - Ideogramas (chinês/japonês) ocupam **3 bytes** e emojis ocupam **4 bytes**!
+ *
+ * Por isso `"ação"` tem 4 letras mas `size() == 6` bytes!
+ * Este arquivo resolve isso oferecendo:
+ * - `EncodeUtf8` / `DecodeUtf8` (marcados com `[[nodiscard]]` do C++17: o
+ *   compilador avisa se alguém chamar a função e ignorar o resultado);
+ * - `IsUtf8Part`: testa os 2 bits mais altos do byte (`GB(c, 6, 2) == 2`, ou
+ *   seja, `10xxxxxx` em binário — exatamente a marca de "byte de continuação"
+ *   da especificação UTF-8!);
+ * - `Utf8View`: uma visão leve com iterador compatível com a STL para percorrer
+ *   *codepoints* Unicode (`char32_t`) usando `for (char32_t c : Utf8View(texto))`.
+ */
+
 #ifndef UTF8_HPP
 #define UTF8_HPP
 
@@ -31,6 +50,18 @@ public:
 	Utf8View() = default;
 	Utf8View(std::string_view src) : src(src) {}
 
+	/*
+	 * [ESTUDO - C++ STL: Construindo um Iterador Bidirecional Personalizado]
+	 * Para que algoritmos da STL e o laço `for (auto c : Utf8View(s))` funcionem
+	 * com nossa classe, `Utf8View::iterator` define os *type traits* exigidos
+	 * (`value_type`, `difference_type`, `iterator_category`) e os operadores:
+	 * - `operator*()` (desreferência): decodifica o *codepoint* atual (`char32_t`);
+	 * - `operator++()` (pré-incremento, `++it`): avança até o próximo byte que
+	 *   NÃO seja de continuação (`!IsUtf8Part`) e retorna `iterator &`;
+	 * - `operator++(int)` (pós-incremento, `it++`): o parâmetro `int` sem nome é
+	 *   a convenção do C++ para diferenciar `it++` de `++it` (salva cópia antes);
+	 * - `operator--()` / `operator--(int)`: permite andar para trás também!
+	 */
 	/**
 	 * Bidirectional input iterator over codepoints.
 	 *

@@ -13,6 +13,19 @@
 #include "script_error.hpp"
 #include "../../station_type.h"
 
+/* [ESTUDO - CATALOGO DE ERROS BIT-SHIFTED E CONTRATO DE API MARITIMA]
+ * Declara ScriptMarine (@api ai game), fachada estatica para inspecao,
+ * construcao, remocao e consulta de custos de infraestrutura hidroviaria.
+ * - Codificacao de erros por categoria: ERR_MARINE_BASE desloca a categoria
+ *   ERR_CAT_MARINE por ERR_CAT_BIT_SIZE bits, reservando uma faixa exclusiva
+ *   de codigos de erro sem colisao com outros subsistemas; o comentario
+ *   [STR_ERROR_...] mapeia o erro C++ para o codigo da API Squirrel gerado.
+ * - Tag Doxygen @game @pre: sinaliza que, em Game Scripts, acoes de obra
+ *   exigem entrar em ScriptCompanyMode valido antes de construir/remover.
+ * - Enum BuildType: concentra os cinco tipos de construcao maritima para
+ *   consulta uniforme do preco base em GetBuildCost() retornando Money.
+ */
+
 /**
  * Class that handles all marine related functions.
  * @api ai game

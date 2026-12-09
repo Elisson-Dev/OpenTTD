@@ -14,6 +14,16 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - ENUMRANGE E INVARIANTES DE LACO EM CONSTRUTORES DE LISTA]
+ * O construtor de ScriptRailTypeList popula a colecao com os tipos de trilho
+ * disponiveis no contexto atual da VM:
+ * - EnforceDeityOrCompanyModeValid_Void() valida a pre-condicao de modo (empresa ou
+ *   GameScript/Deity) na variante _Void, propria para construtores sem valor de retorno.
+ * - is_deity e owner sao lidos uma unica vez antes do laco (hoisting de invariantes).
+ * - EnumRange(RAILTYPE_END) oferece iteracao segura por range-based for sobre o enum
+ *   RailType sem precisar de contadores inteiros nem casts manuais a cada iteracao.
+ */
+
 ScriptRailTypeList::ScriptRailTypeList()
 {
 	EnforceDeityOrCompanyModeValid_Void();

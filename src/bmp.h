@@ -13,6 +13,17 @@
 #include "gfx_type.h"
 #include "random_access_file_type.h"
 
+/* [ESTUDO - ESTRUTURAS DE DADOS DE CABECALHO BMP, TIPOS FIXOS E RAII]
+ * A interface do leitor BMP separa claramente metadados (`BmpInfo`) dos buffers
+ * decodificados (`BmpData`), expondo uma leitura em duas etapas (`BmpReadHeader`
+ * seguida de `BmpReadBitmap`) via referencias nao-nulas (`&`). Isso permite ao
+ * chamador inspecionar dimensoes e profundidade de cor antes de alocar ou
+ * decodificar os pixels.
+ * Em `BmpInfo`, inteiros de largura fixa (`uint32_t`, `uint16_t`) garantem
+ * correspondencia exata com campos binarios portaveis entre arquiteturas.
+ * Em `BmpData`, `std::vector<Colour>` e `std::vector<uint8_t>` aplicam RAII:
+ * a memoria da paleta e do bitmap e liberada automaticamente ao sair de escopo.
+ */
 struct BmpInfo {
 	size_t offset; ///< offset of bitmap data from .bmp file beginning
 	uint32_t width;        ///< bitmap width

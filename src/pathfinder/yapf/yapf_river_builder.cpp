@@ -16,6 +16,21 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - REUSO DO MOTOR A* (YAPF) NA GERACAO PROCEDURAL DE RIOS]
+ * Este arquivo mostra a versatilidade do YAPF baseado em politicas: o mesmo
+ * motor A* dos veiculos e reutilizado para esculpir rios durante a criacao
+ * do mapa, sem duplicar filas de prioridade nem tabelas hash.
+ * - `RiverBuilderTypes` atua como traits struct (usando `using`) e fornece
+ *   tipos minimos (`RiverBuilderFollower`, `DummyVehicle`) mais a politica
+ *   Null Object `CYapfSegmentCostCacheNoneT` (sem cache de segmentos).
+ * - `PfFollowNode` expande apenas vizinhos em declive (`RiverFlowsDown`) via
+ *   `EnumRange(DiagDirection::End)`, enquanto `PfCalcCost` soma ruido
+ *   aleatorio (`RandomRange`) para criar curvas naturais e `PfCalcEstimate`
+ *   usa distancia Manhattan com `assert` garantindo consistencia da heuristica.
+ * - Ao fim, percorre `node->parent` de volta e alarga rios principais com
+ *   `SpiralTileSequence`.
+ */
+
 /* River builder pathfinder node. */
 struct YapfRiverBuilderNode : CYapfNodeT<CYapfNodeKeyTrackDir, YapfRiverBuilderNode> {};
 

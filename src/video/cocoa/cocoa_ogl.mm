@@ -39,6 +39,19 @@
 #import <OpenGL/OpenGL.h>
 #import <OpenGL/gl3.h>
 
+/* [ESTUDO - IMPLEMENTACAO OBJECTIVE-C++ DO OPENGL VIA CORE ANIMATION (CAOpenGLLayer)]
+ * Implementa o backend OpenGL nativo do macOS combinando Objective-C (AppKit /
+ * QuartzCore) e C++ no mesmo arquivo .mm, sob a guarda #if defined(WITH_COCOA).
+ * Conceitos tecnicos em destaque:
+ * - Resolucao dinamica POSIX: GetOGLProcAddressCallback usa dlopen/dlsym no
+ *   OpenGL.framework e reinterpret_cast<OGLProc> para alimentar o OpenGLBackend.
+ * - Integracao Core Animation: OTTD_CGLLayer (subclasse de CAOpenGLLayer) configura
+ *   o formato de pixel OpenGL 3.2 Core (kCGLOGLPVersion_3_2_Core) e desenha o jogo
+ *   em drawInCGLContext: chamando metodos C++ (OpenGLBackend::Get()->Paint()).
+ * - Gerenciamento de memoria MRC (Manual Retain-Release): em OTTD_CGLLayerView,
+ *   a camada criada com alloc/init e atribuida a self.layer e liberada com [l release].
+ */
+
 static Palette _local_palette; ///< Current palette to use for drawing.
 
 /**

@@ -17,6 +17,19 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - VECTOR HANDLER, MIGRAÇÃO DE POSSE E RANGES::SORT COM PROJEÇÃO]
+ * Este arquivo serializa grupos de veículos (chunk "GRPS") e suas regras locais de
+ * autossubstituição de modelos (EngineRenew).
+ * - VectorSaveLoadHandler (CRTP): SlGroupEngineRenews herda toda a lógica de leitura e
+ *   escrita de vetores aninhados, exigindo apenas declarar description[] e retornar a
+ *   referência ao std::vector em GetVector(Group *g).
+ * - Migração em FixPointers(): antes de SaveLoadVersion::EngineRenewsOwnership, as regras
+ *   ficavam no pool legado _old_engine_renew_saveload_pool; aqui elas são filtradas com
+ *   uma lambda e transferidas para o vetor engine_renew_list do grupo dono.
+ * - C++20 std::ranges::sort com projeção (&EngineRenew::from): ordena o vetor pelo campo
+ *   from sem escrever comparador manual, garantindo a invariante para busca binária.
+ */
+
 /** Saveload handler for group engine renew entries. */
 class SlGroupEngineRenews : public VectorSaveLoadHandler<SlGroupEngineRenews, Group, EngineRenew> {
 public:

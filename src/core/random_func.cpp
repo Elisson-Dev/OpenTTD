@@ -7,6 +7,13 @@
 
 /** @file random_func.cpp Implementation of the pseudo random generator. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO]
+ * Implementa o algoritmo matemático do gerador pseudoaleatório determinístico (`Randomizer::Next`)
+ * e também um gerador criptograficamente seguro dependente do sistema operacional (`RandomBytesWithFallback`)
+ * usado para tokens/chaves de rede onde previsibilidade seria uma falha de segurança.
+ */
+
 #include "../stdafx.h"
 #include "random_func.hpp"
 #include "../debug.h"
@@ -34,6 +41,15 @@
 
 Randomizer _random, _interactive_random;
 
+/*
+ * [ESTUDO - O ALGORITMO DO PRNG E ROTAÇÃO DE BITS (std::rotr)]
+ * Todo o estado aleatório do jogo cabe em apenas 2 inteiros de 32 bits (`state[0]` e `state[1]`, 8 bytes!).
+ * - `std::rotr(x, k)` (C++20, cabeçalho `<bit>`): rotação circular de bits à direita ("rotate right").
+ *   Diferente do deslocamento comum (`>>`), que descarta os bits que saem pela direita, `rotr` coloca
+ *   esses bits de volta na extremidade esquerda, preservando toda a entropia!
+ * - `^` é o operador XOR bit-a-bit; `0x1234567F` é uma constante mágica para misturar os bits.
+ * Como só usa operações inteiras exatas de 32 bits, a sequência gerada é 100% idêntica em qualquer CPU!
+ */
 /**
  * Generate the next pseudo random number
  * @return the random number
@@ -78,6 +94,18 @@ uint32_t Random(const std::source_location location)
 }
 #endif /* RANDOM_DEBUG */
 
+/*
+ * [ESTUDO - CÓDIGO MULTIPLATAFORMA (#if / #elif) E ALEATORIEDADE CRIPTOGRÁFICA]
+ * Diferente de `Random()` (que PRECISA ser previsível/reproduzível), para segurança de rede e IDs únicos
+ * precisamos de bytes verdadeiramente imprevisíveis fornecidos pelo sistema operacional:
+ * - Windows: `BCryptGenRandom`
+ * - macOS / BSD: `arc4random_buf`
+ * - Linux (glibc >= 2.25): `getrandom`
+ * - Navegador (WebAssembly / Emscripten): `window.crypto.getRandomValues` via JS inline (`EM_ASM_INT`)
+ * Se nenhuma API existir (ou falhar), faz "fallback" para `InteractiveRandom()`.
+ * Repare no truque da variável `static Severity severity` abaixo: na 1ª falha loga como `Critical`,
+ * depois rebaixa para `Error` nas chamadas seguintes para não inundar o console!
+ */
 /**
  * Fill the given buffer with random bytes.
  *

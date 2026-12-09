@@ -13,6 +13,22 @@
 #include "script_object.hpp"
 #include "script_company.hpp"
 
+/* [ESTUDO - GUARDIÃO DE ESCOPO DE EMPRESA PARA GAME SCRIPTS]
+ * ScriptCompanyMode (@api game) permite que um Game Script assuma temporariamente
+ * o papel de uma empresa específica para executar comandos sujeitos a custos e
+ * regras normais de jogador, restaurando o contexto original ao ser destruído.
+ *
+ * Recursos de C++ e arquitetura em destaque:
+ * - Padrão RAII / Scope Guard: o estado anterior (::CompanyID last_company) fica
+ *   encapsulado como membro private, garantindo restauração determinística no
+ *   destrutor.
+ * - Operador de escopo global (::CompanyID): desambigua o tipo interno do motor
+ *   em relação ao enum aninhado ScriptCompany::CompanyID.
+ * - Destrutor com override (~ScriptCompanyMode() override): reforça em tempo de
+ *   compilação que estamos sobrescrevendo o destrutor virtual de ScriptObject,
+ *   essencial para destruição polimórfica correta pela VM Squirrel.
+ */
+
 /**
  * Class to switch the current company.
  * If you create an instance of this class, the company will be switched.

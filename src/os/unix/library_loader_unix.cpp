@@ -15,6 +15,21 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - CARREGAMENTO DINAMICO POSIX (DLFCN) E PORTABILIDADE EMSCRIPTEN]
+ * Este arquivo implementa os metodos dependentes de plataforma de LibraryLoader
+ * para sistemas Unix (Linux e macOS), permitindo carregar bibliotecas compartilhadas
+ * (.so/.dylib) e resolver simbolos em tempo de execucao via <dlfcn.h>.
+ *
+ * Pontos-chave de C/C++ e arquitetura:
+ * - API POSIX dlopen/dlsym/dlclose: OpenLibrary() usa RTLD_NOW (resolve todas as
+ *   dependencias imediatamente, falhando cedo) combinado com RTLD_LOCAL (impede que
+ *   simbolos da biblioteca carregada vazem para o espaco global do processo).
+ * - Tratamento de erros: falhas em dlopen() ou dlsym() registram a mensagem de
+ *   dlerror() em this->error, escondendo detalhes POSIX da classe LibraryLoader.
+ * - Adaptacao a WebAssembly (#if defined(__EMSCRIPTEN__)): fornece stubs seguros
+ *   que reportam erro claro sem tentar invocar carregamento dinamico indisponivel.
+ */
+
 /* Emscripten cannot dynamically load other files. */
 #if defined(__EMSCRIPTEN__)
 

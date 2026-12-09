@@ -17,6 +17,19 @@
 
 #include "../../fileio_type.h"
 
+/* [ESTUDO - CONTRATO DO SERVIDOR DE CONTEUDO E DESTRUTORES VIRTUAIS]
+ * Arquitetura: Especifica o protocolo binario PacketContentType e a classe base
+ * polimorfica NetworkContentSocketHandler para consulta de metadados (ID interno,
+ * ID externo, MD5) e download de pacotes do servidor BaNaNaS via TCP.
+ * Recursos de C++ moderno:
+ * - enum class PacketContentType : uint8_t combinado com a especializacao de
+ *   type trait IsEnumPacketType<PacketContentType> garante seguranca de tipos
+ *   na criacao de pacotes e estabilidade binaria no protocolo.
+ * - Note o destrutor ~NetworkContentSocketHandler() override: em C++, chamadas
+ *   virtuais dentro de destrutores sao resolvidas estaticamente (a subclasse ja
+ *   foi destruida), por isso CloseSocket() e invocado explicitamente com clareza.
+ */
+
 
 /**
  * Enum with all types of TCP content packets.

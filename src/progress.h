@@ -10,6 +10,17 @@
 #ifndef PROGRESS_H
 #define PROGRESS_H
 
+/* [ESTUDO - FUNCAO INLINE COM DECLARACAO EXTERN LOCAL]
+ * Este cabecalho fornece a interface publica para consultar e alterar o estado
+ * de progresso modal do jogo, minimizando acoplamento e custo de chamada.
+ * - extern dentro de funcao inline: declarar "extern bool _in_modal_progress"
+ *   no escopo interno de HasModalProgress() evita expor a variavel global para
+ *   modificacao acidental nos arquivos que incluem este header, ao mesmo tempo
+ *   que permite ao compilador expandir (inline) a leitura booleana sem overhead.
+ * - Encapsulamento funcional: apenas SetModalProgress() altera o estado,
+ *   centralizando a escrita e facilitando rastreamento e depuracao.
+ */
+
 /**
  * Check if we are currently in a modal progress state.
  * @return Are we in the modal state?

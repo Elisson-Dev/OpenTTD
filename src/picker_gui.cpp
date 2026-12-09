@@ -38,6 +38,21 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - REGISTRO RAII, MEYER'S SINGLETON E PARSING MODERNO EM C++17/20]
+ * Implementa a janela generica de selecao (Picker) usada por estacoes, objetos,
+ * pontos de passagem e paradas rodoviarias, com suporte a colecoes de favoritos,
+ * busca textual e filtros por badges de NewGRFs.
+ * - Meyer's Singleton e RAII: GetPickerCallbacks() usa um std::vector estatico
+ *   local para evitar o Static Initialization Order Fiasco; cada PickerCallbacks
+ *   se auto-registra no construtor e se remove no destrutor com std::ranges::find
+ *   (C++20), desacoplando o registro central das subclasses concretas.
+ * - Parsing eficiente sem alocacoes: PickerLoadConfig emprega std::string_view,
+ *   starts_with (C++20) e std::from_chars (C++17) com structured bindings
+ *   (auto [ptr, err]) para converter IDs sem custo de locale nem excecoes.
+ * - Composicao de filtros: TypeTagNameFilter combina std::optional (bdf/btf) e
+ *   callbacks polimorficos com ordenacao generica integrada a GUIList.
+ */
+
 static std::vector<PickerCallbacks *> &GetPickerCallbacks()
 {
 	static std::vector<PickerCallbacks *> callbacks;

@@ -36,6 +36,20 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - BACKEND OPENGL SOBRE SDL3 (CONTEXTO CORE E INVERSAO DE DEPENDENCIA)]
+ * Especializa VideoDriver_SDL_Base para acelerar a composicao final na GPU via
+ * OpenGL, reutilizando o nucleo compartilhado OpenGLBackend (src/video/opengl.h).
+ * Conceitos de C++ e arquitetura em destaque:
+ * - Inversao de dependencia por callback: AllocateContext() cria o contexto
+ *   OpenGL Core Profile via SDL3 e passa &GetOGLProcAddressCallback (que converte
+ *   SDL_GL_GetProcAddress com reinterpret_cast<OGLProc>) para OpenGLBackend::Create(),
+ *   desacoplando o renderer OpenGL da biblioteca de janelas (SDL3/Win32/Cocoa).
+ * - Gerenciamento de ciclo de vida: Start() encadeia inicializacao da classe base
+ *   (VideoDriver_SDL_Base::Start), criacao de contexto e alocacao de buffers,
+ *   fazendo rollback com this->Stop() em caso de erro em std::optional<std::string_view>.
+ * - Controle de VSync (SDL_GL_SetSwapInterval) e cache de cursores/animacao na GPU.
+ */
+
 static FVideoDriver_SDL_OpenGL iFVideoDriver_SDL_OpenGL; ///< The OpenGL SDL video driver.
 
 /**

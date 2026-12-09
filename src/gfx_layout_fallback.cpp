@@ -18,6 +18,22 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - IMPLEMENTAÇÃO FALLBACK DE LAYOUT, CLASSES ANINHADAS E std::span]
+ * Este arquivo fornece a implementação concreta portátil de `ParagraphLayouter`
+ * usada quando não há motor de shaping avançado (ou como último recurso),
+ * quebrando texto LTR em linhas e trechos de fonte uniforme (`VisualRun`).
+ *
+ * - Classes aninhadas e encapsulamento: `FallbackParagraphLayout`,
+ *   `FallbackVisualRun` e `FallbackLine` vivem integralmente no `.cpp`,
+ *   expostas externamente apenas via ponteiro base `std::unique_ptr<ParagraphLayouter>`.
+ * - Herança múltipla pragmática: `FallbackLine` herda de
+ *   `std::vector<FallbackVisualRun>` e de `ParagraphLayouter::Line`, unindo
+ *   armazenamento contíguo da STL à interface polimórfica (`override`).
+ * - Desempenho e C++20: `reserve(char_count)` + `emplace_back` evitam
+ *   realocações na montagem dos glifos, e os getters retornam `std::span<const ...>`
+ *   diretamente dos `std::vector` internos sem copiar nenhum dado.
+ */
+
 /*** Paragraph layout ***/
 /**
  * Class handling the splitting of a paragraph of text into lines and

@@ -16,6 +16,20 @@
 #include "saveload.h"
 #include "saveload_oldpool.h"
 
+/* [ESTUDO - CONTRATO INTERNO DO SUBSISTEMA DE SAVELOAD E HOOKS DE PÓS-CARGA]
+ * Este cabeçalho atua como a interface privada compartilhada apenas entre as unidades
+ * de tradução `*_sl.cpp` em `src/saveload/`, evitando poluir cabeçalhos públicos do jogo.
+ * - Coordenação de Pós-Carregamento (`AfterLoad*`): ao ler um savegame, os chunks
+ *   são carregados independentemente; referências cruzadas e reconstrução de invariantes
+ *   (veículos em duas fases, estações, linkgraphs, casas/cidades) são executadas depois
+ *   através destas funções declaradas aqui e orquestradas pelo loader principal.
+ * - Estruturas temporárias de migração: declara helpers de dados transitórios (nomes
+ *   antigos, motores temporários, waypoints/boias) e variáveis `extern` de estado do
+ *   savegame (`_savegame_type`, `_ttdp_version`, posição salva da câmera).
+ * - Aliases de template (`using`): `OldOrderPool` e `OldEngineRenewPool` especializam
+ *   `OldSaveLoadPool<T>` com sintaxe moderna de C++, reduzindo verbosidade e acoplamento.
+ */
+
 void InitializeOldNames();
 StringID RemapOldStringID(StringID s);
 std::string CopyFromOldName(StringID id);

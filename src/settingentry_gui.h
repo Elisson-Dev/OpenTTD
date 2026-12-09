@@ -14,6 +14,22 @@
 #include "settings_internal.h"
 #include "stringfilter_type.h"
 
+/* [ESTUDO - PADRAO COMPOSITE, HERANCA MULTIPLA E STATIC INLINE DO C++17]
+ * Declara a hierarquia de classes que modela a arvore visual de configuracoes:
+ * - Padrao Composite: BaseSettingEntry e o Componente abstrato (com destrutor
+ *   "virtual ~BaseSettingEntry() = default" e metodos virtuais puros "= 0"),
+ *   SettingEntry e a Folha (uma opcao individual) e SettingsPage combina
+ *   BaseSettingEntry + SettingsContainer por heranca multipla para representar
+ *   subpaginas recolhiveis (folded) contendo filhos polimorficos.
+ * - "static inline" (C++17) em circle_size e line_height: permite definir
+ *   membros estaticos compartilhados diretamente no cabecalho sem ODR extra.
+ * - Template de metodo "template <typename T> T *Add(T *item)" em
+ *   SettingsContainer: armazena como BaseSettingEntry* mas devolve o tipo
+ *   derivado T*, preservando a tipagem exata na construcao fluente da arvore.
+ * - "EnumBitSet<SettingEntryFlag, uint8_t>" e "std::string_view" (nao-dono):
+ *   compactam flags de UI e referenciam nomes na tabela estatica sem copias.
+ */
+
 /**
  * Flags for #SettingEntry
  * @note The #SEF_BUTTONS_MASK matches expectations of the formal parameter 'state' of #DrawArrowButtons

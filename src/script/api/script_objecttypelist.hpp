@@ -12,6 +12,15 @@
 
 #include "script_list.hpp"
 
+/* [ESTUDO - ESPECIALIZACAO DE SCRIPTLIST E DESACOPLAMENTO DE CABECALHOS]
+ * ScriptObjectTypeList segue o padrao de colecoes da API Squirrel do OpenTTD: herda
+ * publicamente de ScriptList e define apenas um construtor que popula a lista com
+ * todos os tipos de objetos validos. Toda a logica de filtragem, ordenacao e iteracao
+ * e reutilizada da classe base sem duplicacao de codigo.
+ * Note tambem o desacoplamento de compilacao: este header inclui apenas script_list.hpp,
+ * deixando a dependencia pesada de newgrf_object.h restrita ao arquivo .cpp.
+ */
+
 /**
  * Creates a list of valid object types.
  * @api ai game

@@ -29,6 +29,19 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - EXECUCAO DE GAMESCRIPT, TRADUCOES DINAMICAS E CALLBACK ASSINCRONO]
+ * `GameInstance` especializa `ScriptInstance` ("GS") para executar o GameScript ativo
+ * em sua própria VM Squirrel sob o contexto global de `OWNER_DEITY`.
+ * - Registro de API e localização (`RegisterAPI`): registra `SQGS_RegisterAll`, carrega
+ *   scripts de retrocompatibilidade (`Subdirectory::Gs`) e, diferencial exclusivo frente
+ *   às IAs, invoca `RegisterGameTranslation(*this->engine)` para expor strings
+ *   traduzidas (arquivos `.txt` da pasta `lang`) usadas em metas, histórias e janelas do cenário.
+ * - Callback de comandos (`CcGame`): retornado por `GetDoCommandCallback()`, encaminha
+ *   o resultado assíncrono do motor com `std::move(result_data)` para `DoCommandCallback`
+ *   e retoma a corrotina do script via `Continue()`.
+ * - Depuração: `Died()` abre `ShowScriptDebugWindow(OWNER_DEITY)` fora de savegames.
+ */
+
 
 GameInstance::GameInstance() :
 	ScriptInstance("GS")

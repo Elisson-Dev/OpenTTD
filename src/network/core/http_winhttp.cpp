@@ -20,6 +20,20 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - CLIENTE HTTP ASSINCRONO COM WINHTTP E MAQUINA DE ESTADOS]
+ * Arquitetura: Implementacao especifica para Windows da interface de download
+ * HTTP (ex.: BaNaNaS / verificacao de versao) usando a API nativa WinHTTP
+ * (HINTERNET) em modo assincrono, isolada do resto do jogo via HTTPThreadSafeCallback.
+ * Padroes e C++ moderno:
+ * - Maquina de estados orientada a eventos em WinHttpCallback(): cada evento
+ *   WINHTTP_CALLBACK_STATUS_* dispara o proximo passo assincrono (receber
+ *   cabecalhos -> consultar bytes -> ler dados) e limita redirecionamentos.
+ * - Semantica de movimentacao (std::wstring &&, std::string &&) evita copias de
+ *   URI e payload POST; new char[size] passa posse imediata a std::unique_ptr<char[]>.
+ * - Filas protegidas por std::mutex e flag std::atomic<bool> finished sincronizam
+ *   o ciclo de vida entre as threads internas da WinHTTP e a thread principal.
+ */
+
 static HINTERNET _winhttp_session = nullptr; ///< Currently running download session.
 
 /** Single HTTP request. */

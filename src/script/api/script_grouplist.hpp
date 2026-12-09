@@ -12,6 +12,19 @@
 
 #include "script_list.hpp"
 
+/*
+ * [ESTUDO - DUALIDADE DE ASSINATURA (#ifdef DOXYGEN_API) PARA SQUIRREL]
+ * `ScriptGroupList` especializa `ScriptList` para enumerar grupos da empresa.
+ * Conceitos de C++ e arquitetura presentes neste header:
+ * 1) Compilacao condicional para documentacao vs. VM (`#ifdef DOXYGEN_API`):
+ *    na linguagem dinamica Squirrel o construtor aceita uma funcao de filtro
+ *    e argumentos variadicos (`function filter_function, ...`), mas em C++ essa
+ *    assinatura nao e valida; por isso o compilador C++ ve apenas o wrapper
+ *    `ScriptGroupList(HSQUIRRELVM vm)`, que le os argumentos direto da pilha da VM.
+ * 2) Heranca de `ScriptList`: herda gratuitamente ordenacao, filtragem e
+ *    operacoes de conjunto ja implementadas na classe base.
+ */
+
 /**
  * Creates a list of groups of which you are the owner.
  * @note Neither ScriptGroup::GROUP_ALL nor ScriptGroup::GROUP_DEFAULT is in this list.

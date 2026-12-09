@@ -20,6 +20,21 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - GERADOR DE TABELAS DE CONFIGURACAO, BUFFER EM BLOCOS E REUSO INI]
+ * settingsgen e uma ferramenta de build que le definicoes declarativas (.ini)
+ * e gera o codigo C++ das configuracoes do OpenTTD. Dois padroes se destacam:
+ * 1) Bufferizacao em blocos fixos (OutputBuffer + OutputStore): em vez de
+ *    concatenar em uma unica std::string gigante (sujeita a realocacoes caras)
+ *    ou escrever parcialmente no disco antes de validar tudo, OutputStore
+ *    empilha blocos de 16 KB (OUTPUT_BLOCK_SIZE) usando std::vector::emplace_back
+ *    e fatiamento via std::string_view (copy/remove_prefix), gravando via
+ *    fwrite() apenas no final.
+ * 2) Desacoplamento por heranca (SettingsIniFile : IniLoadFile): reutiliza o
+ *    parser INI do motor sem depender do sistema de arquivos virtual do jogo
+ *    (Fio), sobrescrevendo OpenFile() com FileHandle::Open(..., "rb") em modo
+ *    binario para evitar distorcoes de ftell() em quebras de linha.
+ */
+
 /* Doxygen in error_func.h */
 [[noreturn]] void FatalErrorI(const std::string &str)
 {

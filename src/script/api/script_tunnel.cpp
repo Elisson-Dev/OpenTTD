@@ -18,6 +18,21 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - STRUCTURED BINDINGS E ENCADEAMENTO ASSINCRONO DE COMANDOS]
+ * Implementa ScriptTunnel, ilustrando recursos modernos de C++17 e o modelo
+ * assincrono de comandos em multiplos passos da API de scripts do OpenTTD.
+ * - C++17 Structured Bindings e std::tie: GetOtherTunnelEnd desempacota o par
+ *   retornado por ::GetTileSlopeZ com auto [start_tileh, start_z] e usa
+ *   std::tie(std::ignore, end_z) para descartar a inclinacao ao percorrer tiles
+ *   na direcao diagonal (DiagDirection) ate reencontrar a mesma altitude.
+ * - Encadeamento de comandos (Continuation-Passing Style): para tuneis
+ *   rodoviarios, BuildTunnel armazena o tile inicial via SetCallbackVariable e
+ *   encadeia 3 comandos separados (BuildTunnel -> BuildRoad na entrada ->
+ *   BuildRoad na saida) por meio de callbacks estaticos (_DoCommandReturn*).
+ * - Execucao cooperativa: enquanto cada comando aguarda processamento no jogo,
+ *   a VM Squirrel permanece suspensa e so retorna ao final da cadeia via
+ *   ScriptInstance::DoCommandReturn; NOT_REACHED() protege invariantes de modo.
+ */
 /* static */ bool ScriptTunnel::IsTunnelTile(TileIndex tile)
 {
 	if (!::IsValidTile(tile)) return false;

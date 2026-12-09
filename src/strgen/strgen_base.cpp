@@ -21,6 +21,21 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - NUCLEO DO STRGEN, HASH DE VERSAO (STD::ROTL) E MOVE SEMANTICS]
+ * strgen_base.cpp implementa a logica central independente de I/O de arquivos:
+ * - Organizacao em abas (tabs * TAB_SIZE): StringData armazena strings em um
+ *   vetor fixo por abas e CountInUse() apara posicoes nulas finais para gravar
+ *   arquivos .lng compactos.
+ * - Otimizacao com std::shared_ptr em StringData::Add(): copia o ponteiro para
+ *   o mapa e move (std::move(ls)) para o vetor, economizando uma operacao
+ *   atomica de contagem de referencias.
+ * - Compatibilidade de idiomas em StringData::Version(): calcula um hash
+ *   deterministico usando rotacao de bits std::rotl (C++20) e aritmetica de
+ *   ponteiros (cs.cmd - _cmd_structs) sobre nomes, indices e comandos de
+ *   formatacao do ingles mestre, permitindo ao OpenTTD detectar pacotes .lng
+ *   desatualizados ou incompativeis com a versao do binario.
+ */
+
 StrgenState _strgen;
 static bool _translated;              ///< Whether the current language is not the master language
 static std::string_view _cur_ident;

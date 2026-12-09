@@ -17,6 +17,15 @@
 #include "safeguards.h"
 
 
+/* [ESTUDO - MACROS DE CONCATENACAO DE TOKENS (##) E LIMPEZA COM #UNDEF]
+ * Cada tipo de aeroporto possui tabelas de movimentacao e automato definidas em
+ * table/airport_movement.h com nomes padronizados (_airport_moving_data_<nome>,
+ * _airport_entries_<nome>, _airport_fta_<nome>).
+ * A macro AIRPORT_GENERIC usa o operador de pre-processador "##" (token pasting)
+ * para colar "name" aos prefixos e instanciar objetos estaticos constantes
+ * AirportFTAClass sem repetir codigo. Logo apos o bloco de declaracoes, os
+ * "#undef" removem as macros para nao poluir o restante da unidade de traducao.
+ */
 /**
  * Define a generic airport.
  * @param name Suffix of the names of the airport data.
@@ -156,6 +165,20 @@ AirportFTA::AirportFTA(const AirportFTAbuildup &buildup) : blocks(buildup.blocks
 {
 }
 
+/* [ESTUDO - AUTOMATO FINITO DE AEROPORTO, VECTOR::RESERVE E UNIQUE_PTR]
+ * O trafego de avioes e helicopteros em aeroportos do OpenTTD e governado por
+ * um Automato de Estados Finitos (FTA — Finite State Automaton), onde cada
+ * posicao (hangar, taxiway, pista, terminal) possui transicoes e blocos de
+ * reserva que evitam colisoes:
+ *
+ * - AirportBuildAutomata converte a tabela estatica plana (AirportFTAbuildup)
+ *   em um std::vector<AirportFTA> (layout). Chamar layout.reserve(nofelements)
+ *   antes do laco evita realocacoes intermediarias e garante estabilidade dos
+ *   ponteiros durante a construcao com emplace_back().
+ * - Quando uma mesma posicao possui multiplas transicoes possiveis (ramificacoes),
+ *   elas sao encadeadas como uma lista ligada usando std::unique_ptr<AirportFTA>
+ *   (std::make_unique), garantindo posse exclusiva e liberacao automatica (RAII).
+ */
 /**
  * Construct the FTA given a description.
  * @param layout The vector to write the automata to.

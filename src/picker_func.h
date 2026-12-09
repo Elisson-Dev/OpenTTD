@@ -12,6 +12,19 @@
 
 #include "ini_type.h"
 
+/* [ESTUDO - DESACOPLAMENTO DE INTERFACE (NON-GUI HEADER) E CONST-CORRECTNESS]
+ * No OpenTTD, arquivos com sufixo _func.h expoem apenas funcoes livres de alto
+ * nivel, mantendo baixo acoplamento de compilacao entre subsistemas.
+ * - Fronteira entre configuracao e GUI: este cabecalho permite que o sistema de
+ *   leitura/gravacao do openttd.cfg carregue e salve favoritos dos seletores
+ *   (Pickers) sem precisar incluir picker_gui.h nem a arvore de widgets.
+ * - Const-correctness em referencias: PickerLoadConfig recebe const IniFile &
+ *   (prometendo nao modificar a estrutura lida), enquanto PickerSaveConfig recebe
+ *   IniFile & mutavel para gravar ou remover grupos de colecoes.
+ * - Invalidacao reativa: InvalidateAllPickerWindows notifica janelas abertas
+ *   para se atualizarem quando dados subjacentes mudam (ex.: troca de NewGRFs).
+ */
+
 void PickerLoadConfig(const IniFile &ini);
 void PickerSaveConfig(IniFile &ini);
 void InvalidateAllPickerWindows();

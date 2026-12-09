@@ -16,6 +16,22 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - ACTION 0 DE PONTES E ESPECIALIZACAO DE TEMPLATES]
+ * Este arquivo implementa o manipulador da Action 0x00 do formato NewGRF para
+ * modificar propriedades de pontes (BridgeSpec em _bridge[id]), como ano de
+ * disponibilidade, limites de comprimento, velocidade maxima, tabelas de sprites
+ * e bandeiras de pilares.
+ * - Especializacao explicita de template: ao final do arquivo,
+ *   GrfChangeInfoHandler<GrfSpecFeature::Bridges> especializa apenas Activation(),
+ *   pois pontes nao exigem reserva previa na fase Reserve().
+ * - Leitura binaria segura: ByteReader decodifica bytes, words, dwords e bytes
+ *   estendidos diretamente do fluxo binario do arquivo GRF.
+ * - Contêineres e tipos fortes em C++: sprite_table usa redimensionamento dinamico
+ *   com std::min<size_t>, std::size() verifica limites de pillar_flags, Clamp()
+ *   restringe anos validos e enums/bitmasks fortemente tipados (ControlFlag,
+ *   BridgePillarFlags, GRFStringID) evitam erros de conversao implicita.
+ */
+
 /**
  * Define properties for bridges
  * @param first Local ID of the first bridge.

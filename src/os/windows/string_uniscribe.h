@@ -16,6 +16,17 @@
 
 void UniscribeResetScriptCache(FontSize size);
 
+/* [ESTUDO - FACTORY/TRAITS DE LAYOUT, PARES SUBSTITUTOS UTF-16 E BITFIELDS]
+ * Define a fabrica e o iterador de strings baseados em Uniscribe para integracao
+ * generica com o subsistema de texto multiplataforma (gfx_layout.h / string_base.h).
+ * - Padrao Factory + Traits: UniscribeParagraphLayoutFactory expoe CharType (wchar_t),
+ *   SUPPORTS_RTL e metodos estaticos, permitindo que templates do motor selecionem o
+ *   backend de texto em tempo de compilacao e recebam std::unique_ptr<ParagraphLayouter>.
+ * - Manipulacao de bits em UTF-16: AppendToBuffer converte code points Unicode de 32
+ *   bits (char32_t >= 0x10000) em pares substitutos (surrogate pairs 0xD800/0xDC00).
+ * - Compactacao com bitfields: CharInfo empacota flags booleanas (word_stop : 1,
+ *   char_stop : 1), enquanto utf16_to_utf8 traduz indices UTF-16 para posicoes UTF-8.
+ */
 
 /**
  * Helper class to construct a new #UniscribeParagraphLayout.

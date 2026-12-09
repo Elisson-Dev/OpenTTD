@@ -10,6 +10,18 @@
 #ifndef TAR_TYPE_H
 #define TAR_TYPE_H
 
+/*
+ * [ESTUDO - SISTEMA DE ARQUIVOS VIRTUAL `.tar` E COMPARADOR TRANSPARENTE `std::less<>`]
+ * O OpenTTD le NewGRFs, cenarios e basesets diretamente de dentro de arquivos
+ * `.tar` sem precisar descompacta-los no disco: ao iniciar, ele varre os `.tar`
+ * uma unica vez e preenche `_tar_filelist` com `TarFileListEntry` (nome do `.tar`,
+ * deslocamento em bytes `position` e tamanho `size`). Para abrir um arquivo
+ * interno, basta fazer `fseek` direto para `position`!
+ *
+ * Note `std::map<std::string, ..., std::less<>>`: o comparador diamante
+ * `std::less<>` (C++14) habilita buscas heterogeneas (`find(std::string_view)`)
+ * evitando alocacoes de `std::string` temporarias a cada pesquisa.
+ */
 #include "core/enum_type.hpp"
 #include "fileio_type.h"
 

@@ -18,6 +18,17 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - EFEITOS DE TEXTO NO VIEWPORT, POOL EM VECTOR E RANGES C++20]
+ * Este modulo gerencia os textos flutuantes sobre o mapa (custos/lucros que
+ * sobem e indicadores de carga de estacoes). TextEffect herda de ViewportSign
+ * para integrar-se ao sistema de coordenadas virtuais e regioes sujas da tela.
+ * Em vez de alocar objetos individuais no heap, todos os efeitos ficam em um
+ * std::vector contiguo (_text_effects) com reuso de slots invalidos via
+ * std::ranges::find_if (C++20) e transferencia sem copia via std::move. A
+ * animacao vertical e dirigida de forma desacoplada por IntervalTimer<TimerWindow>
+ * com std::chrono::milliseconds e uma lambda, sujando o retangulo antigo e o
+ * novo a cada passo para redesenho parcial eficiente.
+ */
 /** Container for all information about a text effect */
 struct TextEffect : public ViewportSign {
 	TextEffectMode mode; ///< Type of text effect.

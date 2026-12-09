@@ -7,6 +7,14 @@
 
 /** @file intro_widget.h Types related to the intro widgets. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO]
+ * Convenção do OpenTTD: cada janela define os IDs dos seus botões/painéis em um arquivo
+ * `src/widgets/*_widget.h`. Cada constante (`WID_SGI_*`) conecta três lugares em `intro_gui.cpp`:
+ * 1. A árvore de layout (`_nested_select_game_widgets`) onde o botão é criado.
+ * 2. Os eventos (`OnClick`, `DrawWidget`, `OnInit`, `OnResize`) que identificam qual widget foi clicado.
+ * 3. `this->GetWidget<...>(WID_SGI_...)` para ler ou alterar o widget em tempo de execução.
+ */
 #ifndef WIDGETS_INTRO_WIDGET_H
 #define WIDGETS_INTRO_WIDGET_H
 

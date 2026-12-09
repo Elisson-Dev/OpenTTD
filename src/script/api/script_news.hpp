@@ -13,6 +13,18 @@
 #include "script_company.hpp"
 #include "../../news_type.h"
 
+/* [ESTUDO - ESPELHAMENTO DE ENUMS E CONTRATO DE NOTICIAS PARA GAME SCRIPT]
+ * Declara ScriptNews (@api game), interface exclusiva para Game Scripts
+ * emitirem noticias na barra/jornal do jogo.
+ * - Espelhamento seguro com to_underlying(): o enum NewsType expoe apenas um
+ *   subconjunto curado da enum class interna ::NewsType, extraindo seus
+ *   valores subjacentes sem duplicar constantes numericas manualmente.
+ * - Uniao discriminada na API Squirrel: como Squirrel nao possui std::variant,
+ *   Create() recebe o par (NewsReferenceType ref_type, SQInteger reference)
+ *   para vincular a noticia a um tile, estacao, industria ou cidade — e os
+ *   comentarios Doxygen documentam cada invariante (@pre) por tipo de alvo.
+ */
+
 /**
  * Class that handles news messages.
  * @api game

@@ -13,6 +13,20 @@
 #include "script_list.hpp"
 #include "script_tile.hpp"
 
+/* [ESTUDO - ESPECIALIZAÇÃO DE SCRIPTLIST POR CONSTRUTOR]
+ * ScriptDepotList segue o padrão adotado por todas as listas da API Squirrel
+ * (grupo @ingroup ScriptList): ela herda publicamente de ScriptList e define
+ * apenas um construtor especializado.
+ *
+ * Papel arquitetural:
+ * - Em vez de criar funções livres que retornam arrays, cada consulta de coleção
+ *   é modelada como uma subclasse cujo construtor popula o contêiner base.
+ * - Ao herdar de ScriptList, a instância já nasce com todo o repertório de
+ *   filtragem, ordenação e avaliação funcional (Valuate, KeepValue, Sort, etc.)
+ *   sem duplicar código, reaproveitando o enum ScriptTile::TransportType como
+ *   critério de filtro.
+ */
+
 /**
  * Creates a list of the locations of the depots (and hangars) of which you are the owner.
  * @api ai game

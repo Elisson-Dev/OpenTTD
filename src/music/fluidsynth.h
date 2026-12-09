@@ -12,6 +12,25 @@
 
 #include "music_driver.hpp"
 
+/* [ESTUDO - SINTETIZADOR FLUIDSYNTH E POLIMORFISMO DE DRIVERS]
+ * `MusicDriver_FluidSynth` conecta o subsistema de musica do OpenTTD a
+ * biblioteca FluidSynth, um sintetizador MIDI por software baseado em
+ * SoundFonts (`.sf2`), muito comum em sistemas Linux onde nao ha sintetizador
+ * MIDI por hardware configurado por padrao.
+ *
+ * Conceitos de C++ e arquitetura aqui demonstrados:
+ * - Polimorfismo via classe base abstrata (`MusicDriver`): o restante do jogo
+ *   chama `PlaySong`, `StopSong`, `IsSongPlaying` e `SetVolume` sem saber se
+ *   por tras existe FluidSynth, Win32 MIDI, CoreAudio ou `MusicDriver_Null`.
+ * - Passagem por referencia constante (`const StringList &param`,
+ *   `const MusicSongInfo &song`): evita copias caras de listas e structs,
+ *   garantindo que o driver apenas leia os dados de configuracao e da faixa.
+ * - Registro automatico pela Fabrica (`FMusicDriver_FluidSynth`): herda de
+ *   `DriverFactoryBase` com tipo `Driver::Type::Music` e prioridade `5`. Ao
+ *   receber `CreateInstance()`, fabrica o driver na heap encapsulado em
+ *   `std::unique_ptr<Driver>`, mantendo o ciclo de vida seguro via RAII.
+ */
+
 /** Music driver making use of FluidSynth. */
 class MusicDriver_FluidSynth : public MusicDriver {
 public:

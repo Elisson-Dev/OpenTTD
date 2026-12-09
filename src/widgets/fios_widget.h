@@ -10,6 +10,21 @@
 #ifndef WIDGETS_FIOS_WIDGET_H
 #define WIDGETS_FIOS_WIDGET_H
 
+/* [ESTUDO - CONTRATO UNIFICADO DE SALVAR E CARREGAR (FIOS)]
+ * FIOS (File I/O System) é o subsistema de listagem e manipulação de arquivos
+ * do OpenTTD. Este cabeçalho define os IDs de `SaveLoadWindow`, uma única
+ * janela reutilizada para salvar jogos, carregar saves, abrir cenários e
+ * importar heightmaps.
+ *
+ * Em vez de criar uma hierarquia complexa de subclasses para cada modo, o
+ * OpenTTD adota um padrão de layout adaptativo: um único `enum : WidgetID`
+ * reúne widgets comuns (ordenação, filtro, lista de diretórios, detalhes e
+ * checagem de NewGRFs) e widgets condicionais (como `WID_SL_SAVE_GAME` ou o
+ * contêiner seletor `WID_SL_CONTENT_DOWNLOAD_SEL`, que atua como uma pilha de
+ * seleção `NWID_SELECTION` para exibir ou ocultar partes da interface em tempo
+ * de execução).
+ */
+
 /** Widgets of the #SaveLoadWindow class. */
 enum SaveLoadWidgets : WidgetID {
 	WID_SL_CAPTION,                 ///< Caption of the window.

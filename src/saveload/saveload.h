@@ -7,6 +7,15 @@
 
 /** @file saveload.h Functions/types related to saving and loading games. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO: SERIALIZAÇÃO VERSIONADA E REFLEXÃO MANUAL EM C++20]
+ * O OpenTTD consegue abrir saves criados há mais de 20 anos (desde a versão 0.1!). Como?
+ * 1. `SaveLoadVersion`: enum monotônico (nunca reordenado) onde cada mudança no formato ganha um número.
+ * 2. Chunks (`ChunkHandler`): o arquivo `.sav` é dividido em blocos de 4 letras (`MAPS`, `VEHS`, `CAPA`...).
+ *    Chunks modernos (`Table`/`SparseTable`) gravam os nomes dos campos no cabeçalho do arquivo!
+ * 3. Reflexão manual com lambdas + `if constexpr` (`SaveLoad`): descrevemos uma única tabela de campos
+ *    por struct, e o motor usa a MESMA tabela para salvar, carregar e validar tipos em tempo de compilação!
+ */
 #ifndef SAVELOAD_H
 #define SAVELOAD_H
 
@@ -456,6 +465,16 @@ enum class ChunkType : uint8_t {
 /** Label/unique identifier for each of the chunks in the savegame. */
 using ChunkId = Label<struct ChunkIdTag>;;
 
+/*
+ * [ESTUDO - CHUNKS E CARREGAMENTO EM 2 PASSAGENS (`Load` + `FixPointers`)]
+ * Um savegame é formado por vários `ChunkHandler` (cada um com um ID de 4 letras, ex.: `"VEHS"`).
+ * Mas como salvar ponteiros de memória RAM (como `Vehicle *next` ou `OrderList *orders`) no disco?
+ * Endereços de RAM mudam a cada execução do programa! Solução clássica de serialização:
+ * 1. Ao SALVAR (`Save()`): cada ponteiro para um item de Pool é convertido em seu índice numérico no pool.
+ * 2. Ao CARREGAR — Passagem 1 (`Load()`): recria todos os objetos nos pools e guarda os índices lidos.
+ * 3. Ao CARREGAR — Passagem 2 (`FixPointers()`): depois que TODOS os chunks/pools já foram carregados,
+ *    converte os índices numéricos de volta para ponteiros reais na memória RAM!
+ */
 /** Handlers and description of chunk. */
 struct ChunkHandler {
 	ChunkId id; ///< Unique ID (4 letters).
@@ -631,6 +650,12 @@ enum class SLRefType : uint8_t {
 	LinkGraphJob = 11, ///< Load/save a reference to a link graph job.
 };
 
+/*
+ * [ESTUDO - TIPO NO ARQUIVO (`VarFileType`) vs TIPO NA MEMÓRIA (`VarMemType`)]
+ * Separar o tipo gravado no arquivo do tipo usado em memória permite evoluir o código sem quebrar
+ * saves antigos! Por exemplo: se um campo era `uint16_t` em 2006 e hoje é `uint32_t` na memória,
+ * o motor lê 2 bytes do arquivo (`VarFileType::U16`) e expande automaticamente para 4 bytes (`VarMemType::U32`)!
+ */
 /** The types/structures of data that can be stored in the file. */
 enum class VarFileType : uint8_t {
 	/* 4 bits allocated a maximum of 16 types for NumberType.
@@ -743,6 +768,21 @@ enum class SaveLoadType : uint8_t {
 	ReferenceVector = 12, ///< Save/load a vector of #SaveLoadType::Reference elements.
 };
 
+/*
+ * [ESTUDO - TRUQUE DO `+[]` EM LAMBDAS E REFLEXÃO MANUAL (`SLE_OBJECT_ADDRESS`)]
+ * Em C++, não existe reflexão automática para listar os campos de uma `struct`.
+ * Para descobrir onde cada campo mora dentro de um objeto sem usar `offsetof` inseguro:
+ * `+[] (const void *b, size_t) -> const auto * { return std::addressof(static_cast<const base *>(b)->variable); }`
+ * - Uma lambda sem captura `[]` pode ser convertida em um ponteiro de função comum colocando um `+` na frente!
+ * - `-> const auto *` preserva o tipo EXATO do campo (`const T *`)!
+ * - `std::addressof(...)` obtém o endereço real do campo mesmo se a classe sobrecarregar o operador `&`.
+ *
+ * Em `SaveLoad` logo abaixo:
+ * - `DetermineMemType<T, file_type>()` usa `if constexpr` + `static_assert` para validar em TEMPO DE
+ *   COMPILAÇÃO que o tipo na memória combina com o tipo no arquivo (ex.: proíbe salvar `bool` como string).
+ * - `ToAddressFunction` faz **type erasure** (apaga o tipo `T` virando `const void *`) para que todos os
+ *   campos (inteiros, strings, ponteiros, vetores) possam viver juntos na mesma tabela `SaveLoadTable`!
+ */
 /**
  * Macro to be able to pass the variable type and construct the SaveLoad::AddressFunction given a base class and variable name.
  * This is used as second parameter to all the SaveLoad 'constructor' functions.

@@ -44,6 +44,17 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - GUI DE TERRAFORMACAO, RAII E ITERACAO EM TILEAREA]
+ * Este arquivo implementa a barra de ferramentas de terraformacao (no jogo e no
+ * editor de cenarios) e o callback CcTerraform, que traduz o resultado do comando
+ * em feedback imediato ao usuario (efeito sonoro ou quadrado vermelho de erro).
+ * Nas ferramentas de edicao em area (deserto, rochas e terreno acidentado),
+ * observe tres padroes recorrentes no OpenTTD: o uso de Backup<bool> (idioma RAII
+ * para alterar variaveis globais como _generating_world e garantir restauracao),
+ * a iteracao range-based sobre TileArea (for (TileIndex tile : ta)) para varrer
+ * retangulos do mapa e a notificacao de redesenho via MarkTileDirtyByTile e
+ * InvalidateWindowClassesData.
+ */
 void CcTerraform(Commands, const CommandCost &result, Money, TileIndex tile)
 {
 	if (result.Succeeded()) {

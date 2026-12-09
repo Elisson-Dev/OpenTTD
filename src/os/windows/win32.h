@@ -10,6 +10,17 @@
 #ifndef WIN32_H
 #define WIN32_H
 
+/*
+ * [ESTUDO - INTERFACES COM std::string_view E std::span NA CAMADA WINDOWS]
+ * Este cabecalho declara os utilitarios especificos do Windows consumidos por
+ * outros subsistemas: controle do cursor do sistema (MyShowCursor com parametro
+ * padrao toggle = false), conversao bidirecional entre UTF-8 interno e UTF-16
+ * da Win32 (convert_from_fs e convert_to_fs) e comparacao/busca de texto
+ * sensivel a localidade (OTTDStringCompare, Win32StringContains). Repare no
+ * uso moderno de std::string_view, std::wstring_view (C++17) e std::span
+ * (C++20) para passar buffers de destino ja acompanhados de seu tamanho,
+ * eliminando o risco de estouro de buffer comum em pares (ponteiro, tamanho) C.
+ */
 bool MyShowCursor(bool show, bool toggle = false);
 
 std::string_view convert_from_fs(const std::wstring_view src, std::span<char> dst_buf);

@@ -13,6 +13,22 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - REGISTRO GLOBAL DE ERROS, STRING_VIEW E BITSHIFT DE CATEGORIAS]
+ * ScriptError traduz os StringIDs internos de erro do OpenTTD para códigos
+ * estáveis da API Squirrel (ScriptErrorType) e suas descrições textuais.
+ *
+ * Recursos de C++17 e padrões arquiteturais destacados aqui:
+ * - Tabelas de mapeamento estáticas (Registry): error_map (StringID -> código)
+ *   e error_map_string (código -> std::string_view) são preenchidos no arranque
+ *   via RegisterErrorMap*(); o uso de std::string_view evita alocações na hora
+ *   do registro, alocando std::string apenas sob demanda em GetLastErrorString().
+ * - Atributo [[fallthrough]] (C++17) em StringToError(): documenta explicitamente
+ *   ao compilador e ao leitor que a queda do case TEXT_TAB_SPECIAL para
+ *   TEXT_TAB_TOWN é intencional, evitando avisos de fallthrough acidental.
+ * - Decodificação por bitshift: GetErrorCategory() aplica >> ERR_CAT_BIT_SIZE
+ *   para recuperar a categoria a partir do código composto do último erro.
+ */
+
 ScriptError::ScriptErrorMap ScriptError::error_map = ScriptError::ScriptErrorMap();
 ScriptError::ScriptErrorMapString ScriptError::error_map_string = ScriptError::ScriptErrorMapString();
 

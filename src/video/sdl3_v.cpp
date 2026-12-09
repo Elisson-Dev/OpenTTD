@@ -43,6 +43,19 @@ void VideoDriver_SDL_Base::CheckPaletteAnim()
 	this->MakeDirty(0, 0, _screen.width, _screen.height);
 }
 
+/* [ESTUDO - BASE DO DRIVER SDL3 E WRAPPER RAII VARIADICO (SDLRange)]
+ * Implementa a camada comum VideoDriver_SDL_Base compartilhada pelos backends
+ * SDL3 (software e OpenGL): gerenciamento de janelas, monitores, eventos e
+ * acumulacao de areas sujas (MakeDirty une retangulos com BoundingRect).
+ * Destaque didatico em C++ moderno (C++17/20):
+ * - SDLRange<T> e um adaptador RAII nao-copiavel (construtor e atribuicao = delete)
+ *   que envolve APIs C da SDL3 (ex.: SDL_GetDisplays, SDL_GetFullscreenDisplayModes)
+ *   usando um construtor template variadico (template <typename Func, typename ... Args>).
+ * - Ao fornecer begin(), end() e size() constexpr e liberar automaticamente via
+ *   SDL_free() no destrutor, SDLRange permite iterar arrays C com range-based for
+ *   e algoritmos C++20 como std::ranges::find sem risco de vazamento de memoria.
+ */
+
 /**
  * Helper to map some SDL functions to behave like a std::range.
  * The kinds of functions this can be used on are those for which the last parameter is a reference to a count,

@@ -14,6 +14,18 @@
 #include "command_type.h"
 #include "company_type.h"
 
+/* [ESTUDO - API CRUD DE COMANDOS PARA GAMESCRIPTS E RETORNOS COM TUPLE]
+ * Declara os cinco comandos de ciclo de vida das tabelas de liga (criar tabela, criar/atualizar
+ * dados ou pontuacao e remover elemento) e registra suas traits de despacho em rede.
+ * Conceitos de C++17 e arquitetura em destaque:
+ * 1) `std::tuple<CommandCost, ID>`: os comandos de criacao devolvem o status/custo junto com
+ *    o novo ID alocado no pool (`LeagueTableID` ou `LeagueTableElementID`), mantendo a assinatura
+ *    funcional e limpa para o dispatcher de comandos.
+ * 2) `const EncodedString &`: transporta textos formatados e traduziveis de scripts pela rede
+ *    com seguranca, exigindo `CommandFlag::StrCtrl` nos metadados `DEF_CMD_TRAIT`.
+ * 3) Restricao `CommandFlag::Deity`: indica na arquitetura de comandos que estas operacoes sao
+ *    reservadas a entidade "Deity" (GameScripts), nunca acionadas diretamente por jogadores.
+ */
 std::tuple<CommandCost, LeagueTableID> CmdCreateLeagueTable(DoCommandFlags flags, const EncodedString &title, const EncodedString &header, const EncodedString &footer);
 std::tuple<CommandCost, LeagueTableElementID> CmdCreateLeagueTableElement(DoCommandFlags flags, LeagueTableID table, int64_t rating, CompanyID company, const EncodedString &text, const EncodedString &score, LinkType link_type, LinkTargetID link_target);
 CommandCost CmdUpdateLeagueTableElementData(DoCommandFlags flags, LeagueTableElementID element, CompanyID company, const EncodedString &text, LinkType link_type, LinkTargetID link_target);

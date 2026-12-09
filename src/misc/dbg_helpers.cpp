@@ -14,6 +14,21 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - SERIALIZACAO DE DEPURACAO, ANTI-RECURSAO E TABELAS DE NOMES]
+ * Este arquivo reune utilitarios para imprimir estruturas internas do motor
+ * (como caminhos do pathfinder) em texto legivel durante diagnosticos:
+ * 1) Sobrecarga de funcoes ValueStr() e TileStr(): convertem enums tipados
+ *    (Trackdir, DiagDirection, SignalType) e bitmasks usando tabelas estaticas
+ *    de std::string_view, to_underlying() e fmt::format().
+ * 2) DumpTarget e protecao contra ciclos em grafos/ponteiros: para evitar
+ *    recursao infinita ao serializar objetos interligados, NewTypeId() gera
+ *    IDs unicos por tipo via variavel static local; uma pilha (cur_struct)
+ *    mantem o caminho hierarquico ("pai.filho"); e o mapa known_names indexa
+ *    pares (type_id, const void *ptr). Ao reencontrar um endereco ja visitado,
+ *    FindKnownAsName() retorna std::optional<std::string> com "known_as.<nome>"
+ *    em vez de entrar em loop infinito.
+ */
+
 /** Trackdir & TrackdirBits short names. */
 static const std::string_view trackdir_names[] = {
 	"NE", "SE", "UE", "LE", "LS", "RS", "rne", "rse",

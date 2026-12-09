@@ -16,6 +16,19 @@
 #include "town_type.h"
 #include "signs_base.h"
 
+/* [ESTUDO - ARVORE K-D ESPACIAL, STD::VARIANT E OPERADOR SPACESHIP (C++20)]
+ * Especializa o container generico Kdtree para indexar bidimensionalmente (center, top) todos os
+ * rotulos desenhados no mapa (estacoes, waypoints, cidades e placas), acelerando consultas por
+ * retangulo visivel durante a renderizacao dos viewports.
+ * - Seguranca de tipos com std::variant (C++17): o campo 'id' substitui unions cruas de C,
+ *   armazenando StationID, TownID ou SignID com verificacao de tipo em conjunto com 'ItemType'.
+ * - Comparacao de tres vias (C++20): 'constexpr auto operator<=> const noexcept' gera ordenacao
+ *   forte (std::strong_ordering) lexicografica por tipo e identificador com custo minimo.
+ * - Functor e metodos fabrica: Kdtree_ViewportSignXYFunc atua como politica de extracao de eixos
+ *   (dim 0 = center, dim 1 = top) para o template Kdtree, enquanto MakeStation/MakeTown/etc.
+ *   encapsulam a construcao consistente de cada item indexado.
+ */
+
 struct ViewportSignKdtreeItem {
 	enum ItemType : uint16_t {
 		VKI_STATION,

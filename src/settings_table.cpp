@@ -62,6 +62,21 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - ARQUITETURA ORIENTADA A TABELAS E CALLBACKS DE CONFIGURACAO]
+ * Este arquivo instancia todas as tabelas de configuracao do OpenTTD (`SettingTable`)
+ * e implementa os callbacks executados quando o usuario visualiza ou altera opcoes.
+ *
+ * Conceitos de C++ e arquitetura em destaque:
+ * - Design orientado a dados (Data-Driven): os metadados das opcoes (chaves INI,
+ *   limites e padroes) vem de tabelas declarativas (`table/settings.h`), enquanto
+ *   funcoes `static` de callback isolam formatacao dinamica e efeitos colaterais na UI.
+ * - Inicializacao uniforme com chaves (`SettingTable _gui_settings{ ... };`): envolve
+ *   arrays constantes em visoes de tabela sem copiar dados.
+ * - C++17 e seguranca: atributo `[[maybe_unused]]` evita avisos em parametros nao usados
+ *   por callbacks especificos, `std::pair` retorna multiplos parametros de formatacao de
+ *   strings e `NOT_REACHED()` documenta caminhos inalcancaveis em `switch`.
+ */
+
 SettingTable _company_settings{ _company_settings_table };
 SettingTable _currency_settings{ _currency_settings_table };
 SettingTable _difficulty_settings{ _difficulty_settings_table };

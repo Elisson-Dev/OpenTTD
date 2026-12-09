@@ -17,6 +17,15 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - DESCRITORES DECLARATIVOS DE SAVELOAD]
+ * No OpenTTD, a persistência de dados usa reflexão manual declarativa: em vez de escrever
+ * dezenas de leituras/escritas binárias imperativas, descrevemos os campos em um array
+ * constante (`static const SaveLoad`). Cada entrada usa o template `SaveLoad::Variable<...>`
+ * para definir o tipo no arquivo (`VarFileType::Bool`), o nome da coluna na tabela do save
+ * e o deslocamento do campo na struct via macro `SLE_OBJECT_ADDRESS` (incluindo subcampos
+ * como `magic_bulldozer.been_used`). O argumento opcional `SaveLoadVersion::StationRatingCheat`
+ * indica a partir de qual versão do formato de save aquele campo passou a existir.
+ */
 static const SaveLoad _cheats_desc[] = {
 	SaveLoad::Variable<VarFileType::Bool>("magic_bulldozer.been_used", SLE_OBJECT_ADDRESS(Cheats, magic_bulldozer.been_used)),
 	SaveLoad::Variable<VarFileType::Bool>("magic_bulldozer.value", SLE_OBJECT_ADDRESS(Cheats, magic_bulldozer.value)),
@@ -39,6 +48,15 @@ static const SaveLoad _cheats_desc[] = {
 };
 
 
+/* [ESTUDO - CHUNK HANDLER E COMPATIBILIDADE COM SAVES ANTIGOS]
+ * `CHTSChunkHandler` herda de `ChunkHandler` e sobrescreve (`override`) os métodos virtuais
+ * `Save()` e `Load()` para o bloco ("chunk") identificado pela tag de 4 letras "CHTS".
+ * Em `Load()`, `SlCompatTableHeader` adapta saves antigos (sem cabeçalho de nomes) para a
+ * lista de descritores atual. Para saves anteriores a `TableChunks`, a quantidade de cheats
+ * variava sem mudar a versão do arquivo; o laço lê apenas `count` descritores em `oslt` e
+ * transfere a posse do `std::vector` com `std::move(oslt)` — recurso de C++11 que move o
+ * buffer interno em tempo O(1) em vez de copiar todos os elementos.
+ */
 struct CHTSChunkHandler : ChunkHandler {
 	CHTSChunkHandler() : ChunkHandler("CHTS", ChunkType::Table) {}
 

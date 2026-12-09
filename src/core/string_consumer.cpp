@@ -20,6 +20,22 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - PARSER ZERO-COPY, ENDIANNESS PORTAVEL E COMPILACAO CONDICIONAL]
+ * StringConsumer implementa leitura sequencial sobre um buffer nao-proprietario
+ * (std::string_view) sem alocar memoria ao fatiar trechos via substr().
+ * 1) Reuso entre binario principal e ferramentas de build: diretivas
+ *    #if defined(STRGEN) || defined(SETTINGSGEN) redirecionam LogError() para
+ *    FatalErrorI() em vez de DebugPrint(), usando rvalue reference (std::string &&)
+ *    e std::move para evitar copias da mensagem de erro.
+ * 2) Leitura binaria portavel (PeekUint16LE/32LE/64LE): converte cada byte para
+ *    uint8_t antes dos deslocamentos de bits (<< 8, << 16, ...) para impedir
+ *    extensao de sinal de char com sinal e evitar leitura desalinhada dependente
+ *    da endianness da CPU.
+ * 3) C++17 moderno: structured bindings (auto [data, len] = EncodeUtf8(c)) e
+ *    inicializador no if (else if (size_type max_len = GetBytesLeft(); ...))
+ *    mantem o escopo de variaveis auxiliares enxuto e legivel.
+ */
+
 /* static */ const std::string_view StringConsumer::WHITESPACE_NO_NEWLINE = "\t\v\f\r ";
 /* static */ const std::string_view StringConsumer::WHITESPACE_OR_NEWLINE = "\t\n\v\f\r ";
 

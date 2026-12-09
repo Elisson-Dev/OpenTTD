@@ -10,6 +10,19 @@
 #ifndef NETWORK_CORE_UDP_H
 #define NETWORK_CORE_UDP_H
 
+/*
+ * [ESTUDO - PROTOCOLO UDP SEM CONEXAO E ESPECIALIZACAO DE TYPE TRAIT]
+ * Diferente do TCP (orientado a conexao e confiavel, usado para jogar a partida),
+ * o UDP envia datagramas rapidos e sem conexao — ideal para descobrir servidores
+ * na rede local (LAN) via `broadcast`.
+ *
+ * Observe a especializacao explicita `template <> struct IsEnumPacketType<PacketUDPType>`:
+ * esse "type trait" funciona como um selo em tempo de compilacao autorizando o
+ * serializador `Packet` a aceitar valores de `PacketUDPType` como cabecalho de
+ * pacote (protegendo contra passagem acidental de enums aleatorios).
+ * No destrutor `~NetworkUDPSocketHandler() override`, o socket e fechado
+ * automaticamente (RAII).
+ */
 #include "address.h"
 #include "packet.h"
 

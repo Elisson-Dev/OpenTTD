@@ -26,6 +26,20 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - SERIALIZAÇÃO DE COMPANHIAS, C++20 RANGES E PÓS-CARREGAMENTO]
+ * Este arquivo cuida da persistência das companhias, da conversão do formato antigo
+ * de rosto do gerente (uint32_t bit-packed) e da reconstrução de dados derivados.
+ * - C++20 e C++17 na prática: FindFaceVar usa std::ranges::find_if com uma lambda
+ *   capturando [type, name], enquanto ConvertFromOldCompanyManagerFace usa declarações
+ *   if-init (if (auto var = FindFaceVar(...); var != nullptr)) para restringir o escopo
+ *   do ponteiro ao bloco condicional.
+ * - Extração de campos de bits: HasBit e GB decodificam gênero, etnia e traços faciais
+ *   do inteiro legado de 32 bits para o sistema extensível baseado em FaceSpec.
+ * - Dados derivados em AfterLoadCompanyStats(): em vez de salvar contadores redundantes
+ *   de infraestrutura (trilhos, sinais, aeroportos), o jogo zera e recalcula tudo
+ *   iterando o mapa (Map::Iterate()), garantindo consistência absoluta após o load.
+ */
+
 /**
  * Search for a face variable by type and name.
  * @param style Face style to find variable in.

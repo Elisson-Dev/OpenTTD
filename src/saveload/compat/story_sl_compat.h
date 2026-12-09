@@ -12,6 +12,20 @@
 
 #include "../saveload.h"
 
+/* [ESTUDO - COMPATIBILIDADE DE CHUNKS RELACIONAIS (STORY BOOK)]
+ * Define as tabelas de compatibilidade retroativa para os chunks do Livro de
+ * Historias (Story Book), recurso usado por Game Scripts para apresentar
+ * paginas e objetivos aos jogadores. Como o modelo e relacional (1:N), ha dois
+ * arrays `const SaveLoadCompat[]`: `_story_pages_sl_compat` para as paginas e
+ * `_story_page_elements_sl_compat` para os elementos vinculados a cada pagina.
+ *
+ * Cada entrada `SLC_VAR` informa ao desserializador a ordem exata em que os
+ * campos eram gravados antes dos cabecalhos de tabela. Como curiosidade de
+ * engenharia de software em bases reais: o include guard `SAVELOAD_COMPAT_STORE_H`
+ * contem um pequeno erro de grafia historico ("STORE" em vez de "STORY"), que
+ * nao causa conflito enquanto permanecer unico no projeto.
+ */
+
 /** Original field order for _story_page_elements_desc. */
 const SaveLoadCompat _story_page_elements_sl_compat[] = {
 	SLC_VAR("sort_value"),

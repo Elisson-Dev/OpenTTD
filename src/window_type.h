@@ -7,6 +7,17 @@
 
 /** @file window_type.h Types related to windows. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO: IDENTIFICAÇÃO DE JANELAS NA GUI]
+ * O OpenTTD não usa janelas nativas do Windows/Linux para a interface interna do jogo: ele desenha
+ * seu próprio sistema de janelas sobre a tela principal (como um mini sistema operacional!).
+ *
+ * Cada janela aberta é identificada de forma única pelo par `(WindowClass, WindowNumber)`:
+ * - `WindowClass`: o TIPO da janela (ex.: barra principal, detalhes de veículo, finanças da empresa).
+ * - `WindowNumber`: qual INSTÂNCIA específica (ex.: `VehicleID` do trem, `CompanyID` da empresa, ou `0`
+ *   quando só pode existir uma janela daquela classe).
+ * Assim, clicar duas vezes no mesmo trem traz a janela existente para frente em vez de abrir duplicada!
+ */
 #ifndef WINDOW_TYPE_H
 #define WINDOW_TYPE_H
 
@@ -763,6 +774,18 @@ enum GameOptionsInvalidationData : uint8_t {
 
 struct Window;
 
+/*
+ * [ESTUDO - CONVERSÃO FLEXÍVEL COM TEMPLATES E CONCEPTS (`WindowNumber`)]
+ * Como `WindowNumber` pode representar um `VehicleID`, `TownID`, `CompanyID`, `TileIndex`, um
+ * `enum class` ou um `int` comum, esta struct encapsula um `int32_t` e fornece:
+ * - Construtores sobrecarregados aceitando `int32_t`, qualquer StrongType (`ConvertibleThroughBase auto`)
+ *   ou qualquer `enum class` (`requires is_scoped_enum_v<T>`).
+ * - Operador de conversão template (`template <typename T> operator T() const`) que converte de volta
+ *   automaticamente para o tipo esperado pelo código da janela!
+ *
+ * Logo abaixo, `EventState` (`Handled` vs `NotHandled`) implementa o padrão **Cadeia de Responsabilidade**:
+ * se uma janela não tratou uma tecla/evento (`NotHandled`), o sistema passa o evento adiante (ex.: atalhos globais).
+ */
 /**
  * Number to differentiate different windows of the same class. This number generally
  * implicitly passes some information, e.g. the TileIndex or Company associated with

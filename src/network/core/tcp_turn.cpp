@@ -13,6 +13,18 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - HANDSHAKE TURN E PARADA IMEDIATA PARA TRANSICAO DE PROTOCOLO]
+ * Arquitetura: Despacha os pacotes de controle do servidor TURN (relay usado
+ * quando conexao direta e STUN falham por causa de NATs restritivos/simetricos).
+ * Padroes e C++ moderno:
+ * - ReceivePackets() usa limite pequeno (MAX_PACKETS_TO_RECEIVE = 4) e interrompe
+ *   o loop assim que HandlePacket() retorna false. Esse detalhe e critico: ao
+ *   receber ServerConnected, o socket passa a retransmitir trafego bruto de jogo,
+ *   e ler pacotes adicionais como TURN corromperia o inicio da sessao multiplayer.
+ * - Mantem o padrao uniforme de std::unique_ptr<Packet> na fila de leitura e
+ *   stubs virtuais fail-closed chamando ReceiveInvalidPacket() por seguranca.
+ */
+
 /**
  * Handle the given packet, i.e. pass it to the right
  * parser receive command.

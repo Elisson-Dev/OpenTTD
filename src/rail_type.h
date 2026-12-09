@@ -13,6 +13,20 @@
 #include "core/enum_type.hpp"
 #include "core/label_type.hpp"
 
+/* [ESTUDO - STRONG TYPING COM TAGS, BITSET DE 64 BITS E CONSTEXPR]
+ * Define o vocabulario basico de tipos ferroviarios (RailType) compartilhado por
+ * todo o motor (simulacao, NewGRFs, pathfinders e GUI).
+ * - Phantom/Tag Type: Label<struct RailTypeLabelTag> cria um tipo forte distinto
+ *   para rotulos de 4 bytes ("RAIL", "ELRL", "MONO", "MGLV"), impedindo em tempo
+ *   de compilacao misturar rotulos ferroviarios com rodoviarios ou de carga.
+ * - Limite alinhado a arquitetura: enum RailType : uint8_t suporta ate 64 tipos
+ *   (RAILTYPE_END = 64, mais sentinela INVALID_RAILTYPE = 0xFF), permitindo que
+ *   using RailTypes = EnumBitSet<RailType, uint64_t> represente conjuntos inteiros
+ *   de tipos compativeis/disponiveis em uma unica palavra de 64 bits.
+ * - Valor sentinela constexpr: INVALID_RAILTYPES{UINT64_MAX} e avaliado em
+ *   tempo de compilacao sem custo em execucao.
+ */
+
 using RailTypeLabel = Label<struct RailTypeLabelTag>;
 
 static const RailTypeLabel RAILTYPE_LABEL_RAIL{"RAIL"};

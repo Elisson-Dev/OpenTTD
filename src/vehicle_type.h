@@ -7,6 +7,12 @@
 
 /** @file vehicle_type.h Types related to vehicles. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO]
+ * Define o identificador de veículo (`VehicleID`), os tipos de veículos do jogo (`VehicleType`)
+ * e declarações antecipadas de toda a hierarquia de classes (`Vehicle`, `Train`, `RoadVehicle`,
+ * `Ship`, `Aircraft`, `EffectVehicle` e `DisasterVehicle`).
+ */
 #ifndef VEHICLE_TYPE_H
 #define VEHICLE_TYPE_H
 
@@ -18,6 +24,16 @@ using VehicleID = PoolID<uint32_t, struct VehicleIDTag, 0xFF000, 0xFFFFF>;
 
 static const int GROUND_ACCELERATION = 9800; ///< Acceleration due to gravity, 9.8 m/s^2
 
+/*
+ * [ESTUDO - HIERARQUIA DE VEÍCULOS E CURIOSIDADE ARQUITETURAL]
+ * Repare que além dos 4 veículos que empresas podem comprar (abaixo de `CompanyEnd`: trem, rodoviário,
+ * navio e avião), o OpenTTD também usa o mesmo sistema de veículos para efeitos visuais (`Effect`:
+ * fumaça de locomotiva, faíscas elétricas, explosões) e desastres (`Disaster`: OVNIs, zeppelins)!
+ * Motivo: todos eles precisam de posição `(x, y, z)`, sprite na tela e atualização por tick (`Tick()`).
+ *
+ * `struct BaseVehicle` tem apenas o campo `type`, permitindo checagens leves sem precisar carregar
+ * a definição completa de `Vehicle` (em `vehicle_base.h`).
+ */
 /** Available vehicle types. It needs to be 8bits, because we save and load it as such */
 enum class VehicleType : uint8_t {
 	Begin, ///< Begin marker.

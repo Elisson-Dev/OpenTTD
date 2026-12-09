@@ -34,6 +34,25 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - CICLO DE VIDA DE SCRIPTS, RAII E COMPATIBILIDADE DE API]
+ * `ScriptInstance` gerencia o ciclo de vida completo de uma IA ou Game Script
+ * em execucao: criacao da VM Squirrel, registro da API, carregamento do codigo,
+ * execucao/suspensao cooperativa, tratamento de falhas (`Script_FatalError`)
+ * e destruicao segura.
+ *
+ * Tecnicas essenciais de C++ e arquitetura neste arquivo:
+ * - Guardas RAII de escopo (`ScriptObject::ActiveInstance`,
+ *   `ScriptObject::DisableDoCommandScope`): garantem que o contexto global da
+ *   instancia ativa e o bloqueio de comandos durante a carga sejam restaurados
+ *   automaticamente ao sair do escopo, mesmo diante de excecoes ou no destrutor.
+ * - Propriedade exclusiva com `std::unique_ptr` (`storage`, `engine`,
+ *   `controller`, `instance`), exigindo reset explicito de `engine` dentro do
+ *   escopo de `ActiveInstance` em `~ScriptInstance()`.
+ * - `std::span<const std::string_view>` (C++20) com iteradores reversos
+ *   (`std::rbegin`/`std::rend`) em `LoadCompatibilityScripts()` para aplicar
+ *   scripts `compat_*.nut` em cascata e retroceder a API ate a versao do script.
+ */
+
 ScriptStorage::ScriptStorage() = default;
 ScriptStorage::~ScriptStorage() = default;
 

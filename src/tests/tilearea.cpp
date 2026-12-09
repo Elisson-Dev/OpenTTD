@@ -17,6 +17,22 @@
 
 #include "../safeguards.h"
 
+/*
+ * [ESTUDO - CATCH2: Diferença Crucial entre `REQUIRE` e `CHECK` + Testes de Mapa]
+ * Este arquivo testa `SpiralTileSequence` (o algoritmo que varre tiles em espiral
+ * ao redor de um ponto — usado ao buscar espaço para construir indústrias/casas).
+ *
+ * Observe a diferença importante entre as duas macros do Catch2 nas funções
+ * auxiliares abaixo:
+ * - `REQUIRE(result.size() == expected.size());`: se falhar, **INTERROMPE** o
+ *   teste na hora! Isso é essencial antes do `for`, porque se os tamanhos forem
+ *   diferentes, acessar `expected[i]` causaria leitura fora do array (crash)!
+ * - `CHECK(TileX(result[i]) == expected[i].x);`: se falhar, registra o erro e
+ *   **CONTINUA** executando o resto do teste para mostrar todas as divergências.
+ *
+ * Note também que cada `TEST_CASE` chama `Map::Allocate(64, 64)` e valida casos
+ * geométricos sutis: canto do mapa (`{63, 63}`), diâmetro ímpar, par e "buraco" central!
+ */
 using TileCoord = Coord2D<uint>;
 
 static void TestSpiralTileSequence(TileCoord center, uint diameter, std::span<TileCoord> expected)

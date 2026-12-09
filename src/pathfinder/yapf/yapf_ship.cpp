@@ -18,6 +18,20 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - PATHFINDING HIERARQUICO (CORREDOR DE REGIOES) E C++20 RANGES]
+ * Em mapas com grandes oceanos, um A* tile-a-tile seria lento demais. Por
+ * isso, o YAPF de navios usa busca em dois niveis (inspirada em HPA*):
+ * 1) Primeiro obtem uma rota macro em `WaterRegionPatchDesc`; depois restringe
+ *    a busca fina por tiles ao corredor (`water_region_corridor`) filtrando
+ *    vizinhos com `std::ranges::find` (C++20) em `CYapfFollowShipT`.
+ * 2) `CYapfDestinationTileWaterT` suporta destino final (doca/tile) ou regiao
+ *    intermediaria, usando avaliacao em curto-circuito (`GetWaterRegionInfo`
+ *    antes do mais custoso `GetWaterRegionPatchInfo`) e heuristica octil
+ *    consistente (`OctileDistanceCost` validada com `assert`).
+ * 3) Constantes `constexpr` limitam nos explorados (`MAX_SHIP_PF_NODES`), e
+ *    `GetRandomTrackdir` usa `std::optional::value_or` para fallback seguro.
+ */
+
 constexpr int NUMBER_OR_WATER_REGIONS_LOOKAHEAD = 4;
 constexpr int MAX_SHIP_PF_NODES = (NUMBER_OR_WATER_REGIONS_LOOKAHEAD + 1) * WATER_REGION_NUMBER_OF_TILES * 4; ///< 4 possible exit dirs per tile.
 

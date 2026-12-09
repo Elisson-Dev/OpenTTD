@@ -19,6 +19,21 @@
 #include "window_gui.h"
 #include "dropdown_type.h"
 
+/* [ESTUDO - CLASSE BASE DE LISTAS DE VEICULOS, STL ALGORITHMS E ITERATOR RANGES]
+ * Define as abstracoes compartilhadas entre a janela de lista de veiculos e a janela
+ * de grupos (BaseVehicleListWindow, GUIVehicleGroup e CargoIconOverlay).
+ * Recursos de C++ moderno e cuidados de gerenciamento de memoria em destaque:
+ * - GUIVehicleGroup representa uma fatia nao-proprietaria (par de iteradores
+ *   vehicles_begin / vehicles_end) sobre o vetor BaseVehicleListWindow::vehicles.
+ *   Note o invariante critico: qualquer modificacao estrutural em vehicles invalida
+ *   esses iteradores, exigindo reconstruir vehgroups.
+ * - Algoritmos da STL com lambdas em GUIVehicleGroup: std::accumulate soma lucros do
+ *   grupo, std::max_element encontra o veiculo mais antigo e std::distance mede o
+ *   tamanho da fatia em O(1) para iteradores de acesso aleatorio.
+ * - Construtor constexpr em CargoIconOverlay e retorno de std::span em
+ *   GetVehicleSorterFuncs() evitam copias desnecessarias nas listas de ordenacao.
+ */
+
 typedef GUIList<const Vehicle*, std::nullptr_t, CargoType> GUIVehicleList;
 
 struct GUIVehicleGroup {

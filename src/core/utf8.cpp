@@ -11,6 +11,19 @@
 #include "utf8.hpp"
 #include "../safeguards.h"
 
+/* [ESTUDO - CODIFICACAO/DECODIFICACAO UTF-8, STRUCTURED BINDINGS E BITS]
+ * O OpenTTD suporta dezenas de idiomas usando UTF-8 como codificacao padrao de texto.
+ * Em UTF-8, um ponto de codigo Unicode (char32_t, ate U+10FFFF) ocupa de 1 a 4 bytes:
+ * - 1 byte (ASCII): 0xxxxxxx
+ * - 2 a 4 bytes: o primeiro byte indica o tamanho pelos bits iniciais (110, 1110, 11110)
+ *   e os bytes seguintes sao continuacoes marcadas pelo prefixo binario 10xxxxxx.
+ * - auto &[buf, len] = result (C++17 Structured Bindings): desempacota o std::pair em
+ *   referencias nomeadas, tornando o preenchimento do array char[4] mais legivel.
+ * - GB(valor, inicio, qtd) e HasBit: funcoes auxiliares do OpenTTD para extrair fatias de
+ *   bits. Em DecodeUtf8, checagens como (c >= 0x80) ou (c >= 0x800) rejeitam sequencias
+ *   "overlong" (codificacoes invalidas que usam mais bytes que o necessario), protegendo
+ *   contra bugs de exibicao e vulnerabilidades de seguranca.
+ */
 /**
  * Encode a character to UTF-8.
  * @param c Character
@@ -71,6 +84,14 @@
 	return {};
 }
 
+/* [ESTUDO - ALINHAMENTO DE ITERADOR UTF-8 E DEFESA COM ASSERT]
+ * Como caracteres UTF-8 tem largura variavel, um indice de byte arbitrario (offset) pode
+ * cair no meio de um caractere multibyte. Em vez de duplicar a logica de recuo de bytes,
+ * GetIterAtByte cria o iterador em (offset + 1) e aplica --it: o operador de decremento
+ * de Utf8View::iterator sabe retroceder sobre bytes de continuacao (10xxxxxx) ate parar
+ * exatamente no primeiro byte do codepoint. O assert() valida a pre-condicao em builds
+ * de depuracao sem custo em producao.
+ */
 /**
  * Create iterator pointing at codepoint, which occupies the byte position "offset".
  * "offset" does not need to point at the first byte of the UTF-8 sequence,

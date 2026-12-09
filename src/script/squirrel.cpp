@@ -23,6 +23,24 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - SANDBOX DE MEMORIA E WRAPPER DA VM SQUIRREL]
+ * Este arquivo implementa a classe `Squirrel` (fachada C++ sobre a API C da VM
+ * Squirrel) e `ScriptAllocator`, um alocador customizado conectado aos ganchos
+ * globais `sq_vm_malloc`, `sq_vm_realloc` e `sq_vm_free`.
+ *
+ * Destaques de C++ avancado e engenharia de sistemas:
+ * - Isolamento (sandbox) de memoria: `ScriptAllocator` contabiliza cada byte
+ *   alocado via `std::allocator<uint8_t>` e lanca `Script_FatalError` ao
+ *   ultrapassar `allocation_limit`, impedindo que uma IA ou Game Script com
+ *   vazamento de memoria derrube o jogo inteiro.
+ * - Protecao contra reentrancia (`error_thrown`): ao estourar o limite, permite
+ *   pequenas alocacoes extras necessarias para montar o stack trace sem entrar
+ *   em loop infinito, capturando tambem `std::bad_alloc` do sistema operacional.
+ * - `std::copy_n` sobre `static_cast<std::byte *>` (C++17) em `Realloc()` para
+ *   copia segura de memoria bruta, e `friend class Squirrel` para restringir o
+ *   acesso direto aos campos internos do alocador.
+ */
+
 /*
  * If changing the call paths into the scripting engine, define this symbol to enable full debugging of allocations.
  * This lets you track whether the allocator context is being switched correctly in all call paths.

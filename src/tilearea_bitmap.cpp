@@ -13,6 +13,15 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - IMPLEMENTACAO DE BITMAPTILEAREA E RANGES C++20]
+ * Estas definicoes complementam BitmapTileArea: no construtor e em Initialize,
+ * o tamanho da grade (w * h) usa static_cast<size_t> antes da multiplicacao
+ * para evitar overflow de inteiros menores ao dimensionar o vetor de bits.
+ * Ja IsEmpty faz curto-circuito verificando primeiro se o retangulo base esta
+ * vazio e, em seguida, aplica std::ranges::none_of (C++20) sobre o
+ * std::vector<bool> interno, expressando de forma declarativa a verificacao de
+ * que nenhum bit esta marcado sem escrever laços manuais.
+ */
 /**
  * Construct this BitmapTileArea from an OrthogonalTileArea.
  * @param ta The orthogonal tile area.

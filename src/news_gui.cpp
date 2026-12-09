@@ -44,6 +44,18 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - GERENCIAMENTO DE NOTICIAS, STD::VISIT E WIDGETS DECLARATIVOS]
+ * Controla o histórico global de notícias (_news), os ponteiros de exibição (atual,
+ * forçada pelo usuário e barra de status) e os layouts das janelas de jornal/alerta.
+ * Destaques de C++17/20 e arquitetura de GUI neste arquivo:
+ * - Iteradores como estado seguro: _forced_news, _current_news e _statusbar_news usam
+ *   std::end(_news) como sentinela de "nenhum item", evitando ponteiros soltos.
+ * - Padrão Visitor com std::visit: GetReferenceTile usa uma struct local com operator()
+ *   sobrecarregado para cada tipo do std::variant NewsReference (incluindo std::monostate),
+ *   garantindo exaustividade verificada pelo compilador ao extrair o TileIndex alvo.
+ * - GUI declarativa em tempo de compilação: árvores de widgets definidas como
+ *   static constexpr std::initializer_list<NWidgetPart> alimentam WindowDesc.
+ */
 static const uint MIN_NEWS_AMOUNT = 30; ///< preferred minimum amount of news messages.
 static const uint MAX_NEWS_AMOUNT = 1U << 10; ///< Do not exceed this number of news messages.
 

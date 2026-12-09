@@ -41,6 +41,21 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - CALLBACKS TABELADOS, COMANDOS E RELOGIOS DUPLOS NA GUI DE CHEATS]
+ * Este arquivo implementa a janela de cheats seguindo uma arquitetura orientada a
+ * callbacks uniformes (`int32_t(int32_t new_value, int32_t change_direction)`). Note
+ * o idioma C++ de omitir nomes de parametros nao usados (ex.: `ClickMoneyCheat(int32_t, ...)`),
+ * mantendo a assinatura compativel sem gerar avisos de variavel nao utilizada.
+ *
+ * Destaques arquiteturais:
+ * - Mutacoes criticas passam pelo padrao Command (`Command<Commands::MoneyCheat>::Post`),
+ *   preservando validacoes e contabilizacao financeira da empresa.
+ * - `ClickChangeDateCheat` ilustra a separacao entre calendario visual (`TimerGameCalendar`)
+ *   e relogio economico (`TimerGameEconomy`), deslocando datas em cache de veiculos e
+ *   `LinkGraphSchedule` antes de alterar a data e notificando janelas via
+ *   `InvalidateWindowClassesData` (padrao Observer de invalidacao de UI).
+ */
+
 
 /**
  * The 'amount' to cheat with.

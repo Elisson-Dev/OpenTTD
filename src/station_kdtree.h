@@ -14,6 +14,20 @@
 #include "station_base.h"
 #include "map_func.h"
 
+/* [ESTUDO - ÍNDICE ESPACIAL K-D TREE E FUNCTORS PARA ESTAÇÕES]
+ * Em mapas grandes com milhares de estações, consultar quais estações estão
+ * próximas a um tile por busca linear O(N) seria lento. Este arquivo adapta a
+ * estrutura espacial `Kdtree` (árvore k-dimensional 2D) para indexar `StationID`s.
+ * Recursos de C++ em destaque:
+ * 1. Functor (objeto-função): `Kdtree_StationXYFunc` implementa `operator()` para
+ *    extrair dinamicamente a coordenada X (`dim == 0`) ou Y da placa da estação,
+ *    sem duplicar coordenadas dentro dos nós da árvore.
+ * 2. Alias de template (`using StationKdtree = ...`) e instância global `extern`.
+ * 3. Template de função `ForAllStationsRadius<Func>`: aceita qualquer callable
+ *    (como lambdas), limita o retângulo `[x1, x2) x [y1, y2)` às bordas do mapa
+ *    com `std::max`/`std::min` e delega a busca ortogonal à `_station_kdtree`.
+ */
+
 struct Kdtree_StationXYFunc {
 	inline uint16_t operator()(StationID stid, int dim)
 	{

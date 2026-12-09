@@ -14,6 +14,18 @@
 #include "engine_type.h"
 #include "vehicle_type.h"
 
+/* [ESTUDO - COMANDO DE CONSTRUCAO DE AERONAVE E BAIXO ACOPLAMENTO]
+ * Este cabecalho segue o padrao do OpenTTD de incluir apenas headers `*_type.h`,
+ * fornecendo declaracoes minimas de tipos para acelerar a compilacao e evitar
+ * dependencias circulares entre modulos de simulacao e interface.
+ * A funcao `CmdBuildAircraft` integra a arquitetura de comandos deterministicos
+ * (padrao Command): `DoCommandFlags` distingue execucao de teste (calculo de
+ * custo/validacao) de execucao real, enquanto `CommandCost` encapsula o valor
+ * monetario ou eventual erro da operacao.
+ * O parametro `Vehicle **v` e um ponteiro para ponteiro usado como parametro de
+ * saida (out-parameter), permitindo retornar o endereco da aeronave recem-criada
+ * no pool de veiculos ao chamador (como `CmdBuildVehicle`).
+ */
 CommandCost CmdBuildAircraft(DoCommandFlags flags, TileIndex tile, const Engine *e, Vehicle **v);
 
 #endif /* AIRCRAFT_CMD_H */

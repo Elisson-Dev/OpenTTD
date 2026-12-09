@@ -10,6 +10,22 @@
 #ifndef MACOS_H
 #define MACOS_H
 
+/* [ESTUDO - FACHADA MACOS, UNIQUE_PTR COM DELETER CUSTOMIZADO E TYPE TRAITS]
+ * Este cabecalho define a camada de portabilidade para utilitarios especificos do
+ * macOS (dialogos nativos, versao do SO, fontes, nome de threads e memoria RAM),
+ * isolando chamadas Cocoa/CoreFoundation do restante do codigo C++ do OpenTTD.
+ *
+ * Pontos-chave de C++ e arquitetura:
+ * - C++ moderno nas interfaces: std::string_view evita alocacoes temporarias em
+ *   ShowMacDialog(), e std::tuple<int, int, int> retorna major/minor/patch de
+ *   GetMacOSVersion() sem precisar de parametros de saida por ponteiro.
+ * - Smart pointer para APIs C (RAII sem overhead): CFDeleter<T> e um functor
+ *   customizado cujo operator() invoca ::CFRelease(p).
+ * - Template alias + type traits: como tipos CF*Ref da Apple ja sao typedefs de
+ *   ponteiro, CFAutoRelease<T> usa std::remove_pointer<T>::type para extrair o
+ *   tipo apontado e parametrizar std::unique_ptr corretamente.
+ */
+
 void ShowMacDialog(std::string_view title, std::string_view message, std::string_view button_label);
 
 std::tuple<int, int, int> GetMacOSVersion();

@@ -18,6 +18,18 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - POOL GLOBAL, COMANDOS E RELOGIO ECONOMICO]
+ * Este arquivo implementa a fachada ScriptSubsidy entre Squirrel e o pool global
+ * ::Subsidy (note o operador de escopo :: para referenciar o tipo do nucleo).
+ * Em Create(), macros EnforceDeityMode e EnforcePrecondition garantem contratos
+ * antes de construir structs Source via inicializacao uniforme (chaves {}) e
+ * despachar Commands::CreateSubsidy de forma deterministica na rede.
+ * Em GetExpireDate(), observe o uso de TimerGameEconomy (relogio economico,
+ * separado do calendario visual) convertendo meses restantes com divisao/modulo
+ * por 12 e extraindo o valor inteiro via .base() para a VM Squirrel.
+ * Consultas com ID invalido retornam sentinelas seguros (SPT_INVALID, INVALID_CARGO).
+ */
+
 /* static */ bool ScriptSubsidy::IsValidSubsidy(SubsidyID subsidy_id)
 {
 	return ::Subsidy::IsValidID(subsidy_id);

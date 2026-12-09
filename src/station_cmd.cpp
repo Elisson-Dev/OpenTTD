@@ -84,6 +84,24 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - COMANDOS DE ESTACOES, COMMANDCOST, TEMPLATES E CONCORRENCIA]
+ * Este arquivo concentra os comandos deterministicos (`CmdBuild*`, `CmdRemove*`)
+ * e a logica de tiles de estacoes (ferrovias, paradas rodoviarias, docas, boias
+ * e aeroportos), integrando construcao, validacao de area, captura de carga e
+ * renderizacao/animacao de tiles de estacao.
+ *
+ * Destaques de C++ e Arquitetura:
+ * - Inicializacao estatica segura (`FlowStat::empty_sharesmap`): construida no
+ *   inicio do programa para evitar data race entre threads do CargoDist (CDist)
+ *   que ocorreriam com inicializacao tardia concorrente.
+ * - `CommandCost` + `template <class T, class F> GetStationAround`: combina o
+ *   padrao Command (simulacao de custo/validacao antes de executar) com codigo
+ *   generico reutilizado tanto para `Station` quanto para `Waypoint`, recebendo
+ *   um predicado/lambda `filter` sem custo de chamada virtual.
+ * - `TileArea` iteravel (`for (TileIndex tile_cur : ta)`): percorre retangulos
+ *   de tiles com range-based for legivel e livre de erros de indice.
+ */
+
 /**
  * Static instance of FlowStat::SharesMap.
  * Note: This instance is created on task start.

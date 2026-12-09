@@ -29,6 +29,21 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - MOTOR NEWGRF DE VEICULOS, WAGON OVERRIDES E COMPATIBILIDADE TTDPATCH]
+ * Este arquivo concentra a resolucao de sprites, variaveis VarAction2 (40+/60+/80+) e
+ * callbacks NewGRF para veiculos e modelos (Engine): trens, caminhoes, navios e aeronaves.
+ *
+ * Conceitos de C++ e arquitetura em destaque:
+ * 1. Wagon Overrides (SetWagonOverrideSprites / GetWagonOverrideSpriteSet): permitem que
+ *    vagoes mudem de aparencia conforme a locomotiva que os puxa. O uso de emplace_back(),
+ *    std::span<EngineID> e std::ranges::find (C++20) torna o registro e a consulta concisos
+ *    e livres de copias desnecessarias.
+ * 2. Adaptacao de modelos de estado (MapOldSubType e MapAircraftMovementState): traduz o
+ *    automato finito de aeroportos do OpenTTD (AirportFTAClass e bitflags AirportMovingDataFlags)
+ *    para os codigos historicos do TTDPatch (Var 0xE2), preservando compatibilidade com GRFs
+ *    antigos sem poluir a simulacao principal do jogo.
+ */
+
 void SetWagonOverrideSprites(EngineID engine, CargoType cargo, const SpriteGroup *group, std::span<EngineID> engine_ids)
 {
 	Engine *e = Engine::Get(engine);

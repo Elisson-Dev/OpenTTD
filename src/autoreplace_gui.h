@@ -14,6 +14,15 @@
 #include "group_type.h"
 #include "vehicle_type.h"
 
+/* [ESTUDO - FACHADA MINIMA DE GUI E DESACOPLAMENTO DE COMPILACAO]
+ * Este cabecalho expoe apenas tres pontos de entrada publicos para abrir ou
+ * invalidar a janela de autosubstituicao (`ReplaceVehicleWindow`), mantendo a
+ * classe concreta e todos os widgets encapsulados em `autoreplace_gui.cpp`.
+ * Ao incluir somente headers leves `*_type.h` (`engine_type.h`, `group_type.h`,
+ * `vehicle_type.h`), ele funciona como uma barreira de compilacao: modulos de
+ * simulacao e comandos podem notificar a GUI sem depender de `window_gui.h` nem
+ * provocar recompilacoes em cascata quando o layout da janela muda.
+ */
 void AddRemoveEngineFromAutoreplaceAndBuildWindows(VehicleType type);
 void InvalidateAutoreplaceWindow(EngineID e, GroupID id_g);
 void ShowReplaceGroupVehicleWindow(GroupID group, VehicleType veh);

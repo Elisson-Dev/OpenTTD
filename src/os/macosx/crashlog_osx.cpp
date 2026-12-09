@@ -29,6 +29,24 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - CRASH LOG NO MACOS, SINAIS POSIX E SETJMP/LONGJMP]
+ * Este arquivo especializa a classe base CrashLog para o macOS (CrashLogOSX),
+ * interceptando falhas fatais de memoria ou instrucao e gerando relatorios JSON,
+ * backtraces e minidumps opcionais antes de encerrar o processo com seguranca.
+ *
+ * Pontos-chave de C++ e arquitetura:
+ * - Tratamento de sinais POSIX: static constexpr _signals_to_handle lista sinais
+ *   fatais (SIGSEGV, SIGABRT, SIGBUS, etc.) instalados com sigaction(SA_RESTART).
+ * - Recuperacao de falhas aninhadas: TryExecute() recebe uma std::function<bool()>&&
+ *   e protege cada secao do relatorio com setjmp/longjmp (jmp_buf). Se ocorrer um
+ *   segundo crash durante o log, HandleInternalCrash() salta de volta, desbloqueia
+ *   sinais com sigprocmask(SIG_UNBLOCK) e pula apenas a secao defeituosa; erros
+ *   irrecuperaveis encerram via std::_Exit() sem rodar destrutores corrompidos.
+ * - Introspeccao e JSON: backtrace()/backtrace_symbols() populam nlohmann::json,
+ *   e #ifdef WITH_UNOFFICIAL_BREAKPAD integra minidumps passando "this" via void*
+ *   (reinterpret_cast) em callback estatico estilo C.
+ */
+
 
 /* Macro testing a stack address for valid alignment. */
 #if defined(__i386__)

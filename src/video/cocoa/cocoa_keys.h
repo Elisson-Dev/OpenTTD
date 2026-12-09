@@ -132,6 +132,20 @@
 #define QZ_IBOOK_UP     0x3E
 
 
+/* [ESTUDO - TABELA DE MAPEAMENTO DE TECLAS QUARTZ/COCOA (DESIGN ORIENTADO A DADOS)]
+ * Centraliza a traducao entre os scancodes virtuais de teclado do macOS/Quartz
+ * (constantes QZ_*) e os codigos de tecla portaveis internos do OpenTTD (WKC_*
+ * ou letras ASCII).
+ * Conceitos de C/C++ e arquitetura aplicados:
+ * - Isolamento de plataforma: manter codigos especificos do sistema operacional
+ *   em uma tabela separada evita espalhar constantes do macOS pela logica do jogo.
+ * - Programacao orientada a dados: a struct compacta CocoaVkMapping e o array
+ *   static const _vk_mapping[] substituem um grande switch-case por uma tabela
+ *   declarativa de consulta em memoria somente leitura.
+ * - Macro auxiliar AS(x, z): simplifica a inicializacao de agregados {vk_from, map_to}
+ *   tornando o mapeamento conciso e facil de auditar.
+ */
+
 struct CocoaVkMapping {
 	unsigned short vk_from;
 	uint8_t map_to;

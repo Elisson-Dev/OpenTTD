@@ -18,6 +18,20 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - DE SOA PARA AOS, SUB-LISTAS ANINHADAS E ALOCAÇÃO SOB DEMANDA]
+ * Este arquivo persiste indústrias, seus slots de cargas aceitas/produzidas e os
+ * históricos mensais de produção e aceitação em múltiplos níveis de aninhamento.
+ * - Evolução de estrutura de dados (SoA -> AoS): antes de IndustryCargoReorganise, os
+ *   dados ficavam em arrays paralelos (old_cargo, old_waiting, old_rate, mantidos como
+ *   static inline std::array para compatibilidade). Hoje usam std::vector de structs
+ *   (AcceptedCargo / ProducedCargo) via VectorSaveLoadHandler com limite em template.
+ * - Sub-listas aninhadas e economia de memória: SlIndustryAcceptedHistory e
+ *   SlIndustryProducedHistory omitem histórico de slots vazios e usam GetOrCreateHistory()
+ *   para alocar memória somente quando há dados válidos no savegame.
+ * - Detalhe de aritmética unsigned: em Load(), (--len > history.size()) aproveita o
+ *   wrap-around do tipo size_t após atingir zero para encerrar o laço com segurança.
+ */
+
 static OldPersistentStorage _old_ind_persistent_storage;
 
 class SlIndustryAcceptedHistory : public DefaultSaveLoadHandler<SlIndustryAcceptedHistory, Industry::AcceptedCargo> {

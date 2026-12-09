@@ -40,6 +40,20 @@
 
 #include "../safeguards.h"
 
+/*
+ * [ESTUDO - SERVIDOR DE REDE, POOL DE SOCKETS E STREAMING MULTI-THREAD]
+ * Este arquivo implementa o lado servidor do protocolo multiplayer do OpenTTD,
+ * gerenciando conexoes de clientes, autenticacao e envio do mapa salvo.
+ * Conceitos de C++17/20 e arquitetura em destaque:
+ * 1) Invariantes em tempo de compilacao: `static_assert` valida limites do pool
+ *    de sockets (`NetworkClientSocketPool`) antes mesmo de o binario ser gerado.
+ * 2) Sincronizacao entre threads: `PacketWriter` herda de `SaveFilter` (polimorfismo)
+ *    e protege o buffer de pacotes com `std::mutex`, `std::lock_guard`,
+ *    `std::unique_lock` e `std::condition_variable` para salvar o mapa em background.
+ * 3) Posse exclusiva e zero-copy: `std::deque<std::unique_ptr<Packet>>` permite
+ *    enfileirar pacotes com `std::move` e inserir cabecalhos na frente; `std::span`
+ *    (C++20) fatia buffers de bytes sem copias extras ate o limite `TCP_MTU`.
+ */
 
 /* This file handles all the server-commands */
 

@@ -39,6 +39,22 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - JANELAS DE SALVAR/CARREGAR, PRE-INSPECAO E LAYOUT DECLARATIVO]
+ * Implementa as interfaces de navegacao de arquivos (FIOS - File I/O System) para
+ * carregar e salvar partidas, cenarios e heightmaps, exibindo metadados rapidos
+ * (`LoadCheckData`), filtragem de texto e deteccao de NewGRFs ausentes.
+ *
+ * Recursos de C++ e Padroes de Projeto:
+ * - Pre-inspecao desacoplada (`LoadCheckData`): armazena apenas cabecalhos, lista
+ *   de empresas, gamelog e NewGRFs lidos durante `SL_LOAD_CHECK`, permitindo exibir
+ *   detalhes do savegame selecionado sem carregar o mapa completo na memoria.
+ * - `enum class SavegameSorter : uint8_t`: tipagem forte com armazenamento compacto
+ *   de 1 byte; `FiosItemSorter` inverte a ordenacao (crescente/decrescente) apenas
+ *   trocando a ordem dos argumentos `(a, b)` -> `(b, a)` passados ao comparador.
+ * - Layouts `static constexpr std::initializer_list<NWidgetPart>` com containers
+ *   proporcionais (`NWidContainerFlag::EqualSize`) e visibilidade condicional (`NWID_SELECTION`).
+ */
+
 LoadCheckData _load_check_data;    ///< Data loaded from save during SL_LOAD_CHECK.
 
 static bool _fios_path_changed;

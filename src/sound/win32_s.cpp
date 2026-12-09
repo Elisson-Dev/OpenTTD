@@ -22,6 +22,22 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - WIN32 WAVEOUT: DOUBLE BUFFERING, THREAD DEDICADA E EXCECOES LOCAIS]
+ * Papel arquitetural: driver nativo do Windows sobre a API classica WinMM
+ * (`waveOut`), alimentando o dispositivo de audio em uma thread dedicada
+ * sincronizada por eventos do sistema operacional.
+ * - Alias e RAII para buffers C: `using HeaderDataPair = std::pair<WAVEHDR,
+ *   std::unique_ptr<CHAR[]>>` combina a struct C da WinAPI com um array
+ *   gerenciado automaticamente (`std::make_unique<CHAR[]>`); `_wave_hdr[2]`
+ *   implementa double buffering (enquanto um buffer toca, o outro e mixado).
+ * - Sincronizacao por evento: `waveOutOpen` com `CALLBACK_EVENT` sinaliza
+ *   `_event` ao concluir um bloco; `SoundThread` acorda em `WaitForSingleObject`
+ *   e reenvia buffers livres (sem flag `WHDR_INQUEUE`). `Stop()` usa
+ *   `SignalObjectAndWait` para sinalizar e aguardar o termino da thread.
+ * - Fluxo de erro limpo (C++17): `Start()` lanca literais `std::string_view`
+ *   (`"..."sv`) dentro de `try`/`catch` para centralizar o rollback em `Stop()`.
+ */
+
 static FSoundDriver_Win32 iFSoundDriver_Win32;
 
 using HeaderDataPair = std::pair<WAVEHDR, std::unique_ptr<CHAR[]>>;

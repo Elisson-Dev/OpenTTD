@@ -94,6 +94,20 @@ static void CloseWindowsConsoleThread()
 #include "../safeguards.h"
 
 
+/* [ESTUDO - DRIVER DE SERVIDOR DEDICADO (HEADLESS) E CONCORRENCIA MULTIPLATAFORMA]
+ * Implementa um VideoDriver "sem tela" para servidores dedicados: o motor do
+ * jogo continua rodando o mesmo ciclo principal (VideoDriver), mas sem abrir
+ * janela grafica, tratando apenas comandos de console e o loop de rede.
+ * Conceitos tecnicos em destaque:
+ * - Null Object parcial: MakeDirty, ChangeResolution e ToggleFullscreen sao no-ops,
+ *   enquanto _dedicated_video_mem (std::unique_ptr<uint8_t[]>) so e alocado se o
+ *   blitter exigir profundidade de cor (bpp != 0).
+ * - Isolamento por plataforma (#if defined(UNIX) vs _WIN32): no Unix usa select()
+ *   nao-bloqueante em STDIN e std::atomic<bool> para encerramento seguro em sinais
+ *   POSIX; no Windows cria uma thread de console sincronizada via eventos Win32
+ *   (CreateEvent, SignalObjectAndWait e WaitForSingleObject).
+ */
+
 static std::unique_ptr<uint8_t[]> _dedicated_video_mem;
 
 /** Whether a fork has been done. */

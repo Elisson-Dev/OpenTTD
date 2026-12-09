@@ -10,6 +10,18 @@
 #ifndef WIDGETS_TIMETABLE_WIDGET_H
 #define WIDGETS_TIMETABLE_WIDGET_H
 
+/* [ESTUDO - JANELA DE HORARIOS (TIMETABLE) E PAINEIS SINCRONIZADOS]
+ * Contrato de widgets da TimetableWindow, par complementar de OrdersWindow
+ * (alternancia direta entre ambas via `WID_VT_ORDER_VIEW`).
+ * - Dois paineis sob uma barra de rolagem: `WID_VT_TIMETABLE_PANEL` (tempos
+ *   de espera/viagem e limites de velocidade) e `WID_VT_ARRIVAL_DEPARTURE_PANEL`
+ *   (chegadas e partidas previstas) compartilham `WID_VT_SCROLLBAR`, mantendo
+ *   as linhas perfeitamente alinhadas durante a rolagem.
+ * - Ocultacao condicional (NWID_SELECTION): `WID_VT_ARRIVAL_DEPARTURE_SELECTION`
+ *   e `WID_VT_EXPECTED_SELECTION` permitem colapsar o painel de previsoes e o
+ *   botao de alternancia esperado/agendado conforme a configuracao do jogador.
+ */
+
 /** Widgets of the #TimetableWindow class. */
 enum VehicleTimetableWidgets : WidgetID {
 	WID_VT_CAPTION,                     ///< Caption of the window.

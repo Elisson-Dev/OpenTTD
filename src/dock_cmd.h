@@ -12,6 +12,16 @@
 
 #include "command_type.h"
 
+/* [ESTUDO - DECLARACAO DE CALLBACKS VIA FUNCTION TYPE ALIAS]
+ * Este cabeçalho `*_cmd.h` é um ótimo exemplo de declaração enxuta de callbacks de comando
+ * no OpenTTD. Em vez de repetir longas listas de parâmetros, `CommandCallback CcBuildDocks;`
+ * usa um *alias* de tipo de função para declarar o protótipo da função de retorno.
+ * Arquiteturalmente, esses callbacks (`CcBuildDocks` e `CcPlaySound_CONSTRUCTION_WATER`)
+ * fazem a ponte entre o núcleo determinístico de comandos (que constrói docas, canais,
+ * eclusas e bóias) e a camada cliente/GUI: somente após o comando ser validado e executado,
+ * o cliente reproduz o efeito sonoro aquático e limpa a ferramenta de posicionamento.
+ */
+
 CommandCallback CcBuildDocks;
 CommandCallback CcPlaySound_CONSTRUCTION_WATER;
 

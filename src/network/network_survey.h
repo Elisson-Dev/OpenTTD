@@ -14,6 +14,19 @@
 #include <mutex>
 #include "core/http.h"
 
+/* [ESTUDO - CALLBACK HTTP, CONSTEXPR E PRIMITIVAS DE SINCRONIZAÇÃO]
+ * Define `NetworkSurveyHandler`, responsável por orquestrar a pesquisa opcional de estatísticas
+ * sobre o subsistema HTTP assíncrono do OpenTTD.
+ * - Padrão Observer/Callback: herda de `HTTPCallback` e sobrescreve `OnFailure()`,
+ *   `OnReceiveData()` (recebendo o buffer via `std::unique_ptr<char[]>`) e `IsCancelled()`.
+ * - `enum class Reason : uint8_t`: enumerador aninhado fortemente tipado que identifica o
+ *   gatilho da coleta (`Preview`, `Leave`, `Exit`, `Crash`) em apenas 1 byte.
+ * - `static constexpr bool IsSurveyPossible()`: função avaliável em tempo de compilação,
+ *   permitindo decisões estáticas com `if constexpr` na implementação.
+ * - Primitivas de thread da STL: combina `std::mutex`, `std::atomic<bool>` e
+ *   `std::condition_variable` para sincronizar o término do envio assíncrono em encerramentos.
+ */
+
 /**
  * Socket handler for the survey connection
  */

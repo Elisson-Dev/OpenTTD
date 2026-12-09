@@ -7,6 +7,22 @@
 
 /** @file news_type.h Types related to news. */
 
+/*
+ * [ESTUDO - INTEGRAÇÃO DE C++ MODERNO: O Sistema de Notícias (`NewsItem`)]
+ * A `struct NewsItem` (no meio deste arquivo) é uma vitrine perfeita de como
+ * vários recursos das etapas anteriores se unem num recurso real do jogo:
+ * - `EncodedString headline` (Etapa 14): cada jogador lê o jornal no SEU idioma;
+ * - `TimerGameCalendar::Date date` vs `TimerGameEconomy::Date economy_date`
+ *   (Etapa 23): a data impressa no jornal é a de Calendário, mas a expiração da
+ *   notícia usa Economia (para não ficar presa se o calendário estiver congelado!);
+ * - `NewsReference` (`std::variant<std::monostate, TileIndex, VehicleID, ...>`):
+ *   aponta de forma segura para a entidade relacionada (permite centralizar a
+ *   câmera ao clicar E apagar a notícia automaticamente se a entidade sumir!);
+ * - `std::unique_ptr<NewsAllocatedData> data`: posse polimórfica RAII! Veja
+ *   `CompanyNewsInformation`: copia nome e rosto do presidente ANTES que uma
+ *   empresa falida seja removida da memória!
+ */
+
 #ifndef NEWS_TYPE_H
 #define NEWS_TYPE_H
 

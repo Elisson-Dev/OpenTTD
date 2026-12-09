@@ -13,6 +13,19 @@
 #include "rail_map.h"
 #include "road_map.h"
 
+/* [ESTUDO - ACESSORES INLINE DE MAPA E CODIFICACAO BITWISE DE TUNEIS]
+ * Este cabecalho define os acessores e construtores inline de baixo nivel para tiles
+ * de entrada de tunel (MakeRoadTunnel, MakeRailTunnel, IsTunnel, IsTunnelTile).
+ * Observe como o OpenTTD compacta informacoes na matriz de tiles (m1..m8):
+ * - O bit 7 de t.m5() diferencia ponte (1) de tunel (0) dentro de TileType::TunnelBridge,
+ *   testado em O(1) por !HasBit(t.m5(), 7).
+ * - Os demais bits de t.m5() empacotam TransportType (bits 2..3 via deslocamento << 2)
+ *   e DiagDirection (bits 0..1) usando operador bitwise OR (|) e to_underlying(...).
+ * - Funcoes pequenas sao declaradas inline no cabecalho para eliminar overhead de
+ *   chamada nos loops criticos do pathfinder e da renderizacao, enquanto buscas
+ *   mais longas (GetOtherTunnelEnd, IsTunnelInWay) ficam em tunnel_map.cpp.
+ */
+
 
 /**
  * Is this a tunnel (entrance)?

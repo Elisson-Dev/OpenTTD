@@ -12,6 +12,16 @@
 
 #include "newgrf_airport.h"
 
+/* [ESTUDO - ITERADOR SOBRE STD::SPAN E LAYOUT RELATIVO DE AEROPORTO]
+ * AirportTileTableIterator percorre os tiles definidos pela especificacao de
+ * layout de um aeroporto antes mesmo de ele estar construido no mapa. Em vez de
+ * copiar vetores ou receber ponteiro + tamanho separados, recebe um
+ * std::span<const AirportTileTable> (C++20), uma visao leve e nao-proprietaria
+ * sobre a tabela de offsets relativos. A cada incremento, soma o deslocamento
+ * (ToTileIndexDiff) ao base_tile, filtra opcionalmente tiles especiais de
+ * checagem (AIRPORTGFX_CLEARTILE_SPECIALCHECK) conforme include_special e usa
+ * std::default_sentinel_t (C++20) para sinalizar o fim da iteracao.
+ */
 /** Iterator to iterate over all tiles belonging to an airport spec. */
 class AirportTileTableIterator {
 private:

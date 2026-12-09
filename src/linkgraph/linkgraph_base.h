@@ -13,6 +13,17 @@
 #include "linkgraph.h"
 #include "linkgraphschedule.h"
 
+/* [ESTUDO - ALIASES DE TIPO CONTEXTUAIS E CONST-CORRECTNESS]
+ * Este cabecalho define sinonimos curtos (`typedef`) para os nos e arestas do
+ * `LinkGraph` usados pela thread principal do jogo (como a GUI de overlay):
+ * - Separacao arquitetural: aqui `Node` e `Edge` apontam para os dados base
+ *   (`LinkGraph::BaseNode`/`BaseEdge`), enquanto nos jobs assincronos
+ *   (`linkgraphjob_base.h`) os mesmos nomes apontam para versoes anotadas
+ *   (`NodeAnnotation`/`EdgeAnnotation`) com fluxos e demandas temporarios.
+ * - `ConstNode` e `ConstEdge` reforcam const-correctness em leituras (ex.:
+ *   renderizacao), impedindo mutacoes acidentais do grafo durante consultas.
+ */
+
 typedef LinkGraph::BaseNode Node;
 typedef LinkGraph::BaseEdge Edge;
 

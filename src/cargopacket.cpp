@@ -17,6 +17,19 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - POOL ALLOCATOR E CICLO DE VIDA DE PACOTES DE CARGA]
+ * `CargoPacket` e a unidade atomica de carga em transito (com quantidade, origem,
+ * tempo de viagem e `feeder_share` para pagamentos em cadeia). Como milhares de pacotes
+ * sao criados e destruidos continuamente, eles usam o padrao Object Pool do OpenTTD
+ * (`CargoPacketPool` + `INSTANTIATE_POOL_METHODS`), evitando fragmentacao do heap.
+ *
+ * Observe os multiplos construtores sobrecarregados (para savegames antigos, criacao
+ * normal e divisao) e o controle proporcional de receita em `Split`, `Merge` e `Reduce`.
+ * No template `CargoList<Tinst, Tcont>`, note a diferenca entre o destrutor `~CargoList()`
+ * (que libera cada pacote individualmente com `delete`) e `OnCleanPool()` (que apenas
+ * limpa o conteiner porque o pool inteiro sera reciclado em bloco no reset do jogo).
+ */
+
 /* Initialize the cargopacket-pool */
 CargoPacketPool _cargopacket_pool("CargoPacket");
 INSTANTIATE_POOL_METHODS(CargoPacket)

@@ -12,6 +12,19 @@
 
 #include "video_driver.hpp"
 
+/* [ESTUDO - INTERFACE DO DRIVER ALLEGRO E PADRAO TEMPLATE METHOD / FACTORY]
+ * Declara VideoDriver_Allegro (especializacao de VideoDriver) e sua fabrica
+ * FVideoDriver_Allegro (derivada de DriverFactoryBase).
+ * Padroes e recursos de C++ em destaque:
+ * - Template Method: VideoDriver define o contrato geral de ciclo de vida e
+ *   loop, enquanto metodos protected (InputLoop, Paint, CheckPaletteAnim,
+ *   PollEvent) sao ganchos sobrescritos com override pelo backend especifico.
+ * - Tratamento de erro sem excecoes: Start() retorna std::optional<std::string_view>
+ *   (std::nullopt indica sucesso; uma mensagem indica falha de inicializacao).
+ * - Abstract Factory / Registry: FVideoDriver_Allegro registra o driver sob
+ *   Driver::Type::Video com prioridade 4 e instancia via std::make_unique.
+ */
+
 /** The allegro video driver. */
 class VideoDriver_Allegro : public VideoDriver {
 public:

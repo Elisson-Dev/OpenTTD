@@ -10,6 +10,22 @@
 #ifndef BASE_BITSET_TYPE_HPP
 #define BASE_BITSET_TYPE_HPP
 
+/*
+ * [ESTUDO - MOTOR CRTP DOS BITSETS TIPADOS (`BaseBitSet`)]
+ * Quase todas as mascaras de flags modernas do OpenTTD (`EnumBitSet<Enum, uint>`)
+ * herdam desta classe template usando CRTP (`Timpl` e a classe derivada).
+ *
+ * Por que ela e tao poderosa em C++20?
+ * - Seguranca de tipos com custo zero: armazena um unico inteiro `Tstorage data`,
+ *   mas impede misturar flags de enums diferentes.
+ * - Interface fluente com CRTP: metodos como `Set()`, `Reset()` e `Flip()`
+ *   retornam `static_cast<Timpl &>(*this)`, permitindo encadear chamadas sem
+ *   perder o tipo derivado.
+ * - `constexpr` em quase tudo + `operator<=> = default` (C++20): comparacoes e
+ *   operacoes de bits podem ser avaliadas em tempo de compilacao!
+ * - `using BaseType = Tstorage;` + `base()`: satisfaz o concept
+ *   `ConvertibleThroughBase`, permitindo formatar bitsets direto no `fmt::format`.
+ */
 #include "bitmath_func.hpp"
 
 /**
@@ -269,6 +285,13 @@ public:
 		return std::nullopt;
 	}
 
+	/*
+	 * [ESTUDO - ITERACAO EM O(NUM_BITS_LIGADOS) COM `SetBitIterator`]
+	 * Definir `begin()` e `end()` permite usar `BaseBitSet` direto em um
+	 * range-based `for` (`for (auto flag : meu_bitset)`), visitando APENAS os
+	 * bits ligados (1) usando instrucoes de hardware (`std::countr_zero`), em
+	 * vez de testar os 32 ou 64 bits um por um!
+	 */
 	/**
 	 * Returns an iterator to begin of the set bits.
 	 * @return The iterator.

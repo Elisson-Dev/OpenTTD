@@ -19,6 +19,26 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - TIPO SUBJACENTE FIXO EM ENUMS E OTIMIZACOES AGRESSIVAS DO COMPILADOR]
+ * Este teste de regressao protege o OpenTTD contra uma armadilha classica da
+ * especificacao do C++ (relacionada ao bug GCC PR43680):
+ *
+ * Em um `enum` SEM tipo subjacente fixo (`enum Foo { ZERO, ONE, TWO };`), o
+ * padrao C++ define que os unicos valores validos sao aqueles que cabem no menor
+ * campo de bits capaz de representar os enumeradores (aqui, 2 bits: 0..3).
+ * Converter `-1` ou `4` via `static_cast` gera Undefined Behavior (UB), e o
+ * otimizador do compilador pode assumir que `negative_one < ZERO` e SEMPRE falso
+ * e eliminar a verificacao de limites!
+ *
+ * A solucao do C++11+ validada aqui:
+ * 1) Fixar o tipo subjacente (`enum TestEnum : int8_t` e `enum class TestEnumFlags : uint8_t`):
+ *    pela regra do padrao, TODOS os valores representaveis por `int8_t` (-128..127)
+ *    ou `uint8_t` (0..255) passam a ser legalmente validos, preservando checagens
+ *    de intervalo e combinacoes de flags de bits (`One | Two`).
+ * 2) `DECLARE_ENUM_AS_BIT_SET(TestEnumFlags)`: macro do core que habilita
+ *    operadores bit a bit (`|`, `&`, `HasFlag`) de forma segura para `enum class`.
+ */
+
 enum TestEnum : int8_t {
 	ZERO,
 	ONE,

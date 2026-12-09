@@ -9,6 +9,21 @@
 
 #include "../script_controller.hpp"
 
+/*
+ * [ESTUDO - BINDING C++ -> SQUIRREL E ESPECIALIZACAO DE TEMPLATE (AI)]
+ * Este arquivo registra a classe C++ `ScriptController` na maquina virtual
+ * Squirrel sob o nome `AIController` para uso em scripts de Inteligencia Artificial.
+ * Conceitos de C++ e arquitetura presentes aqui:
+ * 1) Especializacao explicita de template (`template <>`): personaliza
+ *    `PushClassName<ScriptController, ScriptType::AI>` para empilhar `"AIController"`
+ *    na VM Squirrel, reaproveitando a mesma classe C++ entre AI e GameScript.
+ * 2) Ponteiros para metodos estaticos e mascaras de tipo: `DefSQStaticMethod`
+ *    vincula funcoes como `&ScriptController::Sleep` com assinaturas de validacao
+ *    da VM (ex.: `".i"` exige inteiro, `".bs"` exige booleano e string).
+ * 3) Escopo de registro: metodos entre `PreRegister` e `PostRegister` entram na
+ *    classe; `import` e registrado apos `PostRegister` diretamente no escopo global.
+ */
+
 template <> SQInteger PushClassName<ScriptController, ScriptType::AI>(HSQUIRRELVM vm) { sq_pushstring(vm, "AIController"); return 1; }
 
 void SQAIController_Register(Squirrel &engine)

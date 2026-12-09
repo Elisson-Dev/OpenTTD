@@ -15,6 +15,20 @@
 
 #include "../safeguards.h"
 
+/*
+ * [ESTUDO - ACTION 0x0C (COMENTÁRIOS NO NEWGRF) E O PADRÃO MINIMALISTA DE ACTION HANDLER]
+ * A Action 0x0C (GRFComment) funciona como um comentário embutido no fluxo binário de um
+ * NewGRF: ela não altera nenhum estado da simulação, apenas registra o texto opcional no
+ * log de depuração (GrfMsg) após sanitizá-lo com StrMakeValid().
+ *
+ * Por ser um arquivo curto e autocontido, é um ótimo exemplo didático de dois pilares:
+ * - Leitura segura sem cópia com ByteReader::HasData() e ReadString() -> std::string_view;
+ * - Arquitetura de despacho por especialização explícita de templates em GrfActionHandler<0x0C>:
+ *   cada estágio do carregador (FileScan, SafetyScan, LabelScan, Init, Reserve, Activation)
+ *   tem seu gancho próprio — aqui apenas Init e Activation chamam GRFComment(), enquanto
+ *   os demais estágios permanecem corpos vazios (no-op) com custo zero em tempo de execução.
+ */
+
 /* Action 0x0C */
 static void GRFComment(ByteReader &buf)
 {

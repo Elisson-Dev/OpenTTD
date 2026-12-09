@@ -12,6 +12,19 @@
 
 #include "script_list.hpp"
 
+/*
+ * [ESTUDO - ESPECIALIZACAO DE LISTAS E CONSTRUTOR VARIADICO SQUIRREL]
+ * Este header declara tres subclasses de `ScriptList` focadas em consultas de
+ * industrias no mapa (todas, aceitando uma carga ou produzindo uma carga).
+ * Conceitos de C++ e arquitetura em destaque:
+ * 1) Idioma `#ifdef DOXYGEN_API`: documenta para o usuario Squirrel o construtor
+ *    flexivel com callback (`ScriptIndustryList(function filter_function, ...)`),
+ *    enquanto o compilador C++ enxerga o construtor real `ScriptIndustryList(HSQUIRRELVM vm)`.
+ * 2) Classes especializadas por consulta: `ScriptIndustryList_CargoAccepting` e
+ *    `ScriptIndustryList_CargoProducing` oferecem filtros nativos pre-prontos,
+ *    muito mais rapidos que filtrar cada industria manualmente em Squirrel.
+ */
+
 /**
  * Creates a list of industries that are currently on the map.
  * @api ai game

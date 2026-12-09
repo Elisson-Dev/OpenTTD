@@ -17,6 +17,17 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - TELEMETRIA DE SISTEMA NO WINDOWS E IDIOMA DE STRUCTS WIN32]
+ * Implementa SurveyOS() para coletar dados anonimizados do ambiente Windows (versao
+ * do SO, RAM fisica e nucleos logicos) no objeto nlohmann::json do sistema de pesquisa.
+ * - Idioma de versionamento da API C Win32: structs como _OSVERSIONINFOA e
+ *   MEMORYSTATUSEX exigem preencher dwOSVersionInfoSize/dwLength com sizeof(...) antes
+ *   da chamada para manter compatibilidade binaria entre versoes do Windows.
+ * - C++ moderno + bibliotecas: combina chamadas nativas (GetVersionExA,
+ *   GlobalMemoryStatusEx) com std::thread::hardware_concurrency() (portavel na STL) e
+ *   fmt::format para formatacao segura de strings em tempo de execucao.
+ */
+
 void SurveyOS(nlohmann::json &json)
 {
 	_OSVERSIONINFOA os;

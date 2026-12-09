@@ -20,6 +20,22 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - GERENCIADOR DE FONTES, std::any (C++17) E std::ranges (C++20)]
+ * Este arquivo gerencia os caches de fontes (`FontCache`) para cada tamanho de
+ * texto do jogo e coordena o carregamento entre backends (FreeType, Win32,
+ * Cocoa e fonte de sprites).
+ *
+ * - `EnumIndexArray<std::unique_ptr<FontCache>, FontSize, FontSize::End>`:
+ *   array de tamanho fixo indexado diretamente por `enum class FontSize`,
+ *   combinando acesso O(1) com posse exclusiva via RAII (`std::unique_ptr`).
+ * - Padrão Provider + `std::any` (C++17): `FontProviderManager::LoadFont`
+ *   tenta cada provedor registrado em sequência; `os_handle` via `std::any`
+ *   transporta handles nativos de SO de forma opaca, sem vazar headers de OS.
+ * - `std::ranges::any_of` (C++20) + lambda genérico (`auto *provider`): busca
+ *   declarativamente uma fonte de fallback para glifos ausentes, e `SetFont`
+ *   orquestra a cascata de atualização (larguras, coordenadas e janelas).
+ */
+
 /** Default unscaled heights for the different sizes of fonts. */
 /* static */ const EnumIndexArray<int, FontSize, FontSize::End> FontCache::DEFAULT_FONT_HEIGHT{10, 6, 18, 10};
 /** Default unscaled ascenders for the different sizes of fonts. */

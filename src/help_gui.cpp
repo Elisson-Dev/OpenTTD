@@ -22,6 +22,20 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - STD::OPTIONAL, STARTS_WITH (C++20) E ESPECIALIZACAO DE JANELAS]
+ * Implementa a janela de Ajuda (HelpWindow) e o leitor de manuais locais
+ * (GameManualTextfileWindow, que herda de TextfileWindow para reutilizar
+ * rolagem, quebra de linha e renderizacao de texto). Destaques de C++ moderno:
+ * - std::optional<std::string> (C++17) em FindGameManualFilePath: expressa de
+ *   forma explicita que um arquivo pode ou nao ser encontrado nos diretorios
+ *   de busca (Searchpath), evitando strings vazias ambiguas como sentinela.
+ * - std::string::starts_with (C++20) em AfterLoadChangelog: detecta cabecalhos
+ *   Markdown ("###") de versoes e trunca o vetor de linhas com resize() apos
+ *   CHANGELOG_VERSIONS_LIMIT (constante static constexpr).
+ * - Reuso polimorfico com override (GetWidgetString, AfterLoadText, OnClick)
+ *   e integracao com o sistema operacional via OpenBrowser() para links web.
+ */
+
 static const std::string README_FILENAME = "README.md";
 static const std::string CHANGELOG_FILENAME = "changelog.md";
 static const std::string KNOWN_BUGS_FILENAME = "known-bugs.md";

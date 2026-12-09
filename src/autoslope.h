@@ -14,6 +14,21 @@
 #include "depot_func.h"
 #include "tile_map.h"
 
+/* [ESTUDO - FUNCOES INLINE EM CABECALHO E REGRA GEOMETRICA DO AUTOSLOPE]
+ * "Autoslope" e a mecanica do OpenTTD que permite elevar ou rebaixar o terreno
+ * sob estruturas ja construidas (como depositos, estacoes e trilhos), criando
+ * fundacoes automaticamente sem precisar demolir a construcao.
+ *
+ * - Todas as funcoes aqui sao marcadas como "inline": em C++, isso permite
+ *   definir funcoes pequenas diretamente no arquivo .h sem violar a ODR (One
+ *   Definition Rule — regra de definicao unica) quando o cabecalho e incluido
+ *   em varios .cpp, alem de facilitar que o compilador elimine o custo da
+ *   chamada em verificacoes frequentes de terraformacao.
+ * - Observe a composicao funcional: AutoslopeCheckForAxis reutiliza
+ *   AutoslopeCheckForEntranceEdge nas duas extremidades opostas do eixo
+ *   (direction e ReverseDiagDir(direction)), garantindo que a altura maxima do
+ *   tile (GetTileMaxZ) nao mude e que o novo declive nao seja ingreme demais.
+ */
 /**
  * Autoslope check for tiles with an entrance on an edge.
  * E.g. depots and bay road-stops.

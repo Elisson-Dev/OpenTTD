@@ -7,6 +7,15 @@
 
 /** @file company_base.h Definition of stuff that is very close to a company, like the company struct itself. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO: MODELAGEM DE UMA ENTIDADE REAL EM POOL]
+ * Aqui vemos como uma entidade real do jogo (`Company`) é estruturada em C++:
+ * 1. `CompanyPool` instancia o template `Pool<Company, CompanyID, 1>` que estudamos na Etapa 1.
+ * 2. `CompanyProperties` separa todos os dados que são **persistidos no savegame** (dinheiro, dívida,
+ *    nome, histórico econômico dos últimos 24 trimestres, configurações).
+ * 3. `Company` herda de `CompanyProperties` E de `CompanyPool::PoolItem<&_company_pool>`, adicionando
+ *    dados temporários de execução (`NOSAVE`), como a instância de IA e caches recalculáveis!
+ */
 #ifndef COMPANY_BASE_H
 #define COMPANY_BASE_H
 
@@ -29,6 +38,16 @@ struct CompanyEconomyEntry {
 	Money company_value = 0; ///< The value of the company.
 };
 
+/*
+ * [ESTUDO - std::array, operator<=> = default E std::accumulate]
+ * - `std::array<uint32_t, RAILTYPE_END>`: vetor de tamanho FIXO conhecido em tempo de compilação
+ *   (diferente de `std::vector`, não aloca na heap; diferente do array cru C `uint32_t x[N]`, conhece
+ *   seu tamanho e não perde o tipo ao passar para funções). `{}` inicializa todos os elementos com zero!
+ * - `auto operator<=>(const CompanyInfrastructure &) const = default;` (C++20): o compilador gera
+ *   automaticamente a comparação campo-a-campo da struct inteira!
+ * - `std::accumulate(begin, end, 0U)`: algoritmo da biblioteca padrão (`<numeric>`) que soma todos os
+ *   elementos de um intervalo começando do valor inicial `0U` (`unsigned int`).
+ */
 struct CompanyInfrastructure {
 	std::array<uint32_t, RAILTYPE_END> rail{}; ///< Count of company owned track bits for each rail type.
 	std::array<uint32_t, ROADTYPE_END> road{}; ///< Count of company owned track bits for each road type.
@@ -130,6 +149,16 @@ struct CompanyProperties {
 	CompanySettings settings{}; ///< settings specific for each company
 };
 
+/*
+ * [ESTUDO - HERANÇA MÚLTIPLA E SEPARAÇÃO DADOS PERSISTENTES vs DADOS DE RUNTIME]
+ * `struct Company : CompanyProperties, CompanyPool::PoolItem<&_company_pool>`:
+ * - Herda todos os campos salvos de `CompanyProperties`.
+ * - Herda o mecanismo de pool (`index`, `Company::Create`, `Company::Get`, `Company::Iterate`) de `PoolItem`.
+ * - Os atributos abaixo (como `ai_instance`, `infrastructure`, `freeunits`) existem apenas em memória:
+ *   quando um save é carregado, eles são reconstruídos automaticamente sem inflar o arquivo `.sav`.
+ * - Repare nos métodos `IsValidAiID(auto index)`: usar `auto` em parâmetro de função (C++20) é uma forma
+ *   curta de criar um template de função — aceita tanto `CompanyID` quanto `size_t`!
+ */
 struct Company : CompanyProperties, CompanyPool::PoolItem<&_company_pool> {
 	Company(CompanyID index, StringID name_1 = {}, bool is_ai = false);
 	~Company();

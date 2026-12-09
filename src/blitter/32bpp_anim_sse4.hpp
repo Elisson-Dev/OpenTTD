@@ -31,6 +31,22 @@
 #undef MARGIN_NORMAL_THRESHOLD
 #define MARGIN_NORMAL_THRESHOLD 4
 
+/* [ESTUDO - HERANÇA MÚLTIPLA E RESOLUÇÃO DE AMBIGUIDADE NO BLITTER SSE4-ANIM]
+ * Este cabeçalho combina o suporte à animação de paleta SSE2 (`Blitter_32bppSSE2_Anim`)
+ * com a infraestrutura de desenho SSE4 (`Blitter_32bppSSE4`) em uma única classe `final`.
+ *
+ * Recursos de C++ e armadilhas clássicas em destaque:
+ * 1. Herança múltipla em diamante: ambas as classes base derivam de `Blitter`. Por isso,
+ *    a fábrica precisa de um `static_cast<Blitter_32bppSSE2_Anim *>` explícito antes de
+ *    converter para `std::unique_ptr<Blitter>`, desambiguando qual subobjeto `Blitter` usar.
+ * 2. Declaração `using` para desambiguação: `using Blitter_32bppSSE2_Anim::LookupColourInPalette;`
+ *    resolve a colisão de nomes herdada dos dois ramos da hierarquia.
+ * 3. Especificador `final`: proíbe novas subclasses e permite ao compilador desvirtualizar
+ *    chamadas quando o tipo concreto é conhecido.
+ * 4. Detecção de SSE4.1 via CPUID: `HasCPUIDFlag(1, 2, 19)` testa o bit 19 de ECX
+ *    (folha 1 do CPUID) para habilitar o blitter somente em processadores compatíveis.
+ */
+
 /** The SSE4 32 bpp blitter with palette animation. */
 class Blitter_32bppSSE4_Anim final : public Blitter_32bppSSE2_Anim, public Blitter_32bppSSE4 {
 private:

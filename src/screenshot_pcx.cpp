@@ -16,6 +16,21 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - PROVIDER PCX, LAYOUT BINARIO E COMPRESSAO RLE]
+ * Implementa o provedor de capturas no formato classico PCX (8 bits indexado),
+ * auto-registrado via instancia estatica "ScreenshotProvider_Pcx::instance".
+ * Conceitos de C++ e programacao de baixo nivel presentes:
+ * - "static_assert(sizeof(PcxHeader) == 128)" e inicializacao por chaves
+ *   ("PcxHeader pcx{}"): verificam em compilacao o tamanho exato do cabecalho
+ *   binario e zeram todos os campos reservados/filler antes de gravar em disco.
+ * - "TO_LE16(...)": converte inteiros de 16 bits para Little-Endian, tornando
+ *   o arquivo valido tambem em arquiteturas Big-Endian.
+ * - Compressao Run-Length Encoding (RLE) inline: sequencias repetidas (ate
+ *   0x3f pixels) ou bytes com os dois bits superiores ligados (0xC0) sao
+ *   prefixados com "0xC0 | runcount", gravando por fim a paleta RGB de 256
+ *   cores apos o byte sentinela 12.
+ */
+
 
 /** Definition of a PCX file header. */
 struct PcxHeader {

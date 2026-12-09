@@ -102,6 +102,20 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - MOTOR DE RENDERIZACAO ISOMETRICA E VIEWPORTS]
+ * Este arquivo e o nucleo grafico que projeta o mundo 3D do mapa (eixos X, Y e altura Z)
+ * nas janelas de camera ("viewports") em perspectiva isometrica por colunas e linhas de meia-tile.
+ * - Estruturas de fila de desenho: separa sprites de terreno (TileSpriteToDraw), sprites filhos
+ *   encadeados por indice inteiro 'next' (ChildScreenSpriteToDraw, evitando ponteiros soltos em
+ *   vetores realocaveis) e textos sobre o mapa (StringSpriteToDraw).
+ * - Indexacao espacial e ordenacao: usa uma arvore k-d (_viewport_sign_kdtree) para consultar
+ *   apenas placas, cidades e estacoes visiveis na area atual, delegando a ordenacao de profundidade
+ *   (painter's algorithm) para o subsistema de viewport_sprite_sorter.
+ * - C++ moderno e clareza: adota 'enum class' com tipo subjacente compacto (uint8_t) em
+ *   FoundationPart e SpriteCombineMode para controlar fundacoes divididas e agrupamento de sprites
+ *   na mesma caixa delimitadora sem vazamento de escopo ou conversoes implicitas.
+ */
+
 Point _tile_fract_coords;
 
 

@@ -18,6 +18,22 @@
 
 #include "../../safeguards.h"
 
+/*
+ * [ESTUDO - PADRAO TYPE OBJECT (IndustrySpec), BITSETS E PRNG DETERMINISTICO]
+ * Este arquivo implementa `ScriptIndustryType`, que consulta e instancia tipos
+ * de industrias (definicoes/especificacoes), nao instancias individuais no mapa.
+ * Conceitos de C++ e arquitetura em destaque:
+ * 1) Padrao Type Object / Specification: `::GetIndustrySpec(industry_type)` acessa
+ *    metadados compartilhados e imutaveis (`const IndustrySpec *`), testando flags
+ *    tipadas com `behaviour.Test(IndustryBehaviour::...)` e iterando arrays com
+ *    lacos `for` baseados em intervalo (`const CargoType &cargo`).
+ * 2) Integracao com NewGRF e comandos deterministas: `CanBuildIndustry` consulta
+ *    callbacks de disponibilidade NewGRF; `BuildIndustry` e `ProspectIndustry`
+ *    geram sementes via `ScriptBase::Rand()` e despacham `Commands::BuildIndustry`.
+ * 3) Transferencia de posse para a VM: `GetProducedCargo` e `GetAcceptedCargo`
+ *    alocam `new ScriptList()` cujo ciclo de vida passa a ser gerido pelo Squirrel.
+ */
+
 /* static */ bool ScriptIndustryType::IsValidIndustryType(IndustryType industry_type)
 {
 	if (industry_type >= NUM_INDUSTRYTYPES) return false;

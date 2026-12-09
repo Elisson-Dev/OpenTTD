@@ -10,6 +10,23 @@
 #ifndef LIBRARY_LOADER_H
 #define LIBRARY_LOADER_H
 
+/*
+ * [ESTUDO - CARREGAMENTO DINAMICO DE BIBLIOTECAS (RAII) E OPERADOR DE CONVERSAO]
+ * `LibraryLoader` encapsula o carregamento em tempo de execucao de bibliotecas
+ * compartilhadas (`.so` no Linux, `.dll` no Windows, `.dylib` no macOS — usadas
+ * por exemplo pelos plugins de integracao social).
+ *
+ * Conceitos C++ brilhantes neste arquivo:
+ * 1. RAII: o construtor abre a biblioteca (`OpenLibrary`) e o destrutor
+ *    `~LibraryLoader()` fecha automaticamente (`CloseLibrary`) se `handle != nullptr`.
+ * 2. Proxy tipado `LibraryLoader::Function`: em vez de devolver `void *` cru e
+ *    obrigar o chamador a escrever `reinterpret_cast` toda vez, o operador de
+ *    conversao template `operator T *()` converte automaticamente para o tipo
+ *    de ponteiro de funcao esperado — restrito por SFINAE (`std::is_function_v<T>`)
+ *    para aceitar APENAS ponteiros de funcao!
+ * 3. `std::optional<std::string> error` com `value_or("No error")`: trata
+ *    ausencia de erro sem strings magicas vazias.
+ */
 class LibraryLoader {
 public:
 	/**

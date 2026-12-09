@@ -13,6 +13,19 @@
 #include "8bpp_base.hpp"
 #include "factory.hpp"
 
+/* [ESTUDO - CABECALHO DO BLITTER 8BPP OTIMIZADO E FLEXIBLE ARRAY MEMBER]
+ * Declara Blitter_8bppOptimized (marcado com final para impedir heranca e
+ * permitir desvirtualizacao pelo compilador) e sua fabrica FBlitter_8bppOptimized.
+ * Destaque em C/C++:
+ * - SpriteData usa um membro de array flexivel (uint8_t data[]) combinado com
+ *   SpriteCollMap<uint32_t> offset, permitindo alocar cabecalho e payload RLE
+ *   de todos os niveis de zoom em um unico bloco contiguo de memoria (localidade de cache).
+ * - Padrao Factory Method: FBlitter_8bppOptimized herda de BlitterFactory e
+ *   retorna std::unique_ptr<Blitter> via std::make_unique, garantindo posse exclusiva
+ *   e liberacao automatica (RAII) sem ponteiros brutos proprietarios.
+ * - GetName() retorna std::string_view (C++17), evitando copias de string.
+ */
+
 /** 8bpp blitter optimised for speed. */
 class Blitter_8bppOptimized final : public Blitter_8bppBase {
 public:

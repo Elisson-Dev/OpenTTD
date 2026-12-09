@@ -7,6 +7,22 @@
 
 /** @file allegro_s.cpp Playing sound via Allegro. */
 
+/* [ESTUDO - DRIVER DE SOM ALLEGRO: POLLING, BITWISE E CONTAGEM DE REFERENCIA]
+ * Papel arquitetural: implementa o backend de audio digital usando a biblioteca
+ * Allegro, atuando como ponte entre o mixer interno do OpenTTD (MxMixSamples) e
+ * o dispositivo de som do sistema operacional.
+ * - Registro automatico (Self-Registering Factory): a instancia estatica
+ *   `iFSoundDriver_Allegro` registra o driver na inicializacao do programa.
+ * - Ciclo de vida compartilhado: `extern int _allegro_instance_count` faz uma
+ *   contagem manual de referencias entre drivers (video/som/musica) para chamar
+ *   `install_allegro` e `allegro_exit` apenas uma vez.
+ * - Modelo de polling: `MainLoop()` consulta periodicamente se o stream precisa
+ *   de novos dados; como o Allegro exige PCM 16-bit unsigned e o mixer gera
+ *   signed, o XOR `snd[i] ^= 0x8000` inverte o bit de sinal com custo minimo.
+ * - C++17: `Start()` retorna `std::optional<std::string_view>` (`std::nullopt`
+ *   indica sucesso; uma string indica erro sem alocar memoria no heap).
+ */
+
 #ifdef WITH_ALLEGRO
 
 #include "../stdafx.h"

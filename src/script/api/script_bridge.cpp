@@ -23,6 +23,21 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - ENCADEAMENTO ASSINCRONO DE COMANDOS VIA CALLBACKS]
+ * `ScriptBridge` gerencia consultas (especificacoes em `::GetBridgeSpec`) e construcao
+ * de pontes rodoviarias, ferroviarias e aquedutos a partir de scripts Squirrel.
+ * - Maquina de estados assincrona em `BuildBridge()` (modo `VT_ROAD`): como comandos de
+ *   rede (`DoCommand`) suspendem a execucao da VM ate o servidor confirmar a acao, construir
+ *   uma ponte rodoviaria + os dois acessos de estrada exige encadear callbacks:
+ *   `Commands::BuildBridge` -> `_DoCommandReturnBuildBridge1` -> `_BuildBridgeRoad1` ->
+ *   `_DoCommandReturnBuildBridge2` -> `_BuildBridgeRoad2`.
+ * - Estado entre suspensoes: `ScriptObject::SetCallbackVariable(0/1, ...)` preserva
+ *   `start` e `end` como inteiros brutos (`.base()`) entre os ticks de rede.
+ * - `NOT_REACHED()` documenta invariantes de execucao (callbacks nunca rodam em test-mode).
+ * - Calculos seguros de tipo: `Clamp<SQInteger>` e `std::min<SQInteger>` evitam overflow
+ *   antes de converter parametros da VM para a matematica inteira de `GetPrice()` e limites.
+ */
+
 /* static */ bool ScriptBridge::IsValidBridge(BridgeType bridge_type)
 {
 	return bridge_type < MAX_BRIDGES && ::GetBridgeSpec(bridge_type)->avail_year <= TimerGameCalendar::year;

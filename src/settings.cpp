@@ -57,6 +57,23 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - MOTOR DE CONFIGURACOES, TABELAS ORIENTADAS A DADOS E VERSIONAMENTO]
+ * Este arquivo e o nucleo de configuracoes do OpenTTD, unindo tres pilares:
+ * (1) leitura/escrita dos arquivos INI (openttd.cfg, private.cfg, secrets.cfg
+ * e favs.cfg), (2) alteracao em runtime via GUI/console/comandos de rede e
+ * (3) persistencia do bloco PATS dentro dos savegames.
+ * Padroes e recursos modernos de C++ aplicados:
+ * - Idioma Construct-On-First-Use ("static auto &GenericSettingTables()"):
+ *   encapsula arrays "static const SettingTable[]" dentro de funcoes para
+ *   evitar o "Static Initialization Order Fiasco" entre unidades de traducao.
+ * - "static inline const IniGroupNameList" (C++17) em ConfigIniFile e aliases
+ *   de assinatura de funcao ("using SettingDescProc = void(...)"): reduzem
+ *   boilerplate ao despachar operacoes genericas sobre tabelas SettingDesc.
+ * - Migracao controlada por "enum class IniFileVersion : uint16_t": registra
+ *   cada mudanca historica de esquema para migrar arquivos .cfg antigos sem
+ *   perder preferencias do jogador.
+ */
+
 ClientSettings _settings_client;
 GameSettings _settings_game;     ///< Game settings of a running game or the scenario editor.
 GameSettings _settings_newgame;  ///< Game settings for new games (updated from the intro screen).

@@ -14,6 +14,24 @@
 #include "script_object.hpp"
 #include "script_controller.hpp"
 
+/* [ESTUDO - ESTRUTURA DUPLAMENTE INDEXADA, CONCEPTS C++20 E PONTE SQUIRREL]
+ * ScriptList e o container central das APIs de IA e Game Script, armazenando
+ * pares (item, valor) que podem ser filtrados, avaliados (Valuate) e
+ * percorridos em ordem crescente ou decrescente.
+ * - Indexacao dupla com alocador proprio: mantem um std::map (items: item ->
+ *   valor) e um std::set de pares (values: {valor, item}), ambos usando
+ *   ScriptStdAllocator para contabilizar o limite de memoria do script.
+ * - C++20 Concepts e sobrecarga de templates: GetRawIndex() usa o concept
+ *   ConvertibleThroughBase para extrair .base() de IDs fortemente tipados
+ *   enquanto aceita inteiros comuns na sobrecarga generica.
+ * - Integracao com a VM Squirrel: FillList(HSQUIRRELVM, ...) manipula a pilha
+ *   Squirrel (sq_push, sq_call, sq_poptop), aplica SQOpsLimiter para limitar
+ *   operacoes de filtro e usa DisableDoCommandScope (RAII) para impedir
+ *   comandos de jogo no meio de callbacks C++.
+ * - Suspensao cooperativa: RemoveItems() monitora GetOpsTillSuspend() e salva
+ *   resume_item para pausar e retomar iteracoes longas sem travar o jogo.
+ */
+
 /** Maximum number of operations allowed for valuating a list. */
 static const int MAX_VALUATE_OPS = 1000000;
 

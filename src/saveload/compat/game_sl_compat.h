@@ -12,6 +12,19 @@
 
 #include "../saveload.h"
 
+/*
+ * [ESTUDO - COMPOSICAO HIERARQUICA DE SUBTABELAS EM GAME SCRIPTS]
+ * O subsistema de Game Scripts (scripts Squirrel que criam cenarios, metas e eventos) grava
+ * tanto sua configuracao (`_game_script_sl_compat`) quanto os textos traduzidos embutidos no
+ * savegame (`_game_language_sl_compat` e `_game_language_string_sl_compat`).
+ * - Composicao em arvore de descritores: em vez de um bloco monolitico, o campo `"strings"` em
+ *   `_game_language_sl_compat` delega a leitura de cada elemento ao handler `SlGameLanguageString`,
+ *   cuja tabela de compatibilidade contem um unico campo (`"string"`).
+ * - Compatibilidade cirurgica: o `SLC_NULL(1, MinVersion, AILocalConfig)` pula 1 byte legado
+ *   (antigo sinalizador de configuracao compartilhada com IAs) sem alterar o restante do parser.
+ * - Esse desacoplamento permite que `VectorSaveLoadHandler` e `SaveLoadHandler` reutilizem o
+ *   mesmo mecanismo de tabela tanto para objetos de topo quanto para listas aninhadas.
+ */
 /** Original field order for _game_script_desc. */
 const SaveLoadCompat _game_script_sl_compat[] = {
 	SLC_VAR("name"),

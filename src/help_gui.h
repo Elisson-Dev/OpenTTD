@@ -10,6 +10,14 @@
 #ifndef HELP_GUI_H
 #define HELP_GUI_H
 
+/* [ESTUDO - CABECALHO ZERO-DEPENDENCIA E ENCAPSULAMENTO TOTAL]
+ * Exemplo extremo de baixo acoplamento em C++: este cabecalho nao precisa de
+ * nenhum #include adicional e expoe apenas uma unica funcao livre
+ * (ShowHelpWindow). Toda a implementacao das janelas HelpWindow e
+ * GameManualTextfileWindow, listas de arquivos de documentacao e URLs fica
+ * encapsulada em help_gui.cpp, acelerando compilacao e facilitando manutencao.
+ */
+
 void ShowHelpWindow();
 
 #endif /* HELP_GUI_H */

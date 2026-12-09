@@ -10,6 +10,23 @@
 #ifndef STRING_BUILDER_HPP
 #define STRING_BUILDER_HPP
 
+/*
+ * [ESTUDO - CONSTRUTOR DE STRINGS POLIMORFICO, `<charconv>` E `noexcept`]
+ * `BaseStringBuilder` define uma interface enxuta para montar textos e fluxos
+ * binarios (UTF-8, inteiros Little-Endian, numeros em qualquer base) exigindo
+ * das subclasses apenas UM metodo virtual puro: `PutBuffer(std::span<const char>)`.
+ *
+ * Destaques de C++ moderno neste arquivo:
+ * - `std::to_chars` (`<charconv>`, C++17) em `PutIntegerBase`: converte inteiros
+ *   para texto direto em um `std::array<char, 32>` na stack, sem alocacao no
+ *   heap e sem depender de `locale` (muito mais rapido que `std::ostringstream`).
+ * - `StringBuilder final`: escreve em uma `std::string` externa (observe o
+ *   aviso `@attention`: a string de destino precisa viver mais que o builder!).
+ * - `[[nodiscard]]` + `noexcept`: garante que valores de consulta nao sejam
+ *   ignorados e informa ao compilador que os metodos nunca lancam excecoes.
+ * - `operator+=` retornando `StringBuilder &` permite encadear chamadas, e
+ *   `back_inserter()` integra o builder com algoritmos padrao da STL e `fmt`.
+ */
 #include <charconv>
 
 /**

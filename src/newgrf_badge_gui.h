@@ -16,6 +16,20 @@
 #include "newgrf_badge_type.h"
 #include "timer/timer_game_calendar.h"
 
+/* [ESTUDO - POSSE COM SMART POINTERS, SPAN E WIDGET CUSTOMIZADO DE FILTRO]
+ * Declara os componentes visuais de badges reutilizados nas janelas de compra e
+ * construcao (veiculos, estacoes, objetos, casas e paradas rodoviarias):
+ * 1. Heranca e vistas sem copia: GUIBadgeClasses herda de UsedBadgeClasses, usa
+ *    construtor explicit para evitar conversoes acidentais de GrfSpecFeature e
+ *    expoe seus vetores internos via std::span<const Element> e std::span<const uint>.
+ * 2. Semantica explicita de posse nas fabricas MakeDropDownListBadge*: cada item
+ *    e retornado como std::unique_ptr<DropDownListItem> (posse exclusiva do menu),
+ *    recebe const std::shared_ptr<GUIBadgeClasses> & (metadados compartilhados
+ *    entre todos os itens) e std::string && (rotulo transferido por movimento).
+ * 3. Extensao da arvore de widgets: NWidgetBadgeFilter especializa NWidgetLeaf
+ *    para encapsular dropdowns dinamicos de filtragem por BadgeClassID.
+ */
+
 class GUIBadgeClasses : public UsedBadgeClasses {
 public:
 	struct Element {

@@ -30,6 +30,20 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - LAMBDA LOCAL, TEMPLATES DE CLASSE E CONSULTA DE PARADAS VIZINHAS]
+ * Este arquivo implementa classes, variaveis e resolucao NewGRF de paradas
+ * rodoviarias (onibus, caminhoes e waypoints rodoviarios):
+ * - No topo, especializacoes explicitas de template (InsertDefaults, IsUIAvailable)
+ *   e a instanciacao explicita de NewGRFClass<RoadStopSpec, RoadStopClassID>
+ *   registram as classes padrao DFLT e WAYP.
+ * - Em RoadStopScopeResolver::GetVariable(), uma expressao lambda local com
+ *   captura por referencia ([&](RoadTramType rtt) -> uint32_t) fatoriza a logica
+ *   comum das variaveis 0x43 (estrada) e 0x44 (bonde/tram), evitando duplicacao.
+ * - O codigo tambem ilustra downcasts seguros (Station::IsExpected / Station::From),
+ *   busca em containers associativos (find / std::end) para gatilhos por tile, e
+ *   empacotamento de informacoes de paradas vizinhas (var 0x68) com SetBit e ClampTo.
+ */
+
 template <>
 void RoadStopClass::InsertDefaults()
 {

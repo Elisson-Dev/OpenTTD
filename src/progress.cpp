@@ -12,6 +12,18 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - REGRA DA DEFINICAO UNICA (ODR) E ESTADO MODAL DE PROGRESSO]
+ * Unidade de traducao enxuta dedicada a armazenar o estado global que indica se
+ * o OpenTTD esta executando uma operacao longa sob janela de progresso modal
+ * (como geracao de mapa, carregamento de jogo salvo ou escaneamento de NewGRFs).
+ * - Separacao declaracao/definicao (ODR): a variavel _in_modal_progress tem uma
+ *   unica definicao aqui no .cpp, enquanto o cabecalho progress.h expoe o acesso
+ *   controlado, evitando simbolos duplicados durante a ligacao (linking).
+ * - Coordenacao do loop de eventos: durante o estado modal, subsistemas de
+ *   renderizacao, entrada e rede adaptam seu comportamento para manter a barra
+ *   de progresso responsiva sem processar comandos normais de simulacao.
+ */
+
 /** Are we in a modal progress or not? */
 bool _in_modal_progress = false;
 

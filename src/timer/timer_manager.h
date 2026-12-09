@@ -10,6 +10,23 @@
  * @note Don't include this file directly, include "timer.h" instead.
  */
 
+/*
+ * [ESTUDO - C++ STL & DETERMINISMO: `TimerManager<TTimerType>`]
+ * Cada tipo de relógio (`TimerGameTick`, `TimerGameCalendar`, `TimerGameEconomy`,
+ * `TimerGameRealtime`, `TimerWindow`) ganha seu próprio gerenciador independente
+ * via template `TimerManager<TTimerType>` + **Meyers' Singleton** (`GetTimers()`).
+ *
+ * Três detalhes importantes de C++ e engenharia neste arquivo:
+ * 1. **Invariante de Árvore em `std::set` (`ChangeRegisteredTimerPeriod`)**:
+ *    como o `std::set` ordena os timers pelo campo `period` (usando o comparador
+ *    `base_timer_sorter`), alterar `timer.period` diretamente dentro do `set`
+ *    corromperia a árvore rubro-negra! Por isso a função remove -> altera -> reinsere;
+ * 2. **Ordem Determinística (`Validate`)**: para timers da simulação, dois timers
+ *    não podem empatar na mesma prioridade — senão o desempate usaria o endereço
+ *    de memória (`a < b`), que varia entre PCs e causaria **DESYNC** no multiplayer!
+ * 3. **Singleton não-copiável**: cópia e atribuição deletadas (`= delete`).
+ */
+
 #ifndef TIMER_MANAGER_H
 #define TIMER_MANAGER_H
 

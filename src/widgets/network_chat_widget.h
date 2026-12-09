@@ -10,6 +10,18 @@
 #ifndef WIDGETS_NETWORK_CHAT_WIDGET_H
 #define WIDGETS_NETWORK_CHAT_WIDGET_H
 
+/* [ESTUDO - CONTRATO COMPACTO DA BARRA DE CHAT MULTIPLAYER]
+ * `NetWorkChatWidgets` define os cinco identificadores da `NetworkChatWindow`,
+ * a barra de mensagens em tempo real usada em partidas em rede para enviar
+ * texto a todos os jogadores, a uma empresa específica ou a um cliente privado.
+ *
+ * O `enum ... : WidgetID` mantém a interface enxuta e desacoplada da pilha de
+ * rede: `WID_NC_DESTINATION` exibe o alvo da mensagem, `WID_NC_TEXTBOX` integra
+ * o componente de edição de texto (`QueryString`) do motor de GUI, e
+ * `WID_NC_SENDBUTTON` dispara o envio do pacote de chat, enquanto o cabeçalho
+ * leve permite referenciar esses IDs sem carregar toda a implementação de rede.
+ */
+
 /** Widgets of the #NetworkChatWindow class. */
 enum NetWorkChatWidgets : WidgetID {
 	WID_NC_CLOSE,       ///< Close button.

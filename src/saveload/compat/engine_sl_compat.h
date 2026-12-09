@@ -12,6 +12,19 @@
 
 #include "../saveload.h"
 
+/*
+ * [ESTUDO - RESERVA DE BYTES LEGADA E MAPEAMENTO ESTAVEL DE NEWGRF EM ENGINES]
+ * Este arquivo preserva o layout binario pre-`TableChunks` de dois chunks distintos de veiculos:
+ * 1. `_engine_sl_compat`: estado de simulacao de cada modelo (`Engine`), incluindo curva de
+ *    confiabilidade (`reliability_*`, `duration_phase_*`), ofertas exclusivas (`preview_*`) e
+ *    disponibilidade por empresa. Note o `SLC_NULL(16, ...)` no final: antigamente reservavam-se
+ *    bytes extras "para expansao futura", padrao abandonado com cabecalhos autodescritivos.
+ * 2. `_engine_id_mapping_sl_compat`: tabela de indirecao (`grfid`, `internal_id`, `type`,
+ *    `substitute_id`) que desacopla o ID interno do pool do identificador do pacote NewGRF,
+ *    permitindo combinar multiplos conjuntos de veiculos sem colisao de indices.
+ * - Cada `SaveLoadVersion::...` funciona como marco semantico fortemente tipado (`enum class`),
+ *   documentando exatamente em qual versao um byte obsoleto deixou de existir no arquivo.
+ */
 /** Original field order for _engine_desc. */
 const SaveLoadCompat _engine_sl_compat[] = {
 	SLC_VAR("intro_date"),

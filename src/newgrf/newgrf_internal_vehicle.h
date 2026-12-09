@@ -16,6 +16,21 @@
 #include "../cargotype.h"
 #include "newgrf_internal.h"
 
+/*
+ * [ESTUDO - ESTADO TEMPORÁRIO DE VEÍCULOS NO CARREGAMENTO E TIPAGEM FORTE DE ÍNDICES]
+ * Durante a leitura de NewGRFs, propriedades de veículos (como máscaras de refit, classes
+ * de carga e labels de trilho) podem chegar em ordem arbitrária e depender umas das outras.
+ * Este cabeçalho concentra os dados transitórios descartados após a finalização da carga.
+ *
+ * Conceitos de C++ e modelagem demonstrados aqui:
+ * - Máquina de estados compacta em GRFTempEngineData::Refittability (enum class : uint8_t
+ *   com Unset -> Empty/NonEmpty), encapsulada pelo método UpdateRefittability(bool);
+ * - Segurança de índices com TypedIndexContainer<std::vector<GRFTempEngineData>, EngineID>
+ *   (_gted): o compilador rejeita indexação por inteiros crus ou IDs de outro domínio;
+ * - Função template parametrizada por enum (template <VehicleType T> IsValidNewGRFImageIndex):
+ *   despacha a validação específica de cada tipo de veículo em tempo de compilação.
+ */
+
 /** Temporary engine data used when loading only */
 struct GRFTempEngineData {
 	/** Summary state of refittability properties */

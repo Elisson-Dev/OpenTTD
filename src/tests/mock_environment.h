@@ -7,6 +7,23 @@
 
 /** @file mock_environment.h Singleton instance to create a mock FontCache/SpriteCache environment. */
 
+/*
+ * [ESTUDO - TESTES & PADRÃO MEYERS' SINGLETON: O que é um Mock?]
+ * Para testar componentes de interface (como layouts de janelas/widgets), o
+ * código precisa de um `FontCache` e um `SpriteCache` — mas em testes unitários
+ * automatizados (CI/GitHub Actions) não temos janela gráfica nem arquivos de
+ * sprites no disco!
+ *
+ * A solução é usar **Mocks** (dublês de teste): versões falsas e ultraleves
+ * (`MockGfxLoadSprites`, `MockFontCache`) que simulam o ambiente em memória!
+ *
+ * Repare também na implementação clássica do **Meyers' Singleton** (C++11+):
+ * 1. `static MockEnvironment instance;` DENTRO de `Instance()` é inicializado
+ *    apenas na primeira chamada e garantidamente *thread-safe* em C++11+;
+ * 2. Construtor de cópia e `operator=` deletados (`= delete`) impedem duplicatas;
+ * 3. Construtor `private` garante que ninguém crie uma segunda instância.
+ */
+
 #ifndef MOCK_ENVIRONMENT_H
 #define MOCK_ENVIRONMENT_H
 

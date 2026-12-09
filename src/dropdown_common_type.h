@@ -22,6 +22,20 @@
 
 #include "table/strings.h"
 
+/* [ESTUDO - MIXINS EM TEMPO DE COMPILACAO, DECORATOR E PERFECT FORWARDING]
+ * Este cabeçalho é uma aula de programação genérica em C++ moderno aplicada à GUI:
+ * em vez de criar dezenas de subclasses rígidas ou empilhar objetos no heap, os itens
+ * de menu suspenso são montados pelo padrão *Static Decorator / Mixin*
+ * (`template <class TBase, ...> class DropDownIcon : public TBase`).
+ * - Composição estática: veja os aliases ao final, como
+ *   `DropDownIndent<DropDownCheck<DropDownString<DropDownListItem>>>`; cada camada
+ *   calcula sua largura/altura, recorta o retângulo (`r.Indent(..., rtl)` com suporte a
+ *   texto da direita para a esquerda via `TEnd ^ (_current_text_dir == TD_RTL)`) e
+ *   encaminha `Draw()`, `OnClick()` e `FilterText()` para `this->TBase::...`.
+ * - Construtores variádicos com *perfect forwarding* (`Args&&... args` +
+ *   `std::forward<Args>(args)...`) repassam parâmetros através de toda a cadeia sem cópias.
+ */
+
 /**
  * Drop down divider component.
  * @tparam TBase Base component.

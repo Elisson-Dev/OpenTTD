@@ -18,6 +18,20 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - ACTION 0x11: SONS EM MULTIPLOS ESTAGIOS E VERSOES DE CONTEINER]
+ * A Action 0x11 declara efeitos sonoros binarios embutidos ou importados de
+ * outros NewGRFs, ilustrando o uso coordenado de varios estagios do carregador:
+ * - SafetyScan chama GRFUnsafe(), pois sons customizados nao sao seguros para
+ *   NewGRFs estaticos; FileScan, LabelScan e Reserve apenas pulam entradas com
+ *   SkipAct11().
+ * - Init vs. Activation: ambos invocam GRFSound(), mas com papeis distintos:
+ *   em Init, alocam-se os slots (AllocateSound) e registram-se os offsets de
+ *   arquivo (sons inline no conteiner v1 ou referencias tipo 0xFD na secao de
+ *   sprites do conteiner v2); em Activation, a subacao 0xFE executa ImportGRFSound()
+ *   copiando `*sound = *GetSound(...)` de outro GRF ja inicializado.
+ * - Aritmetica de ponteiros: `sound + i` avanca sobre o bloco contiguo alocado.
+ */
+
 /**
  * Process a sound import from another GRF file.
  * @param sound Destination for sound.

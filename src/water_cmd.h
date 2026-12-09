@@ -13,6 +13,17 @@
 #include "command_type.h"
 #include "water_map.h"
 
+/* [ESTUDO - DECLARACAO DE COMANDOS DE CONSTRUCAO AQUATICA]
+ * Expoe a assinatura dos tres comandos deterministicos de infraestrutura hidrica: estaleiros navais
+ * (CmdBuildShipDepot), canais/rios (CmdBuildCanal) e eclusas (CmdBuildLock).
+ * - Registro via DEF_CMD_TRAIT: vincula cada enumerador Commands::* a sua funcao de execucao,
+ *   flags e categoria em tempo de compilacao, permitindo serializacao automatica pela rede e
+ *   execucao uniforme por Command<...>::Post / Do.
+ * - Semantica das flags: CommandFlag::Auto informa que os comandos podem solicitar limpeza
+ *   automatica de obstaculos simples; CommandType::LandscapeConstruction classifica o custo e
+ *   as regras de permissao/pausa para construcao no terreno.
+ */
+
 CommandCost CmdBuildShipDepot(DoCommandFlags flags, TileIndex tile, Axis axis);
 CommandCost CmdBuildCanal(DoCommandFlags flags, TileIndex tile, TileIndex start_tile, WaterClass wc, bool diagonal);
 CommandCost CmdBuildLock(DoCommandFlags flags, TileIndex tile);

@@ -7,6 +7,21 @@
 
 /** @file signal_func.h Functions related to signals. */
 
+/*
+ * [ESTUDO - OTIMIZAÇÃO: Tabelas de Consulta (LUT) + Atualização em Lote (Buffer)]
+ * Este arquivo demonstra duas técnicas clássicas de performance em jogos:
+ * 1. **Lookup Tables (`TrackdirIndexArray<uint8_t>`)**: cada tile do mapa guarda
+ *    os bits de sinais compactados (Etapa 1). Em vez de escrever `switch`es
+ *    enormes para descobrir qual bit pertence a cada direção de trilho (`Trackdir`),
+ *    `_signal_along_trackdir[trackdir]` resolve isso em **O(1)** (1 acesso de array)!
+ *    Note também o `extern const` declarado DENTRO da função `inline`: limita a
+ *    visibilidade do símbolo apenas àquele escopo;
+ * 2. **Buffer de Atualização Diferida (`AddTrackToSignalBuffer` / `UpdateSignalsInBuffer`)**:
+ *    ao construir ou remover vários trilhos seguidos, recalcular o bloco inteiro
+ *    a cada tile desperdiçaria muita CPU. O jogo apenas "anota" os segmentos sujos
+ *    no buffer e atualiza todos de uma vez ao final da operação!
+ */
+
 #ifndef SIGNAL_FUNC_H
 #define SIGNAL_FUNC_H
 

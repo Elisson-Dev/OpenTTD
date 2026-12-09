@@ -7,6 +7,19 @@
 
 /** @file yapf.h Entry point for OpenTTD to YAPF. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO: PADRÃO FACHADA (FACADE)]
+ * Por dentro, o YAPF usa muitos templates C++, CRTP, tabelas hash e filas de prioridade (`BinaryHeap`).
+ * Porém, o resto do OpenTTD não precisa saber nada disso! Este arquivo `.h` expõe apenas 8 funções
+ * simples e diretas (a "fachada" do módulo):
+ * - Escolher o próximo trilho/estrada/rota marítima (`Yapf*ChooseTrack`)
+ * - Encontrar o depósito mais próximo (`Yapf*FindNearestDepot`)
+ * - Verificar se vale a pena dar meia-volta (`Yapf*CheckReverse`)
+ * - Estender reserva de caminho em sinais de caminho / PBS (`YapfTrainFindNearestSafeTile`)
+ *
+ * Benefício arquitetural: esconde a complexidade dos templates dentro dos arquivos `.cpp`,
+ * reduzindo drasticamente o acoplamento e o tempo de compilação do projeto inteiro!
+ */
 #ifndef YAPF_H
 #define YAPF_H
 

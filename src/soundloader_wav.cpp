@@ -17,6 +17,22 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - PARSER RIFF/WAVE, STRONG TYPING E STD::ENDIAN (C++20)]
+ * Este arquivo implementa o carregador prioritario (prioridade 0) para arquivos
+ * WAV (RIFF/WAVE) nao comprimidos em PCM mono de 8 ou 16 bits, percorrendo os
+ * blocos ("chunks") `fmt ` e `data` diretamente no fluxo do arquivo.
+ *
+ * Destaques de C++ e Arquitetura:
+ * - Strong typing com tag phantom (`using WavTag = Label<struct WavTagTag>`):
+ *   representa identificadores FourCC de 4 bytes (`"RIFF"`, `"WAVE"`, `"fmt "`)
+ *   como tipo distinto, evitando confusao com `uint32_t` comuns.
+ * - `if constexpr (std::endian::native != std::endian::little)` (C++17/20):
+ *   decide em tempo de compilacao se precisa inverter a ordem de bytes em CPUs
+ *   big-endian; em plataformas little-endian o codigo de troca nem e gerado.
+ * - Validacao defensiva de alinhamento (`Align(size, align) != size`) e regra
+ *   de legado (`!new_format` forca 11025 Hz para amostras antigas do TTD).
+ */
+
 using WavTag = Label<struct WavTagTag>; ///< Label for different tags in the file
 
 /**

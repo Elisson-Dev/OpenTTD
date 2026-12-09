@@ -18,6 +18,23 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - CRIPTOGRAFIA X25519/PAKE, MOCKS, MOVE SEMANTICS E TUPLAS]
+ * Este arquivo testa todo o fluxo criptografico da rede do OpenTTD: troca de
+ * chaves X25519, autenticacao por senha (PAKE), chaves autorizadas e cifragem
+ * simetrica bidirecional de pacotes.
+ *
+ * Recursos de C++ moderno usados na infraestrutura de teste:
+ * 1) `static_assert` (C++11/17): valida em tempo de compilacao que o buffer de
+ *    string hexadecimal comporta todos os bytes da chave (`* 2` chars hex + `\0`).
+ * 2) Move semantics (`&&` e `std::move`) em `MockNetworkSocketHandler`: como
+ *    `std::unique_ptr` nao pode ser copiado, a posse dos handlers de cifragem e
+ *    transferida explicitamente ao mock.
+ * 3) `std::tuple<Packet, bool>` com `std::tie` e Structured Bindings (C++17,
+ *    `auto [response, valid] = ...`): retorna multiplos valores sem criar uma
+ *    struct auxiliar. As lambdas aninhadas com `std::span` simulam a camada de
+ *    socket copiando bytes em memoria entre pacotes de envio e leitura.
+ */
+
 /* The length of the hexadecimal representation of a X25519 key must fit in the key length. */
 static_assert(NETWORK_SECRET_KEY_LENGTH >= X25519_KEY_SIZE * 2 + 1);
 static_assert(NETWORK_PUBLIC_KEY_LENGTH >= X25519_KEY_SIZE * 2 + 1);
@@ -213,6 +230,19 @@ TEST_CASE("Authentication_Combined")
 	}
 }
 
+
+/* [ESTUDO - ISOLAMENTO COM SECTION NO CATCH2 E TESTE PROBABILISTICO DE CIFRAGEM]
+ * No Catch2, cada bloco `SECTION(...)` dentro de um `TEST_CASE` reexecuta o
+ * codigo de preparacao do topo da funcao do zero, garantindo isolamento entre
+ * cenarios (ex.: `client -> server`, `server -> client` e pacote nao cifrado)
+ * sem duplicar o handshake X25519.
+ *
+ * Ja `CheckEncryption` testa uma propriedade fundamental de cifras de fluxo /
+ * AEAD modernas: criptografar 10 vezes o mesmo `PacketType` deve gerar bytes
+ * cifrados distintos (por causa do nonce/estado interno), tornando a chance de
+ * falso negativo astronomicamente baixa (~10^-21) e garantindo que o trafego
+ * realmente esta sendo cifrado.
+ */
 
 static void CheckEncryption(MockNetworkSocketHandler *sending_socket_handler, MockNetworkSocketHandler *receiving_socket_handler)
 {

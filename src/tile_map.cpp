@@ -7,11 +7,33 @@
 
 /** @file tile_map.cpp Global tile accessors. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO]
+ * Como um mapa de tiles quadrados representa montanhas, colinas e rampas sem gastar 4x mais memória?
+ * Sacada arquitetural do OpenTTD:
+ * Cada tile armazena apenas a altura do seu canto NORTE (`TileHeight(tile)`).
+ * Como tiles vizinhos compartilham os vértices, a altura dos outros 3 cantos do tile `(x, y)`
+ * é simplesmente a altura do canto Norte dos 3 tiles vizinhos:
+ * - Canto Norte (N): `(x,     y    )`
+ * - Canto Oeste (W): `(x + 1, y    )`
+ * - Canto Leste (E): `(x,     y + 1)`
+ * - Canto Sul   (S): `(x + 1, y + 1)`
+ * Assim, com 1 único byte por tile definimos uma malha de alturas contínua e sem buracos!
+ */
+
 #include "stdafx.h"
 #include "tile_map.h"
 
 #include "safeguards.h"
 
+/*
+ * [ESTUDO - MÁSCARA DE FLAGS COM OPERADOR |= (OU BIT-A-BIT)]
+ * `Slope` é uma combinação de bits onde cada bit indica se um dos 4 cantos está mais alto que `hmin`:
+ * - `r |= SLOPE_N;` liga o bit correspondente ao canto Norte (equivale a `r = r | SLOPE_N`).
+ * - Se a diferença entre o canto mais alto e o mais baixo for 2 níveis (`hmax - hmin == 2`),
+ *   ligamos também a flag `SLOPE_STEEP` (terreno íngreme).
+ * - `return {r, hmin};`: constrói implicitamente o `std::tuple<Slope, int>` de retorno.
+ */
 /**
  * Get a tile's slope given the height of its four corners.
  * @param hnorth The height at the northern corner in the same unit as TileHeight.
@@ -85,6 +107,14 @@ std::tuple<Slope, int> GetTilePixelSlopeOutsideMap(int x, int y)
 	return {slope, h * TILE_HEIGHT};
 }
 
+/*
+ * [ESTUDO - USO SEGURO DE PONTEIRO DE SAÍDA (int *h)]
+ * - `int *h` recebe um endereço de memória (ou `nullptr` se o chamador não passou nada).
+ * - Antes de escrever `*h = z;` (o asterisco `*` desreferencia o ponteiro, gravando na variável original),
+ *   SEMPRE verificamos `if (h != nullptr)` para evitar crash por acesso a endereço nulo!
+ * - Note também os "early returns" (`if (...) return false;`): se qualquer canto tiver altura diferente
+ *   de `z`, já sabemos que o tile não é plano e saímos imediatamente sem testar o resto.
+ */
 /**
  * Check if a given tile is flat
  * @param tile Tile to check
@@ -107,6 +137,11 @@ bool IsTileFlat(TileIndex tile, int *h)
 	return true;
 }
 
+/*
+ * [ESTUDO - std::min / std::max COM LISTA DE INICIALIZAÇÃO ({ ... })]
+ * Em C++11 em diante, `std::min({ a, b, c, d })` aceita uma `std::initializer_list` entre chaves `{ ... }`
+ * e devolve o menor de todos os elementos em uma única expressão limpa e legível.
+ */
 /**
  * Get bottom height of the tile
  * @param tile Tile to compute height of

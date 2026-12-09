@@ -22,6 +22,19 @@
 
 #include "../safeguards.h"
 
+/*
+ * [ESTUDO - MIDI EM TEMPO REAL NO WINDOWS, std::unique_lock E TRANSFERENCIA RAII]
+ * Este driver reproduz musicas MIDI via API multimidia do Windows (HMIDIOUT e
+ * timer periodico). Dois idiomas importantes de C++ moderno aparecem aqui:
+ * 1) Em TimerCallback, std::unique_lock com std::defer_lock + try_lock() evita
+ *    corridas de dados e impede que callbacks sobrepostos do timer bloqueiem a
+ *    thread de audio em tempo real.
+ * 2) Em TransmitSysex, o cabecalho MIDIHDR nasce protegido por std::make_unique
+ *    e so tem sua posse transferida via hdr.release() quando midiOutPrepareHeader
+ *    tem sucesso; o callback assincrono MidiOutProc (MOM_DONE) conclui o ciclo
+ *    chamando midiOutUnprepareHeader e delete. Uma maquina de estados (do_start)
+ *    espaca o reset GM e mensagens SysEx em 50 ms para nao embolar notas.
+ */
 struct PlaybackSegment {
 	uint32_t start, end;
 	size_t start_block;

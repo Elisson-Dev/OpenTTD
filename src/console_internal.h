@@ -7,6 +7,21 @@
 
 /** @file console_internal.h Internally used functions for the console. */
 
+/*
+ * [ESTUDO - ARQUITETURA: Interpretador de Comandos, Hooks de Permissão e Aliases]
+ * Este arquivo mostra como construir um pequeno **interpretador de terminal**
+ * limpo e extensível em C++ moderno:
+ * 1. **Assinatura Moderna de Comando (`IConsoleCmdProc`)**: em vez do antigo
+ *    `(int argc, char *argv[])` do C, cada comando recebe
+ *    `std::span<std::string_view> argv` — tamanho + fatias de texto sem cópia!
+ * 2. **Hook de Autorização (`IConsoleHook`)**: antes de rodar qualquer comando,
+ *    um hook opcional decide se ele deve ser permitido (`Allow`), bloqueado com
+ *    erro (`Disallow`) ou ocultado da ajuda (`Hide` — ex: comandos exclusivos de
+ *    servidor quando o jogador está em singleplayer);
+ * 3. **Sistema de Aliases (`IConsoleAlias`)**: macros de linha de comando com
+ *    substituição de parâmetros (`%A`..`%Z`) e encadeamento com `;`.
+ */
+
 #ifndef CONSOLE_INTERNAL_H
 #define CONSOLE_INTERNAL_H
 
@@ -70,6 +85,20 @@ struct IConsoleAlias {
 	std::string cmdline;        ///< command(s) that is/are being aliased
 };
 
+/*
+ * [ESTUDO - C++ PADRÃO DE REGISTRO: `std::map` Ordenado e Construct-on-First-Use]
+ * `IConsole` centraliza os registros de comandos (`CommandList`) e aliases
+ * (`AliasList`) usando `std::map<std::string, ...>` — que mantém todas as chaves
+ * em **ordem alfabética** automaticamente (perfeito para o comando `help` e
+ * autocompletar com Tab!).
+ *
+ * Por que `Commands()` e `Aliases()` são FUNÇÕES estáticas que retornam
+ * referências (`CommandList &`) em vez de variáveis globais diretas?
+ * É o idioma **Construct-on-First-Use**: garante que o `std::map` já esteja
+ * construído na primeira chamada, evitando o famoso *Static Initialization Order
+ * Fiasco* (quando variáveis globais em arquivos `.cpp` diferentes são inicializadas
+ * em ordem imprevisível antes de `main()`!).
+ */
 struct IConsole
 {
 	typedef std::map<std::string, IConsoleCmd> CommandList;

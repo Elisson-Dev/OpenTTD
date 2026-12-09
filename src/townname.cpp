@@ -7,6 +7,18 @@
 
 /** @file townname.cpp %Town name generators. */
 
+/* [ESTUDO - GERAÇÃO PROCEDURAL POR SEMENTE E UNICIDADE EM TEMPO O(LOG N)]
+ * Em vez de gravar strings completas para cada cidade padrão, o OpenTTD armazena
+ * apenas uma semente de 32 bits (townnameparts) mais os parâmetros do gerador
+ * (TownNameParams), reconstruindo o nome sob demanda via StringBuilder ou NewGRF.
+ * - Fallback defensivo: se um NewGRF de nomes não estiver carregado, o construtor
+ *   de TownNameParams recua automaticamente para o gerador inglês embutido.
+ * - Estratégia dupla de unicidade: durante a criação do mapa, VerifyTownName() usa
+ *   um conjunto (TownNames, inserindo com std::move) para evitar varredura O(N^2);
+ *   em tempo de jogo, percorre Town::Iterate() comparando os nomes efetivos.
+ * - GenerateTownName() limita tentativas (1000) com Randomizer para evitar loop infinito.
+ */
+
 #include "stdafx.h"
 #include "string_func.h"
 #include "townname_type.h"

@@ -25,6 +25,19 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - ESCRITA ATOMICA, STD::FILESYSTEM (C++17) E TEMPLATE METHOD]
+ * `IniFile` estende `IniLoadFile` (definido em `ini_load.cpp`) para adicionar persistencia
+ * real em disco e integracao com o sistema de arquivos e interface do OpenTTD.
+ * Conceitos de C++17 e arquitetura em destaque:
+ * 1) Escrita segura contra corrupcao (write-sync-rename): `SaveToDisk` grava primeiro em um
+ *    arquivo temporario `*.new`, forca sincronizacao no disco em sistemas POSIX com
+ *    `fdatasync()` e so entao substitui o original com `std::filesystem::rename`.
+ * 2) Tratamento de erro sem excecoes: passar `std::error_code ec` para `std::filesystem::rename`
+ *    seleciona a sobrecarga `noexcept` da biblioteca padrao, evitando crashes por excecoes.
+ * 3) `std::optional::value_or("")` e Template Method: `value_or` evita checagens manuais de
+ *    valores ausentes, e os metodos virtuais `OpenFile`/`ReportFileError` conectam o parser
+ *    puro da classe base ao subsistema de I/O (`FioFOpenFile`) e alertas do jogo.
+ */
 /**
  * Create a new ini file with given group names.
  * @param list_group_names A list with group names that should be loaded as lists instead of variables. @see IniGroupType::List

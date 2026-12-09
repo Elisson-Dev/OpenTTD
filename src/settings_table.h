@@ -12,6 +12,20 @@
 
 #include "settings_internal.h"
 
+/* [ESTUDO - LIGACAO EXTERNA (EXTERN), ODR E STD::ARRAY]
+ * Este cabecalho declara as tabelas globais de configuracao definidas em
+ * `settings_table.cpp`, divididas por dominio (economia, GUI, rede, pathfinding etc.).
+ *
+ * Conceitos de C++ importantes para iniciantes:
+ * - `extern`: informa ao compilador que a variavel existe e e definida em outra unidade
+ *   de traducao, respeitando a ODR (One Definition Rule) e evitando simbolos duplicados.
+ * - `std::array<T, N>` (C++11): container de tamanho fixo (`GAME_DIFFICULTY_NUM = 18`)
+ *   sem custo extra em relacao a arrays C, mas com semantica de valor, `.size()` e
+ *   compatibilidade com algoritmos da biblioteca padrao.
+ * - Compilacao condicional (`#if defined(_WIN32) && !defined(DEDICATED)`): expoe a
+ *   tabela especifica do Windows apenas em builds graficos dessa plataforma.
+ */
+
 extern SettingTable _company_settings;
 extern SettingTable _currency_settings;
 extern SettingTable _difficulty_settings;

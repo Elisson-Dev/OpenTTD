@@ -10,6 +10,16 @@
 #ifndef GFXINIT_H
 #define GFXINIT_H
 
+/* [ESTUDO - INTERFACE MINIMA E ENCAPSULAMENTO DE MODULO]
+ * Este cabecalho exemplifica o principio de menor exposicao (information hiding)
+ * em C/C++: toda a logica complexa de leitura de arquivos GRF, checagem de MD5,
+ * remapeamento de paleta e ordenacao de sprites fica oculta em gfxinit.cpp.
+ * Para o restante do motor do jogo, basta conhecer uma unica declaracao de
+ * funcao livre (GfxLoadSprites), reduzindo dependencias de compilacao (#include)
+ * e evitando acoplamento desnecessario. O par #ifndef/#define atua como
+ * include guard, impedindo declaracoes duplicadas na mesma unidade de traducao.
+ */
+
 void GfxLoadSprites();
 
 #endif /* GFXINIT_H */

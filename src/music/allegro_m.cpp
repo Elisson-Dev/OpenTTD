@@ -17,6 +17,21 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - DRIVER DE MUSICA ALLEGRO: MIDI, ESTADO GLOBAL E CICLO DE VIDA]
+ * Papel arquitetural: reproduz a trilha sonora MIDI do OpenTTD usando o
+ * sintetizador MIDI da biblioteca Allegro (`#ifdef WITH_ALLEGRO`).
+ * - Ciclo de vida compartilhado: reutiliza `extern int _allegro_instance_count`
+ *   para coordenar `install_allegro` e `allegro_exit` com os drivers de video e
+ *   som do mesmo backend, evitando inicializar ou encerrar o Allegro duas vezes.
+ * - Ponte de formato: `MidiFile::GetSMFFile(song)` converte os metadados
+ *   (`MusicSongInfo`) no caminho de um arquivo Standard MIDI File; o ponteiro C
+ *   `MIDI *_midi` e gerenciado manualmente com `destroy_midi` antes de recarregar
+ *   ou parar para evitar vazamentos.
+ * - Controle de playback: `play_midi(_midi, false)` desativa loop interno para
+ *   o gerenciador de playlist controlar as faixas; `set_volume(-1, vol)` mantem
+ *   o volume digital intacto (`-1`) e altera apenas o canal MIDI.
+ */
+
 static FMusicDriver_Allegro iFMusicDriver_Allegro;
 static MIDI *_midi = nullptr;
 

@@ -30,6 +30,23 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - CRASH HANDLER UNIX/LINUX, PORTABILIDADE DE LIBC E SETJMP/LONGJMP]
+ * Este arquivo implementa CrashLogUnix (subclasse de CrashLog) para sistemas
+ * Unix/Linux, capturando sinais fatais POSIX (SIGSEGV, SIGABRT, SIGFPE, SIGBUS,
+ * SIGILL, SIGQUIT) para gerar relatorios de falha, backtraces e minidumps.
+ *
+ * Pontos-chave de C++17 e arquitetura de sistemas:
+ * - Portabilidade entre implementacoes C: backtrace()/backtrace_symbols() sao
+ *   extensoes GNU protegidas por #if defined(__GLIBC__); o atributo [[maybe_unused]]
+ *   evita warnings em ambientes nao-glibc (como musl ou BSD). Suporte a minidumps
+ *   do Google Breakpad e ativado condicionalmente via #ifdef WITH_UNOFFICIAL_BREAKPAD.
+ * - Tolerancia a falhas aninhadas: HandleCrash() evita reentrancia via ponteiro
+ *   estatico CrashLogUnix::current, reinstala os sinais para HandleInternalCrash()
+ *   com sigaction() + sigprocmask(SIG_UNBLOCK) e isola cada secao em TryExecute()
+ *   com setjmp/longjmp, encerrando de forma segura via std::_Exit() em cenarios
+ *   de emergencia ou saves sem os NewGRFs necessarios.
+ */
+
 /** The signals we want our crash handler to handle. */
 static constexpr int _signals_to_handle[] = { SIGSEGV, SIGABRT, SIGFPE, SIGBUS, SIGILL, SIGQUIT };
 

@@ -10,6 +10,17 @@
 #ifndef WIDGETS_BUILD_VEHICLE_WIDGET_H
 #define WIDGETS_BUILD_VEHICLE_WIDGET_H
 
+/* [ESTUDO - COMPOSICAO DE FILTROS, CONTAINERS DINAMICOS E EVOLUCAO DE GUI]
+ * BuildVehicleWidgets define os IDs da janela unificada #BuildVehicleWindow,
+ * usada para comprar trens, veiculos rodoviarios, navios e aeronaves.
+ * O enum organiza o contrato visual em blocos funcionais: ordenacao, filtragem
+ * combinada (carga, texto em WID_BV_FILTER, motores ocultos e container dinamico
+ * de badges WID_BV_BADGE_FILTER), lista com scrollbar, painel de detalhes e acoes.
+ * Repare em WID_BV_BUILD_SEL: um no seletor (NWID_SELECTION) que alterna widgets
+ * conforme o contexto. Usar constantes simbolicas em enum : WidgetID permite
+ * evoluir a tela com novos filtros sem quebrar indices numericos fixos.
+ */
+
 /** Widgets of the #BuildVehicleWindow class. */
 enum BuildVehicleWidgets : WidgetID {
 	WID_BV_CAPTION,                   ///< Caption of window.

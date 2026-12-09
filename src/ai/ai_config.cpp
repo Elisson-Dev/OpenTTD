@@ -17,6 +17,20 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - CONFIGURACAO DE IA, POSSE UNICA (UNIQUE_PTR) E HERANCA DE SCRIPTS]
+ * `AIConfig` especializa a classe base `ScriptConfig` para armazenar qual IA e quais
+ * parâmetros cada slot de empresa (`CompanyID`) deve usar.
+ * - Resolução contextual (`GetConfig`): escolhe a origem correta entre a empresa já
+ *   ativa (`c->ai_config`), o jogo atual (`_settings_game`) ou novos jogos
+ *   (`_settings_newgame`), tratando o menu principal (`GameMode::Menu`) automaticamente.
+ * - Posse exclusiva com inicialização sob demanda: usa `std::make_unique<AIConfig>()`
+ *   quando o slot ainda é nulo e devolve `config.get()` (ponteiro observador não
+ *   proprietário), preservando o gerenciamento de memória por RAII.
+ * - Polimorfismo compartilhado entre AI e GameScript: `GetInfo` e `FindInfo` fazem
+ *   `static_cast` entre `ScriptInfo*` e `AIInfo*`, reaproveitando a infraestrutura
+ *   genérica de scripts do OpenTTD sem duplicar lógica de parâmetros.
+ */
+
 /* static */ AIConfig *AIConfig::GetConfig(CompanyID company, ScriptSettingSource source)
 {
 	assert(company < MAX_COMPANIES);

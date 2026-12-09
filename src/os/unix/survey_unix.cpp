@@ -16,6 +16,21 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - TELEMETRIA DE SISTEMA UNIX/POSIX (UNAME, SYSCONF) E JSON]
+ * Este arquivo implementa SurveyOS() para sistemas Unix/Linux, preenchendo um
+ * objeto nlohmann::json com dados tecnicos do ambiente de execucao para o sistema
+ * opcional de survey e relatorios de diagnostico do OpenTTD.
+ *
+ * Pontos-chave de POSIX, C++ e portabilidade:
+ * - Identificacao portavel do kernel: uname(&name) (POSIX <sys/utsname.h>) extrai
+ *   sysname, release, machine e version com fallback seguro para "Unix" em erro.
+ * - Consulta de memoria fisica sem dependencia de Linux: sysconf(_SC_PHYS_PAGES)
+ *   multiplicado por sysconf(_SC_PAGE_SIZE) calcula a RAM total de forma portavel
+ *   entre distribuicoes Linux e derivados Unix, sem precisar ler /proc/meminfo.
+ * - Concorrencia padrao C++: std::thread::hardware_concurrency() reporta o numero
+ *   de nucleos logicos disponiveis usando a biblioteca padrao multiplataforma.
+ */
+
 void SurveyOS(nlohmann::json &json)
 {
 	struct utsname name;

@@ -27,6 +27,20 @@
 #include "../cpu.h"
 #include "32bpp_sse_type.h"
 
+/* [ESTUDO - DESTRUTOR VIRTUAL, STATIC_ASSERT, ENUM CLASS E FLEXIBLE ARRAY MEMBER]
+ * Blitter_32bppSSE_Base reune estruturas e codificacao de sprites compartilhadas por todos
+ * os blitters SSE (SSE2, SSSE3, SSE4).
+ * - virtual ~Blitter_32bppSSE_Base() = default: essencial em classes base polimorficas para
+ *   assegurar que o destrutor da subclasse seja chamado ao deletar via ponteiro da base.
+ * - static_assert(sizeof(MapValue) == 2): valida em tempo de compilacao que o compilador nao
+ *   inseriu padding extra na struct, mantendo o layout binario compacto para leitura SIMD.
+ * - enum class ReadMode / BlockType / SpriteFlag : uint8_t: enumeracoes fortemente tipadas
+ *   que nao vazam nomes para o escopo externo e ocupam apenas 1 byte; SpriteFlags encapsula
+ *   SpriteFlag num EnumBitSet seguro.
+ * - uint8_t data[] em SpriteData: "flexible array member" (padrao C/C++ de baixo nivel) que
+ *   coloca o cabecalho SpriteData e os pixels de todos os zooms contiguos na mesma alocacao,
+ *   melhorando drasticamente a localidade de cache da CPU.
+ */
 /** Base methods for 32bpp SSE blitters. */
 class Blitter_32bppSSE_Base {
 public:
@@ -83,6 +97,17 @@ public:
 	Sprite *Encode(SpriteType sprite_type, const SpriteLoader::SpriteCollection &sprite, SpriteAllocator &allocator);
 };
 
+/* [ESTUDO - HERANCA MULTIPLA, ESPECIALIZACAO COMBINATORIA E DETECCAO VIA CPUID]
+ * - Blitter_32bppSSE2 usa heranca multipla para reutilizar operacoes 2D gerais de
+ *   Blitter_32bppSimple enquanto herda a codificacao vetorial de Blitter_32bppSSE_Base.
+ * - template <BlitterMode, ReadMode, BlockType, bool translucent> void Draw(...): tecnica
+ *   de especializacao por parametros de template nao-tipo. Em vez de checar 'if (translucent)'
+ *   ou 'if (largura impar)' a cada pixel desenhado, o compilador gera variantes otimizadas
+ *   para cada combinacao, eliminando saltos condicionais no loop mais quente do motor grafico.
+ * - FBlitter_32bppSSE2 passa HasCPUIDFlag(1, 3, 26) para BlitterFactory: consulta o bit 26
+ *   do registrador EDX da instrucao CPUID em tempo de execucao, habilitando este blitter
+ *   automaticamente apenas em processadores que suportam SSE2.
+ */
 /** The SSE2 32 bpp blitter (without palette animation). */
 class Blitter_32bppSSE2 : public Blitter_32bppSimple, public Blitter_32bppSSE_Base {
 public:

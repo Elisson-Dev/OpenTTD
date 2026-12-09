@@ -79,6 +79,17 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - TELEMETRIA EM JSON, METADADOS E COMPILACAO CONDICIONAL]
+ * Este modulo coleta um retrato estruturado em JSON (via nlohmann::json) do
+ * estado do jogo, configuracoes, NewGRFs, scripts e bibliotecas vinculadas,
+ * servindo tanto a relatorios de falha (crashlog) quanto a pesquisa anonima
+ * de rede (network-survey). Destacam-se tecnicas modernas de C++: mapeamento
+ * declarativo de enums com NLOHMANN_JSON_SERIALIZE_ENUM, tabela constexpr de
+ * std::string_view indexada por tipo (VehicleTypeIndexArray) sem alocacoes em
+ * heap, diretivas #ifdef WITH_* para inspecionar dependencias opcionais da build
+ * e uso de metadados de configuracao (SettingTable/SettingDesc) para serializar
+ * generica e dinamicamente apenas opcoes validas e modificadas do padrao.
+ */
 #ifndef DOXYGEN_API
 
 NLOHMANN_JSON_SERIALIZE_ENUM(GRFStatus, {

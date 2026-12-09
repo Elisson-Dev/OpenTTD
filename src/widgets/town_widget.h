@@ -10,6 +10,19 @@
 #ifndef WIDGETS_TOWN_WIDGET_H
 #define WIDGETS_TOWN_WIDGET_H
 
+/* [ESTUDO - CONTRATOS DE CIDADES: REUSO ENTRE JOGO E EDITOR DE CENARIOS]
+ * Reune os enums de cinco janelas do subsistema de cidades: diretorio global,
+ * autoridade local, inspecao de cidade, fundacao e construcao de casas.
+ * - Reuso condicional de janelas: `TownViewWidgets` concentra controles de
+ *   partida normal e acoes exclusivas do Editor de Cenarios (`EXPAND*`,
+ *   `DELETE`), enquanto `TownFoundingWidgets` usa quatro seletores (`*_SEL`)
+ *   para mostrar ou esconder grupos de opcoes (tamanho, malha viaria, acoes
+ *   e expansao) conforme as regras da partida ou modo editor.
+ * - Composicao com PickerWindow: `BuildHouseWidgets` define apenas os 3 IDs
+ *   especificos de casas (info, proteger, substituir), combinados em runtime
+ *   com a faixa de IDs da classe base `PickerWindow`.
+ */
+
 /** Widgets of the #TownDirectoryWindow class. */
 enum TownDirectoryWidgets : WidgetID {
 	WID_TD_CAPTION, ///< Caption of the window.

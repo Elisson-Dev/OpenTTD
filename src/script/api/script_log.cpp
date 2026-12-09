@@ -15,6 +15,20 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - BUFFER CIRCULAR DE LOGS E SINCRONIZACAO COM A UI]
+ * Implementa ScriptLog, encaminhando mensagens Info/Warning/Error dos scripts
+ * para o historico interno da instancia e para o console de depuracao.
+ * - Buffer limitado com std::deque: logdata (definido em script_log_types.hpp)
+ *   mantem no maximo 400 linhas; ao atingir o teto, pop_front() descarta a
+ *   entrada mais antiga em O(1) e emplace_back() constroi a nova no local.
+ * - Sanitizacao de entrada: substr(0, message.find_first_of('\n')) trunca a
+ *   mensagem na primeira quebra de linha, preservando o layout de uma linha
+ *   por registro na janela de debug de scripts.
+ * - Observador / InvalidateWindowClassesData: apos gravar a linha e emitir o
+ *   Debug(...) com formatacao moderna ("{}"), invalida as janelas da classe
+ *   WindowClass::ScriptDebug daquela empresa para redesenho assincrono na GUI.
+ */
+
 /* static */ void ScriptLog::Info(const std::string &message)
 {
 	ScriptLog::Log(ScriptLogTypes::LOG_INFO, message);

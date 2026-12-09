@@ -7,6 +7,15 @@
 
 /** @file game_gui.hpp %Window for configuring GS. */
 
+/* [ESTUDO - INTERFACE MINIMA DE CABECALHO PARA JANELAS DE UI]
+ * Seguindo o mesmo padrão de encapsulamento de `ai_gui.hpp`, este cabeçalho publica
+ * apenas a função livre `ShowGSConfigWindow()`, mantendo `GSConfigWindow`, sua árvore
+ * de widgets e o `WindowDesc` totalmente privados dentro de `game_gui.cpp`.
+ * - Vantagem arquitetural: módulos que abrem a tela de configuração de GameScript
+ *   dependem apenas desta assinatura, reduzindo recompilações em cascata e evitando
+ *   vazar detalhes internos de UI.
+ */
+
 #ifndef GAME_GUI_HPP
 #define GAME_GUI_HPP
 

@@ -7,6 +7,18 @@
 
 /** @file openttd.cpp Functions related to starting OpenTTD. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO]
+ * Este é o coração do ciclo de vida do OpenTTD. Aqui encontramos:
+ * 1. `openttd_main()`: lê opções da linha de comando, carrega configurações, inicializa
+ *    gráficos, som, rede e janelas, e entra no loop do driver de vídeo.
+ * 2. `GameLoop()`: executado repetidamente a cada tick; gerencia rede, troca de modo e áudio.
+ * 3. `StateGameLoop()`: o único lugar que avança o estado determinístico da simulação
+ *    (veículos, tiles, economia, calendário, IAs).
+ * 4. `SwitchToMode()`: máquina de estados que transita entre Menu, Novo Jogo, Carregar, Editor, etc.
+ * 5. `ShutdownGame()`: libera drivers, janelas e memória (pools) ao encerrar o programa.
+ */
+
 #include "stdafx.h"
 
 #include "blitter/factory.hpp"
@@ -88,6 +100,13 @@
 
 #include "safeguards.h"
 
+/*
+ * [ESTUDO - DECLARAÇÕES ANTECIPADAS E VARIÁVEIS GLOBAIS]
+ * - Funções abaixo (`CallLandscapeTick`, `extern void CheckCaches()`, etc.) são definidas em
+ *   outros arquivos `.cpp`. Declarar sua assinatura aqui permite chamá-las sem incluir cabeçalhos gigantes.
+ * - `_save_config`, `_request_newgrf_scan` e `_request_newgrf_scan_callback` são variáveis globais
+ *   definidas neste arquivo. Repare no ponteiro `*` inicializado com `nullptr` (aponta para "nada").
+ */
 void CallLandscapeTick();
 void DoPaletteAnimations();
 void MusicLoop();
@@ -104,6 +123,16 @@ bool _save_config = false;
 bool _request_newgrf_scan = false;
 NewGRFScanCallback *_request_newgrf_scan_callback = nullptr;
 
+/*
+ * [ESTUDO - TRATAMENTO DE ERROS FATAIS: UserErrorI vs FatalErrorI]
+ * - `UserErrorI`: erro causado pelo ambiente/usuário (ex.: falta pacote de gráficos). Mostra uma caixa
+ *   de diálogo e chama `std::_Exit(1)`, que encerra o processo imediatamente com código de erro 1.
+ * - `FatalErrorI`: bug interno irrecuperável. Salva a mensagem no CrashLog e chama `abort()` para gerar
+ *   um relatório de falha (crash dump / stack trace).
+ * - `const std::string &str`: passagem por referência constante — evita copiar a string na chamada.
+ * - `VideoDriver::GetInstance()->Stop()`: `GetInstance()` retorna um ponteiro (`VideoDriver*`); sempre
+ *   verificamos `!= nullptr` antes de usar `->` para evitar acesso a ponteiro nulo (Segmentation Fault).
+ */
 /**
  * Error handling for fatal user errors.
  * @param str the string to print.
@@ -254,6 +283,16 @@ static void WriteSavegameInfo(const std::string &name)
 }
 
 
+/*
+ * [ESTUDO - FUNÇÃO static, REFERÊNCIAS (&) E std::optional]
+ * - `static` antes de uma função livre (fora de classe) significa "ligação interna":
+ *   ela só pode ser vista e chamada dentro deste arquivo `openttd.cpp` (encapsulamento por arquivo).
+ * - `Dimension &res`: passagem por REFERÊNCIA (sem `const`). Modificar `res.width` aqui altera
+ *   diretamente a variável passada por quem chamou a função!
+ * - `std::string_view s`: passado por valor porque `string_view` é minúsculo (só ponteiro + tamanho).
+ * - `auto width = consumer.TryReadIntegerBase<uint>(10)`: retorna `std::optional<uint>`.
+ *   Verificamos `.has_value()` para saber se a leitura funcionou, e `*width` extrai o número de dentro.
+ */
 /**
  * Extract the resolution from the given string and store
  * it in the 'res' parameter.
@@ -276,6 +315,13 @@ static void ParseResolution(Dimension &res, std::string_view s)
 }
 
 
+/*
+ * [ESTUDO - ENCERRAMENTO ORDENADO (SHUTDOWN)]
+ * A ordem de desligamento importa em C++: fechamos rede, drivers de vídeo/som, janelas e scripts
+ * ANTES de chamar `PoolBase::Clean(PT_ALL)`, que libera a memória de todas as entidades do jogo
+ * (veículos, cidades, estações, empresas). Se limpássemos os pools antes, janelas abertas poderiam
+ * tentar acessar objetos já destruídos (dangling pointers).
+ */
 /**
  * Uninitializes drivers, frees allocated memory, cleans pools, ...
  * Generally, prepares the game for shutting down
@@ -304,6 +350,12 @@ static void ShutdownGame()
 	FontCache::UninitializeFontCaches();
 }
 
+/*
+ * [ESTUDO - PARÂMETRO COM VALOR PADRÃO E CURIOSIDADE DO OPEN-TTD]
+ * - `bool load_newgrfs = true`: se quem chama escrever `LoadIntroGame()`, `load_newgrfs` vale `true`.
+ * - A tela inicial animada do OpenTTD não é um vídeo! Ela carrega um savegame real (`opntitle.dat`)
+ *   e roda a própria engine do jogo ao fundo enquanto exibe o menu principal.
+ */
 /**
  * Load the introduction game.
  * @param load_newgrfs Whether to load the NewGRFs or not.
@@ -356,6 +408,19 @@ void OpenBrowser(const std::string &url)
 	}
 }
 
+/*
+ * [ESTUDO - HERANÇA, POLIMORFISMO (override) E CALLBACKS]
+ * - `struct AfterNewGRFScan : NewGRFScanCallback` significa que `AfterNewGRFScan` HERDA de
+ *   `NewGRFScanCallback` (herança pública por padrão em `struct`).
+ * - Quando o escaneamento de arquivos NewGRF termina, o sistema chama `callback->OnNewGRFsScanned()`.
+ *   A palavra-chave `override` garante em tempo de compilação que estamos realmente sobrescrevendo
+ *   um método virtual da classe base.
+ * - `static_assert(...)`: verificação feita em TEMPO DE COMPILAÇÃO (se for falsa, o código nem compila).
+ *   Aqui garante que `generation_seed` tem o mesmo tamanho em bytes (`sizeof`) que a configuração do jogo.
+ * - Note no fim de `OnNewGRFsScanned()` o comando `delete this;`: este objeto foi alocado dinamicamente
+ *   na heap (via `std::make_unique` e depois `.release()`) e se autodestrói após cumprir seu papel.
+ *   (Em C++ moderno, `delete this` é raro e exige cuidado: não se pode acessar nenhum atributo do objeto depois dele!)
+ */
 /** Callback structure of statements to be executed after the NewGRF scan. */
 struct AfterNewGRFScan : NewGRFScanCallback {
 	TimerGameCalendar::Year startyear = CalendarTime::INVALID_YEAR; ///< The start year.
@@ -455,6 +520,11 @@ void PostMainLoop()
 extern void DedicatedFork();
 #endif
 
+/*
+ * [ESTUDO - INICIALIZADORES DESIGNADOS DO C++20 E LAÇO FOR-EACH EM STRINGS]
+ * `{ .type = ODF_HAS_VALUE, .id = c, .shortname = c }` inicializa os campos de `OptionData`
+ * pelo nome (C++20), deixando o código muito mais legível do que valores posicionais.
+ */
 /**
  * Create all the options that OpenTTD supports. Each option is
  * always a single character with no, an optional or a required value.
@@ -478,6 +548,22 @@ static std::vector<OptionData> CreateOptions()
 	return options;
 }
 
+/*
+ * [ESTUDO - FUNÇÃO PRINCIPAL MULTIPLATAFORMA: openttd_main]
+ * Esta função coordena todo o bootstrap do jogo em 5 grandes fases:
+ * 1. Interpretar os argumentos da linha de comando (`while ((i = mgo.GetOpt()) != -1)`).
+ * 2. Descobrir pastas do sistema, ler `openttd.cfg`, carregar idiomas e fontes.
+ * 3. Selecionar pacotes base (gráficos, sons, música) e drivers (blitter, vídeo, áudio).
+ * 4. Gerar um mundo inicial vazio, carregar a tela de introdução (`opntitle.dat`) e agendar scan de NewGRFs.
+ * 5. Entrar no loop principal (`VideoDriver::GetInstance()->MainLoop()`), que só retorna quando o jogador sai.
+ *
+ * [ESTUDO - PONTEIRO INTELIGENTE std::unique_ptr]
+ * `std::unique_ptr<AfterNewGRFScan> scanner = std::make_unique<AfterNewGRFScan>();`
+ * Em vez de usar `new` e `delete` manualmente (onde é fácil esquecer `delete` em um `return` antecipado
+ * e causar vazamento de memória / memory leak), `std::unique_ptr` destrói o objeto automaticamente
+ * quando `scanner` sai de escopo (padrão RAII). Mais abaixo, `scanner.release()` transfere a posse
+ * do ponteiro bruto para `RequestNewGRFScan`, que fica responsável por deletá-lo no callback.
+ */
 /**
  * Main entry point for this lovely game.
  * @param arguments The command line arguments passed to the application.
@@ -565,6 +651,9 @@ int openttd_main(std::span<std::string_view> arguments)
 			if (!mgo.opt.empty()) {
 				_file_to_saveload.name = mgo.opt;
 
+				/* [ESTUDO - STRUCTURED BINDINGS (C++17)]
+				 * `auto [ft, _] = ...` desempacota um par/tupla retornado pela função em duas variáveis locais.
+				 * O nome `_` é usado por convenção quando queremos ignorar o segundo valor retornado. */
 				std::string extension = FS2OTTD(std::filesystem::path(OTTD2FS(_file_to_saveload.name)).extension().native());
 				auto [ft, _] = FiosGetSavegameListCallback(SaveLoadOperation::Load, _file_to_saveload.name, extension);
 				if (ft == FIOS_TYPE_INVALID) {
@@ -791,6 +880,10 @@ int openttd_main(std::span<std::string_view> arguments)
 	GenerateWorld(GWM_EMPTY, 64, 64); // Make the viewport initialization happy
 	LoadIntroGame(false);
 
+	/* [ESTUDO - PONTO DE ENTRADA DO LOOP DO JOGO]
+	 * `VideoDriver::GetInstance()->MainLoop()` assume o controle e fica rodando em loop até `_exit_game`
+	 * virar `true`. É esse driver de vídeo que chama `GameLoop()` (lá embaixo neste arquivo) a cada tick
+	 * e desenha os quadros (frames) na tela. Quando o jogador fecha o jogo, a execução continua em `PostMainLoop()`. */
 	/* ScanNewGRFFiles now has control over the scanner. */
 	RequestNewGRFScan(scanner.release());
 
@@ -882,6 +975,15 @@ static void MakeNewGameDone()
 	MarkWholeScreenDirty();
 }
 
+/*
+ * [ESTUDO - PONTEIRO PARA FUNÇÃO E DESLOCAMENTO DE BITS (<<)]
+ * - `&MakeNewGameDone`: passa o ENDEREÇO de uma função (callback) que será chamada quando a geração
+ *   do mapa terminar.
+ * - `1 << _settings_game.game_creation.map_x`: operador bit-a-bit "shift left" (deslocamento à esquerda).
+ *   Deslocar o número `1` por `N` bits equivale a calcular `2^N` de forma ultrarrápida!
+ *   Ex.: se `map_x == 8`, então `1 << 8 == 256` tiles de largura. Por isso mapas do OpenTTD sempre têm
+ *   dimensões em potências de 2 (64, 128, 256, 512, 1024, 2048, 4096).
+ */
 static void MakeNewGame(bool from_heightmap, bool reset_settings)
 {
 	_game_mode = GameMode::Normal;
@@ -1002,6 +1104,13 @@ static void UpdateSocialIntegration(GameMode game_mode)
 	}
 }
 
+/*
+ * [ESTUDO - MÁQUINA DE ESTADOS DE TRANSIÇÃO: SwitchToMode]
+ * Toda mudança grande de contexto (abrir menu, iniciar novo mapa, carregar save, entrar no editor,
+ * conectar em servidor) passa por este `switch (new_mode)`.
+ * Centralizar essas transições em um único lugar evita estados inconsistentes — por exemplo, sempre
+ * desconecta a rede, encerra IAs antigas e reinicia estatísticas de sessão antes de carregar o novo estado.
+ */
 void SwitchToMode(SwitchMode new_mode)
 {
 	/* If we are saving something, the network stays in its current state */
@@ -1189,6 +1298,21 @@ void SwitchToMode(SwitchMode new_mode)
 
 
 
+/*
+ * [ESTUDO - O CORAÇÃO DA SIMULAÇÃO: StateGameLoop()]
+ * Esta função representa UM passo (tick) da simulação do mundo.
+ * Regra de ouro da arquitetura do OpenTTD: o estado determinístico do jogo só pode mudar aqui
+ * (ou por comandos executados de forma sincronizada via `DoCommand`), garantindo que todos os
+ * jogadores no multiplayer simulem exatamente o mesmo mundo sem dessincronização (desync).
+ *
+ * [ESTUDO - PADRÃO RAII EM AÇÃO]
+ * Repare em dois objetos locais muito didáticos abaixo:
+ * 1. `PerformanceMeasurer framerate(...)`: no construtor, começa a cronometrar o tempo deste tick;
+ *    no destrutor (quando a função termina, mesmo com `return`), registra automaticamente o tempo gasto.
+ * 2. `AutoRestoreBackup cur_company(_current_company, OWNER_NONE)`: salva o valor atual de `_current_company`,
+ *    troca temporariamente para `OWNER_NONE` e, ao sair do escopo `{}`, o destrutor restaura o valor original!
+ * Isso é RAII ("Resource Acquisition Is Initialization"), um dos pilares mais importantes do C++.
+ */
 /**
  * State controlling game loop.
  * The state must not be changed from anywhere but here.
@@ -1243,6 +1367,14 @@ void StateGameLoop()
 		 *  for multiplayer compatibility */
 		AutoRestoreBackup cur_company(_current_company, OWNER_NONE);
 
+		/* [ESTUDO - ORDEM EXATA DE ATUALIZAÇÃO EM CADA TICK DA SIMULAÇÃO]
+		 * 1. `AnimateAnimatedTiles()`: anima tiles especiais (faróis, fumaça de indústrias, etc.).
+		 * 2. `TimerGameCalendar` / `TimerGameEconomy` / `TimerGameTick`: avançam calendário, economia e timers de tick.
+		 * 3. `RunTileLoop()`: processa um subconjunto de tiles do mapa por tick (crescimento de árvores, grama, etc.).
+		 * 4. `CallVehicleTicks()`: move trens, caminhões, navios e aviões.
+		 * 5. `CallLandscapeTick()`: lógica geral da paisagem (cidades, indústrias, desastres).
+		 * 6. `AI::GameLoop()` e `Game::GameLoop()`: executam scripts de IA e GameScripts.
+		 * 7. `CallWindowGameTickEvent()` e `NewsLoop()`: atualizam janelas da interface e fila de notícias. */
 		BasePersistentStorageArray::SwitchMode(PSM_ENTER_GAMELOOP);
 		AnimateAnimatedTiles();
 		if (TimerManager<TimerGameCalendar>::Elapsed({})) {
@@ -1271,6 +1403,14 @@ void StateGameLoop()
 	assert(IsLocalCompany());
 }
 
+/*
+ * [ESTUDO - EXPRESSÃO LAMBDA E VARIÁVEL static LOCAL]
+ * - `[](auto) { ... }` é uma FUNÇÃO LAMBDA (função anônima definida inline).
+ *   `[]` é a lista de captura (vazia aqui, pois só acessa globais) e `(auto)` aceita qualquer parâmetro.
+ * - Dentro dela, `static FiosNumberedSaveName _autosave_ctr("autosave");` é uma variável `static` LOCAL:
+ *   diferente de uma variável local comum (que é criada e destruída a cada chamada), ela é inicializada
+ *   UMA única vez e mantém seu valor (o contador de autosaves) entre todas as chamadas futuras!
+ */
 /** Interval for regular autosaves. Initialized at zero to disable till settings are loaded. */
 static IntervalTimer<TimerGameRealtime> _autosave_interval({std::chrono::milliseconds::zero(), TimerGameRealtime::Trigger::Autosave}, [](auto)
 {
@@ -1319,6 +1459,14 @@ bool RequestNewGRFScan(NewGRFScanCallback *callback)
 	return true;
 }
 
+/*
+ * [ESTUDO - LOOP PRINCIPAL DE CADA TICK: GameLoop()]
+ * Chamado periodicamente pelo `VideoDriver`. Diferença importante:
+ * - `GameLoop()` roda MESMO no menu ou pausado: cuida de rede, autosave em tempo real, troca de modo
+ *   (`_switch_mode`), animações de paleta, som e música.
+ * - Dentro dele, no modo singleplayer chama diretamente `StateGameLoop()`; no multiplayer delega para
+ *   `NetworkGameLoop()`, que garante sincronia de rede antes de chamar `StateGameLoop()`.
+ */
 void GameLoop()
 {
 	if (_game_mode == GameMode::Bootstrap) {

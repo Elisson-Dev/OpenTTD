@@ -53,6 +53,23 @@
 #include "safeguards.h"
 
 
+/* [ESTUDO - PAINEIS DE EMPRESA, FINANCAS E LAYOUT ORIENTADO A DADOS]
+ * Reune as principais janelas de gestao corporativa do jogador: resumo da empresa,
+ * demonstrativo financeiro (receitas, custos operacionais e de capital), esquemas
+ * de cores (liveries), editor de rosto do gerente e contagem de infraestrutura.
+ *
+ * Recursos de C++ e Padroes de Projeto:
+ * - Programacao orientada a dados (Data-Driven UI): tabelas imutaveis declaradas
+ *   com `std::initializer_list<ExpensesType>` e agrupadas na `struct ExpensesList`
+ *   evitam repeticao de codigo ao renderizar e medir categorias financeiras.
+ * - Calculo dinamico de metricas de UI (`GetTotalCategoriesHeight`, `GetMaxCategoriesWidth`):
+ *   usa `GetCharacterHeight`, `GetStringBoundingBox` e `WidgetDimensions::scaled`
+ *   para adaptar automaticamente a tabela a diferentes idiomas, tamanhos de fonte
+ *   e fatores de escala (HiDPI).
+ * - Conversao explicita de enum tipado (`to_underlying(et)`): traduz valores de
+ *   `enum class ExpensesType` em deslocamentos seguros sobre a tabela de strings.
+ */
+
 /** Company GUI constants. */
 static void DoSelectCompanyManagerFace(Window *parent);
 static void ShowCompanyInfrastructure(CompanyID company);

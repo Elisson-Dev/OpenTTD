@@ -7,6 +7,16 @@
 
 /** @file league_base.h %LeagueTable base class. */
 
+/*
+ * [ESTUDO - MODELAGEM RELACIONAL COM POOLS: `LeagueTable` e `LeagueTableElement`]
+ * Tabelas de classificação customizadas (criadas por GameScripts ou pela tabela
+ * padrão de desempenho) seguem um modelo relacional 1-para-N usando dois pools:
+ * - `_league_table_pool` guarda cada `LeagueTable` (título, cabeçalho, rodapé);
+ * - `_league_table_element_pool` guarda cada linha (`LeagueTableElement`),
+ *   ligada à tabela dona pela chave estrangeira `LeagueTableID table`, ordenada
+ *   por `int64_t rating` (maior = melhor) e clicável via `Link`!
+ */
+
 #ifndef LEAGUE_BASE_H
 #define LEAGUE_BASE_H
 

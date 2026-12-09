@@ -13,6 +13,20 @@
 #include "newgrf_station.h"
 #include "station_map.h"
 
+/* [ESTUDO - LAYOUT DE ESTAÇÕES, STD::SPAN E ITERADOR COM SENTINEL (C++20)]
+ * `RailStationTileLayout<StationType T>` abstrai o padrão visual (`StationGfx`)
+ * de cada tile ao construir estações ferroviárias ou waypoints, consultando
+ * layouts customizados definidos por NewGRFs ou caindo no layout padrão.
+ * Recursos modernos de C++17/20 em destaque:
+ * 1. Parâmetro de template não-tipo (`template <StationType T>`): permite
+ *    especializar `Iterator::operator*()` em tempo de compilação conforme o tipo.
+ * 2. `std::span<const StationGfx>` (C++20): visão leve e não-proprietária sobre
+ *    o arranjo contíguo de gráficos do `StationSpec`, evitando cópias e alocações.
+ * 3. Iterador Forward com `std::default_sentinel_t` (C++20): `begin()` retorna
+ *    `Iterator` e `end()` retorna um sentinela vazio (custo zero), viabilizando
+ *    loops `for (StationGfx gfx : layout)` limpos com comparação heterogênea `==`.
+ */
+
 template <StationType T>
 class RailStationTileLayout {
 private:

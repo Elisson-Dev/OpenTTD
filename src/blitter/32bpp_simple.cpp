@@ -16,6 +16,23 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - BLITTER 32BPP SIMPLES (IMPLEMENTAÇÃO DE REFERÊNCIA)]
+ * Este arquivo implementa `Blitter_32bppSimple`, o blitter 32bpp mais direto e fácil de
+ * estudar no OpenTTD: sem compressão RLE, sem SIMD e sem animação de paleta.
+ *
+ * Recursos de C++ e arquitetura em destaque:
+ * 1. Ponto de partida didático para entender `BlitterMode`: o `switch (mode)` dentro do
+ *    laço `(x, y)` mostra com clareza cada modo de desenho — `ColourRemap` (cores de
+ *    empresa), `CrashRemap` (veículos acidentados escurecidos), `BlackRemap`,
+ *    `Transparent` (escurecimento fixo) e `TransparentRemap` (mapeamento customizado).
+ * 2. Alocação contígua em `Encode()`: `allocator.Allocate<Sprite>(sizeof(*dest_sprite) + ...)`
+ *    reserva cabeçalho + vetor linear de `Pixel` (6 bytes: RGBA + remapeamento `m` + brilho `v`).
+ * 3. `std::max({src->r, src->g, src->b})` (C++11 initializer_list): extrai o brilho `v`
+ *    do pixel original e pré-calcula sua cor RGB na paleta para acelerar o modo normal.
+ * 4. `DrawColourMappingRect()`: aplica efeitos de UI/mapa diretamente no framebuffer
+ *    (transparência em janelas e escala de cinza `PALETTE_NEWSPAPER` para jornais antigos).
+ */
+
 /** Instantiation of the simple 32bpp blitter factory. */
 static FBlitter_32bppSimple iFBlitter_32bppSimple;
 

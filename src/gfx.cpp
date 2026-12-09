@@ -31,6 +31,23 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - NUCLEO GRAFICO 2D, STD::VARIANT, BLITTERS E DIRTY BLOCKS]
+ * Concentra as primitivas 2D de software do OpenTTD: recorte (clipping) contra o
+ * contexto ativo (`DrawPixelInfo *_cur_dpi`), preenchimento de retangulos
+ * (`GfxFillRect`), rolagem de framebuffer (`GfxScroll`), cursor do mouse, caches
+ * de metricas de fonte e controle de regioes sujas (dirty rectangles/blocks).
+ *
+ * Recursos de C++17 e Arquitetura Grafica:
+ * - Uniao discriminada segura (`const std::variant<PixelColour, PaletteID> &colour`):
+ *   em `GfxFillRect`, substitui inteiros sem tipo por variantes verificadas via
+ *   `std::get<...>`, diferenciando cor direta de paleta de remapeamento (Recolour).
+ * - Desacoplamento por Strategy/Factory (`BlitterFactory::GetCurrentBlitter()`)
+ *   e Singleton (`VideoDriver::GetInstance()`): permite trocar blitters (8bpp/32bpp)
+ *   e drivers de video sem alterar o codigo de desenho de alto nivel.
+ * - Otimizacoes de desempenho: grade de `_dirty_blocks` (64x8 px) para repintar
+ *   so o necessario, cache `_stringwidth_table` e `ReusableBuffer<uint8_t>` sem realocacoes.
+ */
+
 ControlInputs _input_pressed; ///< Control inputs that are currently pressed.
 ControlInputs _input_clicked; ///< Control inputs that have been actioned.
 DirectionKeys _dirkeys; ///< Pressed direction keys.

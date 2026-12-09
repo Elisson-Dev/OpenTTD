@@ -17,6 +17,26 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - FlatSet (CONJUNTO CONTIGUO) E TESTES DE INVARIANTES STL]
+ * Este arquivo testa `FlatSet<uint8_t>`, uma estrutura de conjunto ordenado
+ * armazenada em memoria contigua (tipicamente sobre um vetor ordenado), em
+ * contraste com `std::set` (arvore rubro-negra alocada no por no).
+ *
+ * Por que `FlatSet` e tao usado em motores de jogos como o OpenTTD?
+ * Para conjuntos pequenos/medios ou com muitas leituras e poucas insercoes,
+ * manter os elementos contiguos oferece excelente localidade de cache da CPU e
+ * evita dezenas de alocacoes dinamicas no heap.
+ *
+ * Recursos de C++20 em destaque no teste:
+ * - `std::to_array<uint8_t>({...})`: cria um `std::array` deduzindo o tamanho
+ *   automaticamente em tempo de compilacao.
+ * - `std::ranges::equal(set, values)`: valida que, mesmo inserindo fora de ordem,
+ *   os elementos ficam ordenados e sem duplicatas.
+ * - Contrato compativel com a STL: `insert()` retorna um `std::pair` cujo
+ *   `.second` indica se houve insercao inedita (`true`) ou chave duplicada (`false`),
+ *   e `erase()` retorna quantos elementos foram efetivamente removidos (0 ou 1).
+ */
+
 TEST_CASE("FlatSet - basic")
 {
 	/* Sorted array of expected values. */

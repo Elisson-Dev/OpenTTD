@@ -23,6 +23,20 @@
 
 #include <utility>
 
+/* [ESTUDO - CLASSE BASE DA API DE SCRIPTS E METAPROGRAMACAO DE COMANDOS]
+ * Define a base de toda a hierarquia de scripts do OpenTTD: SimpleCountedObject
+ * (contagem de referencias intrusiva) e ScriptObject (@api none, apenas base
+ * interna para as classes expostas ao Squirrel).
+ * - Especializacao parcial + Variadic Templates: ScriptDoCommandHelper<Tcmd,
+ *   Tret(*)(DoCommandFlags, Targs...)> deduz automaticamente a assinatura real
+ *   de qualquer comando do motor a partir de CommandTraits<Tcmd>::ProcType,
+ *   empacotando argumentos com std::forward_as_tuple para execucao deterministica.
+ * - Escopos RAII aninhados: ActiveInstance e DisableDoCommandScope protegem o
+ *   estado global da VM durante chamadas reentrantes e callbacks C++.
+ * - Ganchos virtuais de persistencia: SaveObject(), LoadObject() e CloneObject()
+ *   permitem que subclasses (como ScriptList) suportem savegame e clonagem.
+ */
+
 /**
  * The callback function for Mode-classes.
  */
@@ -525,6 +539,18 @@ public:
 		return this->data;
 	}
 };
+
+/* [ESTUDO - SMART POINTER INTRUSIVO E ALOCADOR STL PERSONALIZADO]
+ * No trecho final deste header, dois componentes modernos gerenciam memoria
+ * com seguranca e isolamento entre scripts:
+ * - ScriptObjectRef<T>: ponteiro inteligente RAII para SimpleCountedObject,
+ *   com destrutor automatico (Release), [[nodiscard]] release() usando
+ *   std::exchange(this->data, nullptr) e operadores * / -> sobrecarregados.
+ * - ScriptStdAllocator<T>: alocador compativel com o conceito Allocator da
+ *   STL que delega a std::allocator<T> enquanto contabiliza cada byte alocado
+ *   e liberado em Squirrel::Increase/DecreaseAllocatedSize(), impedindo que
+ *   um script defeituoso esgote a RAM do processo do OpenTTD.
+ */
 
 /**
  * Allocator that uses script memory allocation accounting.

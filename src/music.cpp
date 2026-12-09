@@ -16,6 +16,20 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - BASEMEDIA DE MUSICA, STD::OPTIONAL E ESPECIALIZACAO DE TEMPLATES]
+ * Este modulo gerencia os pacotes base de musica (.obm) e a leitura binaria de
+ * arquivos CAT legados (formato MPS MIDI), demonstrando varios recursos de C++17/20:
+ * 1. Tratamento seguro de ausencias com std::optional: GetMusicCatEntryName e
+ *    GetMusicCatEntryData retornam std::nullopt quando arquivo ou indice falham,
+ *    evitando codigos de erro magicos ou excecoes no fluxo de I/O.
+ * 2. Vistas sem copia e checagem estatica: std::span<const std::string_view>
+ *    expoe a lista fixa de trilhas sem alocacoes, enquanto static_assert valida
+ *    em compilacao que o array tem exatamente NUM_SONGS_AVAILABLE entradas.
+ * 3. Especializacao e instanciacao explicita de templates: template <> define
+ *    metodos especificos de BaseSet<MusicSet> e BaseMedia<MusicSet> (como
+ *    DetermineBestSet), e template class BaseMedia<MusicSet> gera o codigo aqui.
+ */
+
 
 /**
  * Read the name of a music CAT file entry.

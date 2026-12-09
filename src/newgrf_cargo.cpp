@@ -14,6 +14,20 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - RESOLUCAO DE CARGAS NEWGRF E COMPATIBILIDADE COM TABELAS DE TRADUCAO]
+ * Este arquivo implementa o resolver de sprites e callbacks de tipos de carga (CargoSpec)
+ * e a traducao de indices locais de um arquivo NewGRF para CargoType globais do jogo.
+ *
+ * Conceitos de C++ e arquitetura em destaque:
+ * 1. Heranca concisa de ResolverObject: CargoResolverObject sobrescreve GetFeature() e
+ *    GetDebugID() (convertendo o rotulo de 4 bytes via FlattenNewGRFLabel) e delega a execucao
+ *    de sprites/callbacks aos metodos genericos Resolve<ResultSpriteGroup>() e ResolveCallback().
+ * 2. std::span<const CargoLabel> (C++20): em GetCargoTranslation(), uma unica visao somente-leitura
+ *    aponta sem copias para tabelas estaticas (dependentes ou independentes de clima) ou para o
+ *    vetor cargo_list proprio do GRF, preservando compatibilidade entre versoes < 7 e >= 7 da
+ *    especificacao NewGRF.
+ */
+
 /** Resolver of cargo. */
 struct CargoResolverObject : public ResolverObject {
 	const CargoSpec *cargospec;

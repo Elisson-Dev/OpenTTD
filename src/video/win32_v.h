@@ -13,6 +13,20 @@
 #include "video_driver.hpp"
 #include <windows.h>
 
+/* [ESTUDO - HIERARQUIA WIN32, METODOS VIRTUAIS PUROS E FRIEND CALLBACK]
+ * Define a arquitetura dos drivers de video nativos do Windows usando heranca
+ * em camadas sobre VideoDriver:
+ * - VideoDriver_Win32Base concentra a janela Win32 (HWND), eventos e foco, mas
+ *   e uma classe abstrata: declara metodos virtuais puros (= 0) como
+ *   AllocateBackingStore(), GetVideoPointer() e PaletteChanged(), delegando o
+ *   desenho concreto as subclasses (VideoDriver_Win32GDI, VideoDriver_Win32OpenGL
+ *   e VideoDriver_Win32D3D11).
+ * - Interoperabilidade C/C++: o especificador friend em WndProcGdi permite que
+ *   a funcao de callback C exigida pela Win32 API acesse o estado interno protegido
+ *   da instancia sem expor esses campos como publicos.
+ * - Inicializacao padrao de membros (NSDMI, C++11+) evita lixo de memoria em ponteiros/handles.
+ */
+
 /** Base class for Windows video drivers. */
 class VideoDriver_Win32Base : public VideoDriver {
 public:

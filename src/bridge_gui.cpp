@@ -31,6 +31,18 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - GUI DE PONTES, SEMANTICA DE MOVIMENTO (&&) E GUILIST]
+ * `BuildBridgeWindow` apresenta as pontes construiveis entre `start_tile` e
+ * `end_tile` usando `GUIList<BuildBridgeData>` com criterios de ordenacao
+ * intercambiaveis (`BridgeIndexSorter`, `BridgePriceSorter`, `BridgeSpeedSorter`)
+ * agrupados em `sorter_funcs` e rotulados por `static inline const StringID sorter_names[]`.
+ * No construtor, o parametro `GUIBridgeList &&bl` (rvalue reference) combinado
+ * com `bridges(std::move(bl))` na lista de inicializacao transfere a posse do
+ * vetor ja calculado em O(1), evitando copias desnecessarias da lista.
+ * Ao confirmar, `Command<Commands::BuildBridge>::Post` agenda a construcao e
+ * dispara `CcBuildBridge`, que toca o som de confirmacao e conecta as estradas
+ * nas duas cabeceiras quando o modal e rodoviario.
+ */
 /** The type of the last built rail bridge */
 static BridgeType _last_railbridge_type = 0;
 /** The type of the last built road bridge */

@@ -23,6 +23,19 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - JANELA DE SELECAO DE DATA, CALLBACKS E MOVE SEMANTICS]
+ * `SetDateWindow` exemplifica o padrão de GUI orientada a eventos do OpenTTD: uma subclasse
+ * de `Window` que encapsula um diálogo modal filho (`this->parent = parent`) para escolha
+ * de dia, mês e ano via listas suspensas (`DropDownList`).
+ * Conceitos importantes de C++ moderno presentes aqui:
+ * - Move semantics (`SetDateCallback &&callback`, `std::move(callback)` e `std::move(list)`):
+ *   transfere a posse do callback e dos itens do dropdown sem cópias desnecessárias.
+ * - Polimorfismo explícito com `override` nos hooks de ciclo de vida (`OnInitialPosition`,
+ *   `UpdateWidgetSize`, `GetWidgetString`, `OnClick`, `OnDropdownSelect`) e `[[maybe_unused]]`
+ *   (C++17) para silenciar avisos de parâmetros não usados em assinaturas virtuais.
+ * - Layout declarativo com `static constexpr std::initializer_list<NWidgetPart>` e
+ *   invalidação reativa via `this->SetDirty()` sempre que a data selecionada muda.
+ */
 
 /** Window to select a date graphically by using dropdowns */
 struct SetDateWindow : Window {

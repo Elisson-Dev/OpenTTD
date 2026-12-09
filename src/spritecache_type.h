@@ -12,6 +12,20 @@
 
 #include "core/enum_type.hpp"
 
+/* [ESTUDO - FLEXIBLE ARRAY MEMBER EM SPRITE E ENUMBITSET TIPADO]
+ * Este cabecalho define os tipos fundamentais compartilhados entre o cache de
+ * sprites, os carregadores de GRF e os blitters de renderizacao.
+ *
+ * Destaques de C++ e Arquitetura:
+ * - `std::byte data[]` (Flexible Array Member): coloca o cabecalho geometrico
+ *   (`height`, `width`, `x_offs`, `y_offs`) e os bytes de pixels em uma unica
+ *   alocacao contigua de memoria, evitando uma indirecao de ponteiro por sprite
+ *   e melhorando a localidade de cache da CPU durante o desenho.
+ * - `EnumBitSet<SpriteCacheCtrlFlag, uint8_t>`: encapsula uma mascara de bits
+ *   de 1 byte fortemente tipada sobre `enum class`, substituindo manipulacoes
+ *   manuais de `1 << n` propensas a erro por operacoes seguras em C++.
+ */
+
 /** Data structure describing a sprite. */
 struct Sprite {
 	uint16_t height; ///< Height of the sprite.

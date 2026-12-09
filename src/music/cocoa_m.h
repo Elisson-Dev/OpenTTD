@@ -12,6 +12,18 @@
 
 #include "music_driver.hpp"
 
+/* [ESTUDO - DESACOPLAMENTO DE HEADER E FABRICA DE DRIVER MIDI NO MACOS]
+ * Papel arquitetural: expoe apenas o contrato polimorfico `MusicDriver_Cocoa`
+ * e sua fabrica `FMusicDriver_Cocoa` (prioridade 10 no macOS), mantendo o
+ * cabecalho completamente livre de dependencias do SDK Apple.
+ * - Ocultacao de detalhes de plataforma: ao contrario de `bemidi.h`, nenhum
+ *   tipo de `AudioToolbox` ou `CoreServices` aparece aqui; todo o estado da
+ *   API nativa permanece encapsulado como variaveis `static` em `cocoa_m.cpp`,
+ *   reduzindo tempo de compilacao e conflitos de macros do sistema.
+ * - C++ moderno: verifica toda a interface `MusicDriver` com `override`, usa
+ *   `std::string_view` sem copia e fabrica instancias via `std::make_unique`.
+ */
+
 class MusicDriver_Cocoa : public MusicDriver {
 public:
 	std::optional<std::string_view> Start(const StringList &param) override;

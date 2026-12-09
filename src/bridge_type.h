@@ -12,6 +12,19 @@
 
 #include "core/enum_type.hpp"
 
+/* [ESTUDO - TIPOS DE DOMINIO DE PONTES, ENUM CLASS E ENUMBITSET CONSTEXPR]
+ * Este cabecalho `*_type.h` concentra apenas definicoes de tipos sem depender de
+ * detalhes de mapa ou renderizacao, mantendo o acoplamento minimo.
+ * Destaques de C++ moderno:
+ * - `using BridgeType = uint;` (type alias) e `enum BridgePieces : uint8_t` com
+ *   tipo subjacente explicito de 1 byte + macro `DECLARE_INCREMENT_DECREMENT_OPERATORS`
+ *   para iterar sobre as pecas de sprite da ponte com `++`/`--`.
+ * - `enum class BridgePillarFlag : uint8_t` fortemente tipado, combinado com
+ *   `EnumBitSet<BridgePillarFlag, uint8_t>` (`BridgePillarFlags`) e inicializacao
+ *   em tempo de compilacao (`static constexpr BRIDGEPILLARFLAGS_ALL{...}`).
+ * - `struct BridgeableTileInfo` usa inicializadores padrao de membro para definir
+ *   altura minima segura (`0` = ponte proibida) e pilares bloqueados em cada tile.
+ */
 using BridgeType = uint; ///< Bridge spec number.
 
 /**

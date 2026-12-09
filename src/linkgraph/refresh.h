@@ -13,6 +13,21 @@
 #include "../cargo_type.h"
 #include "../vehicle_base.h"
 
+/* [ESTUDO - PREVISAO DE ROTAS DE VEICULOS, ENUMBITSET E CONSTRUTOR PROTECTED]
+ * `LinkRefresher` simula a sequencia de ordens (paradas, saltos condicionais e
+ * refits de carga) de um veiculo para atualizar as arestas (links) e capacidades
+ * do grafo de ligacoes antes mesmo de o veiculo completar toda a viagem.
+ *
+ * Padroes e recursos de C++ em destaque:
+ * - Ponto de entrada estatico (`static void Run(...)`) combinado com construtor
+ *   `protected`: o codigo externo nao instancia `LinkRefresher` diretamente; ele
+ *   chama `LinkRefresher::Run(...)`, que gerencia a criacao do `HopSet` inicial
+ *   e eventuais instancias recursivas para ramificacoes de ordens condicionais.
+ * - `enum class RefreshFlag : uint8_t` + `using RefreshFlags = EnumBitSet<...>`:
+ *   flags fortemente tipadas armazenadas em um unico byte (1 bit por flag),
+ *   evitando conversoes implicitas para `int` que ocorriam com `enum` antigo.
+ */
+
 /**
  * Utility to refresh links a consist will visit.
  */
@@ -55,6 +70,20 @@ protected:
 	 * of the algorithm. However, as the order language is Turing complete, we
 	 * are facing the halting problem here. At some point we have to draw the
 	 * line.
+	 */
+	/* [ESTUDO - OPERADOR SPACESHIP (C++20), STD::SET E PROBLEMA DA PARADA]
+	 * Como as ordens condicionais do OpenTTD podem formar loops arbitrarios
+	 * (sendo Turing-completas, sujeitas ao Problema da Parada), `LinkRefresher`
+	 * mantem um `std::set<Hop>` (`HopSet`) para detectar se um mesmo salto
+	 * `(from, to, cargo)` ja foi visitado e encerrar a simulacao sem travar o jogo.
+	 *
+	 * - `constexpr auto operator<=>(const Hop &) const noexcept = default;` (C++20):
+	 *   o "operador nave espacial" (three-way comparison) gerado com `= default`
+	 *   sintetiza automaticamente todas as comparacoes (`<`, `<=`, `>`, `>=`, `==`, `!=`)
+	 *   comparando `from`, `to` e `cargo` em ordem lexicografica — exatamente o que
+	 *   `std::set<Hop>` precisa para ordenar e buscar elementos em O(log n).
+	 * - `CargoArray capacities{};`: a inicializacao com chaves vazias `{}` garante
+	 *   que todos os elementos do array comecem zerados (evitando lixo de memoria).
 	 */
 	struct Hop {
 		VehicleOrderID from;  ///< Last order where vehicle could interact with cargo or absolute first order.

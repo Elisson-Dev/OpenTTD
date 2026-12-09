@@ -7,6 +7,13 @@
 
 /** @file network_func.h Network functions used by other parts of OpenTTD. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO]
+ * Declara as funções de alto nível de rede chamadas pelo resto do jogo — em especial:
+ * - `NetworkGameLoop()`: chamado em `src/openttd.cpp` no lugar de `StateGameLoop()` quando `_networking`
+ *   está ativo; lê/envia pacotes TCP e decide quantos ticks da simulação podem avançar em sincronia.
+ * - `NetworkBackgroundLoop()`: roda mesmo no menu ou em telas de progresso para manter conexões vivas.
+ */
 #ifndef NETWORK_FUNC_H
 #define NETWORK_FUNC_H
 

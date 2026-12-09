@@ -21,6 +21,19 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - PRE-CONDICOES, CONTAGEM DE REFERENCIA RAII E BITMASKS DE BOTOES]
+ * ScriptGoal implementa metas (Goals) e caixas de dialogo interativas para Game
+ * Scripts, ilustrando varios padroes defensivos da camada de API do OpenTTD:
+ * - ScriptObjectRef counter(goal): guardiao RAII que mantem vivo o objeto Text
+ *   da VM Squirrel enquanto convertemos seu conteudo para EncodedString.
+ * - Macros EnforceDeityMode / EnforcePrecondition: validam modo divino e invariantes
+ *   retornando rapidamente em erro sem poluir a logica principal.
+ * - Callback de retorno em New(): passa &ScriptInstance::DoCommandReturnGoalID ao
+ *   template Command<Commands::CreateGoal>::Do para recuperar o GoalID criado.
+ * - Validacao por bitmask em DoQuestion(): CountBits<uint64_t>(buttons) conta
+ *   quantos botoes foram selecionados (ate 3) e valida contra GoalQuestionButtons.
+ */
+
 /* static */ bool ScriptGoal::IsValidGoal(GoalID goal_id)
 {
 	return ::Goal::IsValidID(goal_id);

@@ -32,6 +32,21 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - STD::DEQUE, MOVE SEMANTICS, AUTO-COMPLETAR E SISTEMA DE JANELAS]
+ * Este arquivo implementa a camada visual do console (`IConsoleWindow : Window`),
+ * desacoplada do motor de comandos (`console.cpp`).
+ *
+ * Recursos de C++ moderno e estruturas de dados em destaque:
+ * - `std::deque<IConsoleLine>` (`_iconsole_buffer` e `_iconsole_history`) oferece
+ *   insercao/remocao O(1) nas duas extremidades, ideal para buffers deslizantes de log.
+ * - `IConsoleLine` recebe `std::string` por valor e aplica `std::move(buffer)` na lista
+ *   de inicializacao, evitando copias desnecessarias de texto.
+ * - `ConsoleAutoCompletion final : public AutoCompletion` usa heranca de construtores
+ *   (`using AutoCompletion::AutoCompletion;`), `override`, structured bindings C++17
+ *   (`const auto &[_, command]`) e `starts_with` do C++20 para sugerir comandos/aliases.
+ * - O layout da janela e descrito declarativamente em `constexpr std::initializer_list<NWidgetPart>`.
+ */
+
 static const uint ICON_HISTORY_SIZE       = 20;
 static const uint ICON_RIGHT_BORDERWIDTH  = 10;
 static const uint ICON_BOTTOM_BORDERWIDTH = 12;

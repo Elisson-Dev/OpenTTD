@@ -47,6 +47,19 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - GERENCIADOR DE JANELAS, DELECAO ADIADA E C++20 EM WINDOWDESC]
+ * Nucleo do sistema de janelas (window manager) do OpenTTD: controla pilha de profundidade
+ * (_z_windows), foco (_focused_window), arrasto, eventos de mouse/teclado e registro de janelas.
+ * - Padrao Deferred Deletion (DeleteClosedWindows): fechar uma janela durante um callback nao a
+ *   destroi imediatamente; o ponteiro vai para Window::closed_windows e so sofre 'delete' apos o
+ *   laco de eventos, evitando invalidacao de iteradores e use-after-free em _z_windows.
+ * - Prevencao do Static Initialization Order Fiasco: _window_descs e um ponteiro alocado sob
+ *   demanda no construtor de WindowDesc para funcionar independentemente da ordem de inicializacao
+ *   dos objetos estaticos globais em diferentes arquivos .cpp.
+ * - C++20 moderno: WindowDesc combina std::string_view, std::span<const NWidgetPart>,
+ *   std::source_location (rastreio da origem da janela) e std::ranges::find no destrutor.
+ */
+
 static Point _drag_delta; ///< delta between mouse cursor and upper left corner of dragged window
 static Window *_mouseover_last_w = nullptr; ///< Window of the last OnMouseOver event.
 static Window *_last_scroll_window = nullptr; ///< Window of the last scroll event.

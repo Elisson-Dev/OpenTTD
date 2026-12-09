@@ -7,6 +7,14 @@
 
 /** @file gfx_type.h Types related to the graphics and/or input devices. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO]
+ * Define os tipos centrais do motor gráfico 2D e de entrada (teclado/mouse):
+ * - Identificadores de sprites e paletas (`SpriteID`, `PaletteID`, `PalSpriteID`)
+ * - Região de desenho e recorte / clipping (`DrawPixelInfo`)
+ * - Representação de cores 32bpp adaptada à endianness da CPU (`Colour`)
+ * - Paleta de 256 cores (`Palette`), cores de empresas (`Colours`) e constante `MILLISECONDS_PER_TICK`.
+ */
 #ifndef GFX_TYPE_H
 #define GFX_TYPE_H
 
@@ -153,6 +161,12 @@ struct CursorVars {
 	bool UpdateCursorPosition(int x, int y);
 };
 
+/*
+ * [ESTUDO - REGIÃO DE RECORTE / CLIPPING (`DrawPixelInfo`)]
+ * Antes de desenhar qualquer janela ou viewport, o OpenTTD preenche um `DrawPixelInfo` apontando
+ * para o retângulo permitido na memória de vídeo (`dst_ptr`, `left`, `top`, `width`, `height`, `pitch`).
+ * Todas as rotinas de desenho consultam `_cur_dpi` para cortar (clip) o que passar da borda da janela!
+ */
 /** Data about how and where to blit pixels. */
 struct DrawPixelInfo {
 	void *dst_ptr;
@@ -236,6 +250,19 @@ union ColourBGRA {
 	bool operator==(const ColourBGRA &other) const { return this->data == other.data; };
 };
 
+/*
+ * [ESTUDO - ENDIANNESS (std::endian DO C++20), union E std::conditional_t]
+ * Como um pixel de 32 bits (`uint32_t data`) guarda os 4 canais Vermelho (r), Verde (g), Azul (b) e
+ * Transparência/Alfa (a) dentro da mesma memória? Com uma `union` contendo `uint32_t data` e uma
+ * `struct { uint8_t ...; }` — permitindo ler/copiar o pixel inteiro de uma vez (`data`) OU canal por canal!
+ *
+ * Por que existem 3 versões (`ColourRGBA`, `ColourARGB`, `ColourBGRA`)?
+ * Por causa da **endianness** (ordem dos bytes na RAM): em CPUs Intel/AMD/ARM modernas (Little-Endian),
+ * o byte menos significativo fica primeiro (`B, G, R, A`), enquanto em CPUs Big-Endian fica `A, R, G, B`
+ * e no Canvas HTML5/Emscripten fica `R, G, B, A`.
+ * Na linha abaixo, `std::conditional_t<std::endian::native == std::endian::little, ColourBGRA, ColourARGB>`
+ * escolhe o tipo certo em **tempo de compilação** (como um `if/else` de tipos)!
+ */
 #if defined(__EMSCRIPTEN__)
 using Colour = ColourRGBA;
 #else

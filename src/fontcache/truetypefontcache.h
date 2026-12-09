@@ -7,6 +7,19 @@
 
 /** @file truetypefontcache.h Common base definition for font file based font caches. */
 
+/*
+ * [ESTUDO - RASTERIZAÇÃO SOB DEMANDA (*LAZY CACHING*) DE GLIFOS TRUETYPE]
+ * Uma fonte Unicode (ex: Noto Sans CJK) pode ter mais de 60.000 caracteres!
+ * Desenhar todos eles em sprites na inicialização consumiria centenas de MB.
+ *
+ * `TrueTypeFontCache` aplica **Lazy Caching + Template Method**:
+ * - Na primeira vez que um caractere (`GlyphID`) precisa aparecer na tela, chama
+ *   o método virtual puro `InternalGetGlyph(key, aa)` (implementado por FreeType,
+ *   Win32 ou CoreText) para rasterizá-lo em um buffer `std::unique_ptr<std::byte[]>`;
+ * - Armazena o resultado em `std::unordered_map<GlyphID, GlyphEntry>` para que
+ *   todas as renderizações futuras sejam O(1) direto da memória!
+ */
+
 #ifndef TRUETYPEFONTCACHE_H
 #define TRUETYPEFONTCACHE_H
 

@@ -7,6 +7,18 @@
 
 /** @file widget_type.h Definitions about widgets. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO: PADRÃO COMPOSITE E LAYOUT AUTOMÁTICO (TIPO FLEXBOX)]
+ * Como o OpenTTD consegue redimensionar janelas, suportar diferentes zooms de interface e até
+ * idiomas da direita para a esquerda (RTL, como árabe/hebraico) sem quebrar botões?
+ * Com uma árvore de widgets (**Padrão Composite**) muito parecida com HTML/CSS Flexbox ou Flutter:
+ * - `NWidgetBase`: classe base abstrata de qualquer nó da árvore.
+ * - `NWidgetCore`: folhas visíveis (botões, textos, caixas de edição, painéis, barras de rolagem).
+ * - `NWidgetContainer`: nós internos que organizam filhos em linhas (`NWID_HORIZONTAL`), colunas
+ *   (`NWID_VERTICAL`), abas (`NWID_SELECTION`) ou camadas (`NWID_LAYER`).
+ * - `NWidgetPart`: uma pequena DSL (linguagem declarativa `constexpr`) para descrever essa árvore
+ *   em um array constante e construí-la automaticamente quando a janela abre!
+ */
 #ifndef WIDGET_TYPE_H
 #define WIDGET_TYPE_H
 
@@ -131,6 +143,17 @@ class Scrollbar;
 /** Lookup between widget IDs and NWidget objects. */
 using WidgetLookup = std::map<WidgetID, class NWidgetBase *>;
 
+/*
+ * [ESTUDO - CLASSE ABSTRATA E ALGORITMO DE LAYOUT EM 2 PASSAGENS (`NWidgetBase`)]
+ * Os 4 métodos com `= 0` (`SetupSmallestSize`, `AssignSizePosition`, `GetWidgetFromPos`, `Draw`)
+ * formam o contrato do Padrão Composite — toda folha e todo container precisa implementá-los:
+ * 1. Passagem "Bottom-Up" (`SetupSmallestSize`): começa das folhas até a raiz calculando o menor
+ *    tamanho possível que cabe todos os textos e botões.
+ * 2. Passagem "Top-Down" (`AssignSizePosition`): começa da raiz até as folhas distribuindo o espaço
+ *    real da janela (respeitando `fill_x`/`fill_y`, `resize_x`/`resize_y` e `bool rtl` para inverter
+ *    esquerda/direita em idiomas RTL!).
+ * 3. Desenho (`Draw`) e Hit-Testing (`GetWidgetFromPos`): propaga recursivamente pela árvore!
+ */
 /**
  * Baseclass for nested widgets.
  * @invariant After initialization: current_x = smallest_x + n * resize_x, for n >= 0.
@@ -505,6 +528,15 @@ inline bool NWidgetCore::IsDisabled() const
 }
 
 
+/*
+ * [ESTUDO - POSSE AUTOMÁTICA DA ÁRVORE COM std::vector<std::unique_ptr<NWidgetBase>>]
+ * Repare em `children` na seção `protected:` desta classe:
+ * Cada container é DONO exclusivo de seus filhos via `std::unique_ptr<NWidgetBase>`.
+ * Quando a janela fecha e `nested_root` (`std::unique_ptr<NWidgetBase>`) é destruído, o C++ destrói
+ * recursivamente toda a árvore de containers e botões sem precisar de nenhum `delete` manual!
+ * Além disso, `Add(std::unique_ptr<NWidgetBase> &&wid)` recebe por referência rvalue (`&&`) para deixar
+ * claro que a posse do ponteiro está sendo transferida para dentro do container.
+ */
 /**
  * Baseclass for container widgets.
  * @ingroup NestedWidgets
@@ -1135,6 +1167,17 @@ struct NWidgetPartAspect {
  */
 using NWidgetFunctionType = std::unique_ptr<NWidgetBase>();
 
+/*
+ * [ESTUDO - TAGGED UNION (`NWidgetPart`) E DSL DECLARATIVA EM C++ `constexpr`]
+ * `NWidgetPart` é um exemplo clássico de **Tagged Union** (união etiquetada):
+ * - O campo `WidgetType type` (a "etiqueta") informa qual dos campos da `union NWidgetPartUnion u`
+ *   está sendo usado naquele item (economizando memória, pois todos compartilham os mesmos bytes).
+ * - As funções `constexpr` logo abaixo (`NWidget(...)`, `SetPadding(...)`, `SetStringTip(...)`,
+ *   `SetFill(...)`, `EndContainer()`) funcionam como uma DSL declarativa para escrever layouts de
+ *   janelas em arrays constantes (veja o exemplo prático em `src/intro_gui.cpp`!).
+ * - Na abertura da janela, `MakeWindowNWidgetTree()` percorre o array de `NWidgetPart` e constrói
+ *   a árvore real de objetos polimórficos `std::unique_ptr<NWidgetBase>`!
+ */
 /**
  * Partial widget specification to allow NWidgets to be written nested.
  * @ingroup NestedWidgetParts

@@ -13,6 +13,17 @@
 #include "script_date.hpp"
 #include "script_company.hpp"
 
+/* [ESTUDO - ENUM COM TIPO SUBJACENTE EXPLICITO E API DE REDE (@api game)]
+ * `ScriptClient` define a interface somente leitura para Game Scripts inspecionarem
+ * jogadores conectados em partidas multiplayer (restrita por `@api game`).
+ * - `enum ClientID : uint32_t` (C++11): especifica explicitamente o tipo inteiro
+ *   subjacente de 32 bits sem sinal, garantindo largura binaria deterministica entre
+ *   plataformas e compatibilidade direta com `::ClientID` da camada de rede.
+ * - Sentinelas simbolicas (`CLIENT_INVALID`, `CLIENT_SERVER`, `CLIENT_FIRST`) evitam
+ *   numeros magicos nos scripts; `ResolveClientID()` funciona como validador antes de
+ *   consultar `GetName()` (`std::optional<std::string>`), `GetCompany()` ou `GetJoinDate()`.
+ */
+
 /**
  * Class that handles all client related functions.
  *

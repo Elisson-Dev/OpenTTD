@@ -20,6 +20,23 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - RENDERIZACAO DE GUI, RAII E REUSO DE BUFFER]
+ * Este modulo desenha os detalhes de carga e a cadeia visual de sprites de
+ * veiculos rodoviarios (inclusive articulados) nas janelas do jogo.
+ * Padroes e recursos de C++ modernos aplicados:
+ * - RAII com AutoRestoreBackup ("dpi_backup(_cur_dpi, &tmp_dpi)"): salva o
+ *   contexto global de desenho (_cur_dpi) no construtor e restaura-o
+ *   automaticamente ao sair da funcao, mesmo em retornos antecipados.
+ * - "std::array<StringID, NUM_CARGO>" com inicializacao por chaves ("{}") e
+ *   "std::string_view" (GetListSeparator): evitam alocacoes dinamicas extras
+ *   ao agregar capacidades de veiculos articulados percorridos via u->Next().
+ * - Buffer "static std::vector<CargoIconOverlay> overlays": reaproveita a
+ *   capacidade ja alocada entre quadros (chamando apenas clear()), reduzindo
+ *   alocacoes no heap durante o redesenho da interface.
+ * - Suporte a idiomas RTL/LTR (_current_text_dir == TD_RTL): inverte direcao
+ *   do sprite e deslocamentos horizontais na mesma rotina de desenho.
+ */
+
 /**
  * Draw the details for the given vehicle at the given position
  *

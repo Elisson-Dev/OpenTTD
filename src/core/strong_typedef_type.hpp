@@ -7,10 +7,29 @@
 
 /** @file strong_typedef_type.hpp Type (helpers) for making a strong typedef that is a distinct type. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO: COMO FUNCIONA UM "STRONG TYPEDEF"]
+ * Em C++, `using Ano = int;` e `using Dia = int;` NÃO criam tipos diferentes — para o compilador,
+ * ambos continuam sendo apenas `int`, então você pode passar um `Dia` onde se espera um `Ano` sem erro!
+ *
+ * Este arquivo cria `StrongType::Typedef`, que envolve um tipo simples (como `uint32_t` em `TileIndex`)
+ * dentro de uma `struct` dedicada com custo zero de memória/performance.
+ * Usando o padrão de **Mixins** (blocos opcionais de comportamento), cada novo tipo escolhe apenas
+ * as operações que fazem sentido para ele (`Compare`, `Integer`, `Compatible<...>`).
+ */
 #ifndef STRONG_TYPEDEF_TYPE_HPP
 #define STRONG_TYPEDEF_TYPE_HPP
 
+/* [ESTUDO - namespace]
+ * `namespace StrongType { ... }` cria um "espaço de nomes" para agrupar `Compare`, `Integer`,
+ * `Compatible` e `Typedef` sem colidir com outros nomes no projeto (acesso via `StrongType::Typedef`). */
 namespace StrongType {
+	/*
+	 * [ESTUDO - FUNÇÕES friend INLINE E OPERADORES DE COMPARAÇÃO]
+	 * `friend constexpr bool operator ==(...)` dentro da struct define um operador livre que tem
+	 * permissão para ler o atributo interno `lhs.value`.
+	 * Combinando `operator==` e `operator<=>` (C++20), o tipo ganha todas as 6 comparações (`==`, `!=`, `<`, `<=`, `>`, `>=`).
+	 */
 	/**
 	 * Mix-in which makes the new Typedef comparable with itself and its base type.
 	 */
@@ -25,6 +44,14 @@ namespace StrongType {
 		};
 	};
 
+	/*
+	 * [ESTUDO - PRÉ-INCREMENTO (++x) vs PÓS-INCREMENTO (x++) E OPERADORES PROIBIDOS (= delete)]
+	 * - `operator ++(TType &lhs)`: pré-incremento (`++x`) — incrementa e devolve referência para o próprio `x`.
+	 * - `operator ++(TType &lhs, int)`: pós-incremento (`x++`) — o parâmetro `int` sem nome é uma regra
+	 *   sintática do C++ apenas para diferenciar `x++` de `++x`! Ele salva uma cópia antes de incrementar.
+	 * - Repare que `*`, `/`, `%`, `&`, `|`, `^`, `<<`, `>>`, `~` e `-` unário são marcados como `= delete`:
+	 *   o compilador PROÍBE operações sem sentido (como multiplicar dois `TileIndex` ou inverter bits de um ano).
+	 */
 	/**
 	 * Mix-in which makes the new Typedef behave more like an integer. This means you can add and subtract from it.
 	 *
@@ -110,6 +137,19 @@ namespace StrongType {
 		};
 	};
 
+	/*
+	 * [ESTUDO - HERANÇA MÚLTIPLA VARIÁDICA E PADRÃO CRTP]
+	 * Observe a linha:
+	 * `struct EMPTY_BASES Typedef : public TProperties::template mixin<Typedef<...>, TBaseType>...`
+	 * - `typename... TProperties`: pacote variádico de tipos — aceita quantos mixins você quiser!
+	 * - O `...` no fim expande a herança múltipla para cada mixin passado (ex.: herda de `Compare::mixin<...>`
+	 *   E de `Integer::mixin<...>`).
+	 * - Passar a própria classe `Typedef<...>` como argumento de template da sua classe base é chamado
+	 *   de **CRTP** ("Curiously Recurring Template Pattern"): permite adicionar métodos/operadores em
+	 *   tempo de compilação sem o custo de funções `virtual`!
+	 * - `EMPTY_BASES`: garante a otimização EBO (Empty Base Optimization), para que herdar desses mixins
+	 *   vazios ocupe ZERO bytes extras na memória!
+	 */
 	/**
 	 * Templated helper to make a type-safe 'typedef' representing a single POD value.
 	 * A normal 'typedef' is not distinct from its base type and will be treated as
@@ -156,6 +196,13 @@ namespace StrongType {
 	};
 }
 
+/*
+ * [ESTUDO - ESPECIALIZAÇÃO DE std::hash E FUNCTOR (operator())]
+ * Para usar um tipo próprio como chave em tabelas hash da biblioteca padrão (`std::unordered_map` ou
+ * `std::unordered_set`), basta especializar `struct std::hash<SeuTipo>` definindo `operator()`.
+ * Uma struct que implementa `operator()` é chamada de **functor** (objeto que pode ser chamado como função).
+ * Aqui ela simplesmente delega o cálculo para `std::hash<TBaseType>()(t.base())`.
+ */
 /**
  * Implementation of std::hash for StrongType::Typedef.
  *

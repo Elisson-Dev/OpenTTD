@@ -17,6 +17,24 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - BLITTER 32BPP OTIMIZADO COM ANIMAÇÃO DE PALETA]
+ * Este arquivo implementa `Blitter_32bppAnim`, o blitter de software 32bpp padrão com
+ * suporte a cores animadas (água, luzes de semáforo, faíscas) via buffer paralelo.
+ *
+ * Recursos de C++ e arquitetura em destaque:
+ * 1. Auto-registro com Factory Pattern: a variável `static FBlitter_32bppAnim` cria e
+ *    registra o blitter no sistema global de fábricas antes do `main()`.
+ * 2. Especialização em tempo de compilação (`template <BlitterMode mode>`): o método
+ *    `Draw` recebe o modo de desenho como parâmetro de template, permitindo ao compilador
+ *    eliminar ramos `switch (mode)` mortos e gerar loops otimizados para cada modo
+ *    (`ColourRemap`, `CrashRemap`, `Transparent`, etc.).
+ * 3. Compressão RLE (Run-Length Encoding) em sprites: `src_px` (pixels RGBA) e `src_n`
+ *    (comprimentos de sequência e canal de remapeamento `m` + brilho `v`) pulam blocos
+ *    transparentes inteiros (`src_px->a == 0`), evitando trabalho inútil pixel a pixel.
+ * 4. Buffer auxiliar de animação (`anim_buf`, `uint16_t`): guarda índice de paleta e
+ *    brilho por pixel da tela para que `PaletteAnimate()` atualize apenas pixels animados.
+ */
+
 /** Instantiation of the 32bpp with animation blitter factory. */
 static FBlitter_32bppAnim iFBlitter_32bppAnim;
 

@@ -14,6 +14,20 @@
 #include "tcp.h"
 #include "packet.h"
 
+/* [ESTUDO - DESCOBERTA DE NAT VIA STUN E HERANCA DE SOCKET HANDLER]
+ * Arquitetura: Define o protocolo binario PacketStunType e a classe base
+ * NetworkStunSocketHandler (derivada de NetworkTCPSocketHandler), usada para
+ * anunciar ao servidor STUN o token de pareamento e o indice de interface
+ * (IPv4/IPv6), permitindo ao Game Coordinator orquestrar o TCP hole punching.
+ * Recursos de C++ moderno:
+ * - enum class PacketStunType : uint8_t combinado a especializacao de template
+ *   IsEnumPacketType<PacketStunType> integra o protocolo ao construtor tipado de Packet.
+ * - Construtor com parametro padrao (SOCKET s = INVALID_SOCKET) e lista de
+ *   inicializacao delegam a gestao do socket nao-bloqueante a classe base TCP.
+ * - O metodo virtual ReceiveClientStun(Packet &) mantem consistencia arquitetural
+ *   com os demais handlers de rede caso o lado servidor o sobrescreva.
+ */
+
 /**
  * Enum with all types of TCP STUN packets.
  * @important The order MUST not be changed.

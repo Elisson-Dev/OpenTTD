@@ -13,6 +13,15 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - FUNCAO FABRICA PARA AREAS ORTOGONAIS E DIAGONAIS]
+ * CreateOrthoDiagonalArea aplica o padrao Factory Function para abstrair a
+ * escolha em tempo de execucao entre percorrer um retangulo alinhado aos eixos
+ * (OrthogonalTileArea) ou rotacionado em 45 graus (DiagonalTileArea, comum ao
+ * segurar Ctrl nas ferramentas de mapa). Ambos sao encapsulados em
+ * OrthoDiagonalTileArea (polimorfismo baseado em valor / variante), permitindo
+ * que comandos como limpeza e nivelamento de terreno iterem sobre qualquer um
+ * dos dois formatos com a mesma interface uniforme, sem alocacao dinamica.
+ */
 /**
  * Create an Orthogonal/Diagonal tile area wrapper.
  * @param corner1 Tile from where to begin iterating.

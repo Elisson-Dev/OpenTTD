@@ -7,6 +7,12 @@
 
 /** @file economy_func.h Functions related to the economy. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO]
+ * Funções que movem a economia do jogo: cálculo de pagamento por distância e tempo de viagem
+ * (`GetTransportedGoodsIncome`), distribuição de carga para estações (`MoveGoodsToStation`),
+ * carga/descarga de veículos (`LoadUnloadStation`), inflação e escalonamento de produção.
+ */
 #ifndef ECONOMY_FUNC_H
 #define ECONOMY_FUNC_H
 
@@ -69,6 +75,15 @@ static uint ScaleByInverseCargoScale(uint num, bool town)
 	return std::max((num * 100) / percentage, 1u);
 }
 
+/*
+ * [ESTUDO - ARREDONDAMENTO PROBABILÍSTICO EM DIVISÃO INTEIRA]
+ * Em C++, dividir dois inteiros sempre trunca para baixo (ex.: `(1 * 25) / 100 == 0`).
+ * Se uma cidade pequena produz `1` passageiro e o jogador ajustou a escala econômica para 25%,
+ * truncar sempre para `0` faria a cidade NUNCA produzir passageiros!
+ * Solução elegante abaixo: quando `scaled == 0`, sorteamos com `Chance16(1, 4)` (25% de chance)
+ * para retornar `1`. Assim, na média de vários ciclos, a produção equivale exatamente a 0,25 —
+ * sem usar `float` e mantendo 100% de determinismo via `Chance16`!
+ */
 /**
  * Scale a number by the cargo scale setting.
  * @param num The number to scale.

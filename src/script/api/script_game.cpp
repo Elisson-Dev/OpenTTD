@@ -16,6 +16,18 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - DESPACHO DE COMANDOS POR TEMPLATE E ESTADO GLOBAL DO MOTOR]
+ * ScriptGame implementa metodos estaticos que conectam Game Scripts ao nucleo
+ * do OpenTTD sem manter estado proprio na classe.
+ * Pause() e Unpause() delegam ao template ScriptObject::Command<Commands::Pause>::Do,
+ * que usa um parametro de template nao-tipo (enum Commands::Pause) para despachar
+ * comandos deterministas e seguros em rede, marcando a origem como PauseMode::GameScript.
+ * Ja IsPaused(), GetLandscape() e IsMultiplayer() realizam leituras diretas de
+ * variaveis globais do motor: _pause_mode.Any() verifica qualquer bit de pausa ativo,
+ * _settings_game.game_creation.landscape le o clima atual e _network_server indica
+ * partida multiplayer (pois Game Scripts executam exclusivamente no servidor).
+ */
+
 /* static */ bool ScriptGame::Pause()
 {
 	return ScriptObject::Command<Commands::Pause>::Do(PauseMode::GameScript, true);

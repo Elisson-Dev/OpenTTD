@@ -57,6 +57,20 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - PORTABILIDADE UNIX/POSIX E CONVERSAO DE CODIFICACAO]
+ * Este arquivo implementa a camada de adaptacao (Adapter) de sistema de arquivos e
+ * codificacao para plataformas Unix/Linux/macOS/BSD, mantendo assinaturas uniformes
+ * usadas pelo nucleo multiplataforma do OpenTTD.
+ * - Compilacao condicional (#ifdef __APPLE__, HAS_STATVFS, WITH_ICONV): isola
+ *   diferencas entre APIs nativas (statfs no macOS vs. statvfs no POSIX/glibc).
+ * - C++17/20: std::optional<uint64_t> evita codigos sentinela ao consultar espaco
+ *   livre em disco; std::filesystem::path e std::string::starts_with(".") detectam
+ *   arquivos ocultos de forma expressiva e segura.
+ * - Interoperabilidade com C (iconv): usa std::string_view para evitar copias na
+ *   entrada, const_cast condicional para acomodar assinaturas antigas/novas da libc
+ *   e reinterpret_cast<iconv_t>(-1) para checar falha segundo o padrao POSIX.
+ */
+
 bool FiosIsRoot(const std::string &path)
 {
 	return path == PATHSEP;

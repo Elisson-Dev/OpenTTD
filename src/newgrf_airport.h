@@ -18,6 +18,21 @@
 #include "newgrf_spritegroup.h"
 #include "newgrf_town.h"
 
+/* [ESTUDO - ESPECIFICACOES DE AEROPORTO, FRIEND E PADRAO RESOLVER NEWGRF]
+ * Declara as estruturas de especificacao (AirportSpec) e os resolvedores de
+ * variaveis/callbacks usados pelo motor de SpriteGroups de aeroportos:
+ * 1. IDs fortemente tipados e encapsulamento: AirportClassID usa PoolID com tag
+ *    fantasma (struct AirportClassIDTag) para impedir mistura com outros IDs;
+ *    o array estatico AirportSpec::specs e private, liberando escrita controlada
+ *    apenas via declaracao friend para AirportOverrideManager::SetEntitySpec.
+ * 2. Aritmetica segura de ponteiros e containers: GetIndex() calcula o indice no
+ *    array via std::distance(std::cbegin(specs), this), e AirportSpec combina
+ *    std::vector (layouts mutaveis) com std::span<const HangarTileTable> (tabela fixa).
+ * 3. Padrao Resolver/Scope com inicializacao preguiçosa: AirportResolverObject
+ *    guarda std::optional<TownScopeResolver> (criado sob demanda no escopo Parent)
+ *    e usa [[fallthrough]] (C++17) para documentar a queda intencional no switch.
+ */
+
 /** Airport graphics tile. */
 using AirportGfx = uint16_t;
 

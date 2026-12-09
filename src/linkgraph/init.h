@@ -12,6 +12,17 @@
 
 #include "linkgraphjob_base.h"
 
+/* [ESTUDO - HANDLER STATELESS, THREAD-SAFETY E ESPECIFICADOR OVERRIDE]
+ * `InitHandler` representa o primeiro estagio do pipeline de processamento
+ * assincrono do CargoDist, implementando a interface `ComponentHandler`:
+ * - Objeto sem estado (stateless): por nao armazenar atributos mutaveis e
+ *   marcar `Run(...)` como `const`, uma unica instancia pode ser executada
+ *   simultaneamente por varias threads de trabalho sem necessidade de mutexes.
+ * - C++11 `override`: garante em tempo de compilacao que `Run` realmente
+ *   sobrescreve um metodo virtual de `ComponentHandler`, evitando bugs sutis
+ *   caso a assinatura na classe base seja alterada.
+ */
+
 /**
  * Stateless, thread safe initialization handler. Initializes node and edge
  * annotations.

@@ -51,6 +51,24 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - CICLO DE VIDA DE EMPRESAS, OBJECT POOL E SINCRONIZACAO COM GUI]
+ * Gerencia a criacao, manutencao, limites de acao, falencia e troca da empresa
+ * controlada pelo cliente local (`_local_company` vs. `_current_company`, que
+ * indica quem esta executando um comando no momento — humano, IA ou Game Script).
+ *
+ * Recursos de C++ e Padroes Arquiteturais:
+ * - Object Pool (`CompanyPool` + `INSTANTIATE_POOL_METHODS(Company)`): armazena
+ *   empresas em blocos contiguos com IDs estaveis (`CompanyID`), evitando
+ *   fragmentacao de memoria e facilitando serializacao em savegames.
+ * - Destrutor + `PostDestructor`: separa limpeza imediata (fechar janelas da
+ *   empresa, ignorada durante `CleaningPool()`) da invalidacao de visoes globais
+ *   (graficos, ligas) que so deve ocorrer apos o slot ser liberado do pool.
+ * - `TypedIndexContainer<std::array<...>, CompanyID>`: garante acesso indexado
+ *   apenas por `CompanyID` valido.
+ * - Controle de taxa (rate limiting) em ponto fixo (`<< 16`) nos limites de
+ *   terraformacao/construcao para evitar abuso em partidas multiplayer.
+ */
+
 void ClearEnginesHiddenFlagOfCompany(CompanyID cid);
 void UpdateObjectColours(const Company *c);
 

@@ -7,6 +7,22 @@
 
 /** @file newgrf_storage.h Functionality related to the temporary and persistent storage arrays for NewGRFs. */
 
+/*
+ * [ESTUDO - MINI-VM & ALGORITMOS INTELIGENTES: Registradores do NewGRF]
+ * Mods NewGRF funcionam como pequenos programas que precisam de "memória RAM"
+ * própria durante cálculos complexos (ex: uma indústria customizada guardando
+ * estoques internos ou contando quantas entregas recebeu).
+ *
+ * Este arquivo implementa dois bancos de registradores (arrays de inteiros de
+ * 32 bits) usando técnicas clássicas de otimização em C++:
+ * 1. `PersistentStorageArray`: memória persistente (salva no savegame!) com
+ *    **Copy-on-Write (CoW)** para desfazer alterações feitas durante testes de
+ *    comando (`DoCommand` em modo teste) ou redesenho de GUI;
+ * 2. `TemporaryStorageArray`: memória temporária zerada em **O(1)** (1 única
+ *    instrução!) usando um **contador de geração (`init_key`)**, evitando zerar
+ *    centenas de bytes a cada chamada de callback!
+ */
+
 #ifndef NEWGRF_STORAGE_H
 #define NEWGRF_STORAGE_H
 
@@ -14,6 +30,17 @@
 #include "newgrf.h"
 #include "tile_type.h"
 
+/*
+ * [ESTUDO - CONEXÃO COM A ETAPA 2 (Comandos em 2 Fases): Modo de Persistência]
+ * Lembra que no OpenTTD todo comando roda primeiro em **modo Teste** (sem poder
+ * alterar o estado do jogo) e só depois em **modo Execução**?
+ * E que desenhar a tela (thread de vídeo / GUI) TAMBÉM chama callbacks NewGRF
+ * e jamais pode alterar o estado da simulação (senão causaria desync!)?
+ *
+ * `BasePersistentStorageArray::AreChangesPersistent()` resolve isso: alterações
+ * em registradores persistentes só viram definitivas dentro de `gameloop` ou
+ * `command` quando `!testmode`. Fora disso, qualquer escrita é revertida!
+ */
 /**
  * Mode switches to the behaviour of persistent storage array.
  */
@@ -58,6 +85,18 @@ private:
 	static bool testmode;
 };
 
+/*
+ * [ESTUDO - ENGENHARIA DE PERFORMANCE: Copy-on-Write (Cópia Sob Escrita)]
+ * Em vez de fazer backup do array de 256 inteiros ANTES de todo callback (o que
+ * desperdiçaria memória e CPU porque a maioria dos callbacks apenas LÊ valores),
+ * `PersistentStorageArray` adota **Copy-on-Write (CoW)**:
+ * - `prev_storage` começa como `nullptr` (0 bytes extras alocados);
+ * - Na PRIMEIRA chamada a `StoreValue` fora do modo persistente, ele aloca o
+ *   backup (`std::make_unique<StorageType>(this->storage)`) e se registra via
+ *   `AddChangedPersistentStorage(this)`;
+ * - No fim do modo teste, `ClearChanges()` restaura `*this->prev_storage` e
+ *   libera o backup (`prev_storage.reset()`).
+ */
 /**
  * Class for persistent storage of data.
  * On #ClearChanges that data is either reverted or saved.
@@ -124,6 +163,21 @@ struct PersistentStorageArray : BasePersistentStorageArray {
 };
 
 
+/*
+ * [ESTUDO - ALGORITMO CLÁSSICO: Limpeza de Array em O(1) com Contador de Geração]
+ * Um callback NewGRF pode rodar dezenas de milhares de vezes por segundo, e os
+ * 256 registradores temporários precisam começar sempre em `0`. Fazer `memset`
+ * de 1 KB toda vez custaria caro!
+ *
+ * Truque genial da computação (**Generation Counter / Timestamped Array**):
+ * - Cada posição `pos` guarda em `init[pos]` o número da geração (`init_key`)
+ *   em que foi escrita;
+ * - Ao ler (`GetValue`), se `init[pos] != init_key`, o valor pertence a uma
+ *   execução antiga -> retorna `0` sem precisar ter zerado a memória!
+ * - Para limpar o array inteiro em `ClearChanges()`, basta incrementar
+ *   `this->init_key++` em tempo O(1)! Só quando `uint16_t` dá a volta completa
+ *   (após 65.535 usos, voltando a `0`) é que o vetor `init` é realmente zerado.
+ */
 /**
  * Class for temporary storage of data.
  * On #ClearChanges that data is always zero-ed.
@@ -213,6 +267,15 @@ struct PersistentStorage : PersistentStorageArray<int32_t, 256>, PersistentStora
 	}
 };
 
+/*
+ * [ESTUDO - C++17: `static_assert` com `decltype` e `std::tuple_size_v`]
+ * Esta linha é verificada pelo compilador ANTES mesmo de gerar o executável:
+ * garante que o formato atual (`PersistentStorage`, 256 posições) é sempre
+ * maior ou igual ao formato antigo de savegames (`OldPersistentStorage`, 16
+ * posições), evitando estouro de buffer ao carregar saves antigos.
+ * - `decltype(...)` descobre o tipo exato do campo `storage` (`std::array`);
+ * - `std::tuple_size_v<...>` extrai o tamanho fixo desse `std::array` na compilação.
+ */
 static_assert(std::tuple_size_v<decltype(OldPersistentStorage::storage)> <= std::tuple_size_v<decltype(PersistentStorage::storage)>);
 
 #endif /* NEWGRF_STORAGE_H */

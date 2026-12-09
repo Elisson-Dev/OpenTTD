@@ -21,6 +21,23 @@
 #include <pthread.h>
 #include "macos_objective_c.h"
 
+/* [ESTUDO - PONTE OBJECTIVE-C++ (.mm), COCOA E INTEROPERABILIDADE C++]
+ * Arquivos com extensao .mm sao compilados como Objective-C++, permitindo combinar
+ * livremente C++ moderno (std::optional, std::tuple, std::string_view, RAII) com
+ * mensagens Objective-C ([objeto metodo:arg]) para acessar APIs nativas Cocoa.
+ *
+ * Pontos-chave de linguagem e arquitetura:
+ * - Interoperabilidade de memoria e tipos: NSAutoreleasePool gerencia objetos
+ *   temporarios criados pela runtime ObjC; IsMonospaceFont() usa toll-free bridging
+ *   ((__bridge NSString *)name) para converter CFStringRef em NSString* sem copia;
+ *   CFAutoRelease<CFURLRef> aplica RAII ao localizar diretorios dentro do .app bundle.
+ * - Introspeccao dinamica ObjC: MacOSSetThreadName() combina pthread_setname_np()
+ *   com respondsToSelector:/performSelector: para checar suporte em tempo de execucao.
+ * - Compilacao condicional (#ifdef WITH_COCOA): permite compilar tanto a versao
+ *   grafica completa (NSPasteboard, CocoaDialog, NSWorkspace) quanto servidores
+ *   headless (fallback de erro via fmt::print em stderr).
+ */
+
 #ifdef WITH_COCOA
 static NSAutoreleasePool *_ottd_autorelease_pool;
 #endif

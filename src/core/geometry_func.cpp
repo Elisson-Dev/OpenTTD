@@ -14,6 +14,21 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - GEOMETRIA 2D, CONST-CORRECTNESS E SUPORTE A IDIOMAS RTL]
+ * Este modulo do core implementa primitivas geometricas usadas pelo motor de
+ * layout de janelas (NWidget) e renderizacao 2D do OpenTTD:
+ *
+ * 1) `Alignment::ResolveRTL() const`: converte alinhamentos logicos (`Start`/`End`)
+ *    em alinhamentos fisicos (`ForceLeft`/`ForceRight`) conforme a direcao de
+ *    leitura do idioma atual (`TD_RTL`, como arabe ou hebraico). O qualificador
+ *    `const` ao final da assinatura garante que o metodo nao modifica o objeto.
+ * 2) Passagem por referencia constante (`const Dimension &`, `const Rect &`) em
+ *    `maxdim` e `BoundingRect`: evita copias desnecessarias de structs e impede
+ *    alteracao acidental dos argumentos. Em `BoundingRect`, a checagem previa
+ *    `IsEmptyRect` protege a uniao contra retangulos vazios (cujas coordenadas
+ *    poderiam distorcer a caixa envolvente resultante).
+ */
+
 /**
  * Resolve horizontal alignment for the current text direction.
  * @return The resolved horizontal alignment.

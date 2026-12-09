@@ -15,6 +15,19 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - CONFIGURACAO SINGLETON DE GAMESCRIPT E REUSO DE SCRIPTCONFIG]
+ * `GameConfig` especializa `ScriptConfig` para armazenar qual GameScript (GS) e quais
+ * parâmetros estão selecionados. Diferente de `AIConfig` (um slot por empresa), existe
+ * apenas um GameScript global por partida.
+ * - Seleção de origem e lazy init (`GetConfig`): escolhe entre `_settings_newgame`
+ *   (no menu principal ou `ForceNewGame`) e `_settings_game`, alocando o objeto sob
+ *   demanda com `std::make_unique<GameConfig>()` e devolvendo `config.get()` sem
+ *   transferir a posse do `std::unique_ptr`.
+ * - Reaproveitamento polimórfico: `GetInfo` e `FindInfo` fazem `static_cast` entre
+ *   `ScriptInfo*` e `GameInfo*`, compartilhando toda a infraestrutura de parâmetros
+ *   entre IAs e GameScripts sem duplicação de código.
+ */
+
 /* static */ GameConfig *GameConfig::GetConfig(ScriptSettingSource source)
 {
 	if (source == ScriptSettingSource::Default && _game_mode == GameMode::Menu) source = ScriptSettingSource::ForceNewGame;

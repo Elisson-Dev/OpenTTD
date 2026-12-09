@@ -10,6 +10,21 @@
 #ifndef NETWORK_CONTENT_H
 #define NETWORK_CONTENT_H
 
+/*
+ * [ESTUDO - GERENCIADOR DE DOWNLOADS (BaNaNaS), MULTIMAP E C++20 RANGES PIPES]
+ * `ClientNetworkContentSocketHandler` implementa o cliente de conteudo online
+ * (BaNaNaS) para baixar NewGRFs, IAs, cenarios e basesets de dentro do jogo.
+ *
+ * Arquitetura e C++ moderno em acao:
+ * - Heranca multipla de interfaces (`NetworkContentSocketHandler`, `ContentCallback`,
+ *   `HTTPCallback`): consulta o catalogo via TCP, baixa arquivos em alta velocidade
+ *   via HTTP/CDN e faz fallback automatico para TCP se o HTTP falhar.
+ * - `std::unordered_multimap<ContentID, ContentID> reverse_dependency_map`:
+ *   grafo reverso de dependencias (1-para-N) para descobrir rapidamente quais
+ *   pacotes dependem de um item antes de desmarca-lo.
+ * - Padrao Observer (`AddCallback` / `RemoveCallback` com `std::ranges::find`):
+ *   permite que multiplas janelas da GUI acompanhem o progresso dos downloads.
+ */
 #include "core/tcp_content.h"
 #include "core/http.h"
 #include "../core/container_func.hpp"
@@ -129,6 +144,14 @@ public:
 	void ReverseLookupTreeDependency(ConstContentVector &tree, const ContentInfo *child) const;
 	void CheckDependencyState(const ContentInfo &ci);
 
+	/*
+	 * [ESTUDO - VIEW SOMENTE-LEITURA COM PIPE DE RANGES C++20 (`|`)]
+	 * Internamente `infos` e `std::vector<std::unique_ptr<ContentInfo>>`, mas
+	 * expor `unique_ptr` diretamente permitiria que codigo externo quebrasse a
+	 * posse dos ponteiros. Usando `this->infos | std::views::transform(...)`,
+	 * `Info()` devolve uma visualizacao preguicosa (sem copiar o vetor!) que
+	 * desreferencia cada ponteiro como `const ContentInfo &` somente-leitura!
+	 */
 	/**
 	 * Get a read-only view of content info for iterating externally.
 	 * @return Read-only view of content info.

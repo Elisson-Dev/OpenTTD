@@ -14,6 +14,20 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - TRANSPORTE TCP NAO-BLOQUEANTE E ENQUADRAMENTO EM DUAS FASES]
+ * Arquitetura: NetworkTCPSocketHandler implementa a camada de transporte TCP
+ * compartilhada por todos os protocolos (jogo, admin, conteudo, coordenador).
+ * Como TCP e um fluxo continuo de bytes sem fronteiras de mensagem, ReceivePacket()
+ * le em duas fases: primeiro os 2 bytes de tamanho (HasPacketSizeData/ParsePacketSize)
+ * e depois o restante do payload, suportando leituras/escritas parciais nao-bloqueantes.
+ * Recursos de C++ moderno:
+ * - std::unique_ptr<Packet> && em SendPacket() transfere posse exclusiva (move-only)
+ *   para a fila packet_queue sem copias; ReceivePacket() devolve a posse via std::move.
+ * - Objetos leves SocketSender e SocketReceiver injetam operacoes de socket em
+ *   Packet::TransferOut/TransferIn, tratando WouldBlock() sem travar o loop do jogo.
+ * - O destrutor aplica RAII chamando CloseSocket(), e CanSendReceive() usa select().
+ */
+
 /** Close the socket. */
 NetworkTCPSocketHandler::~NetworkTCPSocketHandler()
 {

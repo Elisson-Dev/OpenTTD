@@ -14,6 +14,19 @@
 #include "cargo_type.h"
 #include "gfx_type.h"
 
+/* [ESTUDO - DECLARACOES ANTECIPADAS E INTERFACE DE TRADUCAO DE CARGAS NEWGRF]
+ * Este header expoe a API publica para resolver sprites/callbacks de cargas NewGRF e traduzir
+ * indices locais de carga definidos por GRFs em tipos de carga globais do jogo.
+ *
+ * Conceitos de C++ em destaque:
+ * 1. Forward declarations (struct CargoSpec; struct GRFFile;): evitam incluir headers pesados
+ *    quando a assinatura das funcoes precisa apenas de ponteiros (const CargoSpec *, const GRFFile *),
+ *    reduzindo o acoplamento e acelerando o tempo de compilacao.
+ * 2. Argumentos padrao (regs100 = {}, usebit = false) e std::span (C++20): permitem chamadas
+ *    concisas sem alocacoes e expoem tabelas de traducao somente-leitura (dependentes ou
+ *    independentes de clima) com tamanho embutido na propria visao.
+ */
+
 /* Forward declarations of structs used */
 struct CargoSpec;
 struct GRFFile;

@@ -11,6 +11,20 @@
 #include "sprite_file_type.hpp"
 #include "../safeguards.h"
 
+/* [ESTUDO - DETECCAO DE ASSINATURA BINARIA (MAGIC BYTES) E STD::ARRAY]
+ * Arquivos binarios frequentemente usam "magic bytes" no inicio para identificar
+ * seu formato. Aqui, _grf_cont_v2_sig usa std::array<uint8_t, 8> (um vetor de
+ * tamanho fixo em pilha/memoria estatica, com conhecimento do proprio tamanho e
+ * suporte a range-based for, mais seguro que arrays brutos do C).
+ * O qualificador "extern const" garante ligacao externa para que outros
+ * arquivos possam referenciar a mesma assinatura constante sem duplica-la.
+ *
+ * A funcao auxiliar static GetGRFContainerVersion tem escopo restrito a esta
+ * unidade de traducao e recebe SpriteFile por referencia (&) para evitar copia
+ * e modificar a posicao de leitura: se encontrar os dois bytes nulos iniciais
+ * seguidos da assinatura v2, retorna 2; caso contrario, usa SeekTo para
+ * rebobinar o cursor e trata o arquivo como conteiner v1 (sem cabecalho).
+ */
 /** Signature of a container version 2 GRF. */
 extern const std::array<uint8_t, 8> _grf_cont_v2_sig = {'G', 'R', 'F', 0x82, 0x0D, 0x0A, 0x1A, 0x0A};
 

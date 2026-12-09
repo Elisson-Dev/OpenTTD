@@ -14,6 +14,18 @@
 
 #include <utility>
 
+/*
+ * [ESTUDO - RASTERIZACAO DE LINHAS INTEIRA E POLIMORFISMO DE CUSTO ZERO]
+ * Blitter::DrawLineGeneric implementa o desenho de linhas (algoritmo estilo
+ * Bresenham com espessura arbitraria, tracejado e recorte/clipping de tela)
+ * compartilhado por todos os blitters (8bpp, 32bpp, SSE, etc.). Em vez de usar
+ * uma chamada virtual para pintar cada pixel, o metodo e um template sobre o
+ * callable SetPixelT: o compilador gera uma versao especializada e faz inline
+ * da lambda set_pixel no laco interno, evitando sobrecarga de despacho virtual.
+ * Para calcular width * sqrt(dx^2 + dy^2) sem ponto flutuante (mantendo rapidez
+ * e determinismo), o codigo emprega busca binaria inteira em int64_t e uma
+ * lambda local (adjust_frac) para avancar rapidamente segmentos fora da tela.
+ */
 template <typename SetPixelT>
 void Blitter::DrawLineGeneric(int x1, int y1, int x2, int y2, int screen_width, int screen_height, int width, int dash, SetPixelT set_pixel)
 {

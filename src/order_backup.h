@@ -17,6 +17,18 @@
 #include "base_consist.h"
 #include "saveload/saveload_type.h"
 
+/* [ESTUDO - HERANCA MULTIPLA, FRIENDS DE SAVELOAD E ENCAPSULAMENTO]
+ * Define o identificador tipado OrderBackupID (PoolID de 8 bits), o pool global e a
+ * classe OrderBackup, que preserva ordens, depósito, grupo e atributos de BaseConsist.
+ * Recursos importantes de C++ aplicados aqui:
+ * - Herança múltipla controlada: combina OrderBackupPoolItem (gerenciamento no pool)
+ *   com BaseConsist (propriedades reutilizáveis de composição/nome/serviço do veículo).
+ * - Opaque enum declaration: "enum class ClientID : uint32_t;" antecipa o tipo sem
+ *   incluir cabeçalhos pesados de rede.
+ * - Fábrica estática + amizade seletiva: construtores privados e friend restrito ao
+ *   pool e às rotinas de save/load (incluindo friend template SlOrders<T>) impedem
+ *   instanciação incorreta fora dos métodos estáticos Backup/Restore/Reset.
+ */
 /** Unique identifier for an order backup. */
 using OrderBackupID = PoolID<uint8_t, struct OrderBackupIDTag, 255, 0xFF>;
 struct OrderBackup;

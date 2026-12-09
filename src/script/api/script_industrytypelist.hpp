@@ -12,6 +12,17 @@
 
 #include "script_list.hpp"
 
+/*
+ * [ESTUDO - ESPECIALIZACAO MINIMALISTA VIA HERANCA DE ScriptList]
+ * Este header declara `ScriptIndustryTypeList`, um exemplo minimalista de como
+ * a arquitetura de scripts do OpenTTD cria colecoes especializadas.
+ * Conceitos de C++ e arquitetura presentes aqui:
+ * 1) Heranca publica de `ScriptList`: sem declarar novos metodos, a subclasse
+ *    herda automaticamente ordenacao, filtragem por valor, contagem e iteracao.
+ * 2) Responsabilidade unica no construtor: o unico papel desta classe e definir
+ *    quais IDs populam a lista na criacao, mantendo o header extremamente enxuto.
+ */
+
 /**
  * Creates a list of valid industry types.
  * @api ai game

@@ -12,6 +12,22 @@
 
 #include "../textfile_type.h"
 
+/* [ESTUDO - RESERVA DE FAIXA DE IDS COM to_underlying E SENTINELA]
+ * Este cabeçalho define o contrato de `GSConfigWindow`, a janela de seleção e
+ * configuração de Game Scripts (scripts em Squirrel que adicionam regras,
+ * metas e narrativas ao jogo).
+ *
+ * Dois padrões importantes de C++ moderno aparecem neste `enum : WidgetID`:
+ * 1. Reserva de faixa em tempo de compilação: `WID_GSC_CONTENT_DOWNLOAD` é
+ *    calculado como `WID_GSC_TEXTFILE + to_underlying(TextfileType::ContentEnd)`.
+ *    A função `to_underlying` (equivalente a `std::to_underlying` do C++23)
+ *    converte o `enum class` fortemente tipado em seu inteiro subjacente,
+ *    reservando slots contíguos para README, changelog e licença sem números
+ *    mágicos.
+ * 2. Valor sentinela: `WID_GSC_SETTING_DROPDOWN = INVALID_WIDGET` identifica
+ *    um dropdown criado dinamicamente que não possui nó fixo na árvore estática.
+ */
+
 /** Widgets of the #GSConfigWindow class. */
 enum GSConfigWidgets : WidgetID {
 	WID_GSC_BACKGROUND,       ///< Window background.

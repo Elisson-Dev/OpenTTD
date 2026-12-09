@@ -16,6 +16,22 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - ANIMAÇÃO DE PALETA VETORIZADA COM INTRÍNSECOS SSE2]
+ * Este arquivo acelera especificamente `PaletteAnimate()` usando instruções SIMD SSE2
+ * de 128 bits (`__m128i`), herdando o restante do desenho de `Blitter_32bppAnim`.
+ *
+ * Recursos de C++ e otimização de baixo nível em destaque:
+ * 1. Atributo de alvo por função (`GNU_TARGET("sse2")`): habilita geração de instruções
+ *    SSE2 apenas nesta função, permitindo que o binário rode em CPUs sem SSE2 (a fábrica
+ *    verifica suporte via CPUID em tempo de execução antes de selecionar o blitter).
+ * 2. Processamento SIMD em blocos de 8 pixels (`uint16_t` * 8 = 128 bits): `_mm_load_si128`
+ *    carrega 8 entradas do `anim_buf` de uma vez; `_mm_cmpgt_epi16` + `_mm_movemask_epi8`
+ *    testam em paralelo se algum dos 8 pixels usa cor animada (`>= PALETTE_ANIM_START`).
+ * 3. Três caminhos de execução (fast / medium / slow path): se nenhum dos 8 pixels é
+ *    animado, pula os 8 de uma vez (`dst += 8`); se todos têm brilho padrão, evita cálculo
+ *    de brilho; caso contrário, cai no loop escalar com `_mm_extract_epi16` e `AdjustBrightneSSE`.
+ */
+
 /** Instantiation of the partially SSSE2 32bpp with animation blitter factory. */
 static FBlitter_32bppSSE2_Anim iFBlitter_32bppSSE2_Anim;
 

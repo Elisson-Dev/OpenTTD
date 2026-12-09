@@ -39,6 +39,20 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - HERANCA MULTIPLA (MIXIN), GUILIST, FILTRAGEM E ORDENACAO NATURAL]
+ * Este arquivo implementa a janela de lista pesquisavel de placas (`SignListWindow`)
+ * e os dialogos de edicao/renomeacao de placas no mapa.
+ *
+ * Conceitos de C++ e otimizacoes praticas aqui presentes:
+ * - Heranca multipla estilo mixin (`struct SignListWindow : Window, SignList`): combina
+ *   a infraestrutura de janelas com o estado reutilizavel de lista/filtro (`GUIList`).
+ * - `this->signs.reserve(Sign::GetNumItems())`: pre-aloca o vetor de uma so vez para
+ *   evitar realocacoes repetidas ao iterar pelo pool (`Sign::Iterate()`).
+ * - Funcoes `static` passadas como ponteiros de funcao (`&SignNameSorter`, `&SignNameFilter`):
+ *   fazem ordenacao natural (`StrNaturalCompare`) com desempate deterministico por `index`
+ *   e filtragem sem copia usando `std::string_view` e `[[maybe_unused]]`.
+ */
+
 struct SignList {
 	/**
 	 * A GUIList contains signs and uses a StringFilter for filtering.

@@ -15,6 +15,21 @@
 #include "story_type.h"
 #include "vehicle_type.h"
 
+/* [ESTUDO - COMANDOS DE GAME SCRIPT (DEITY) PARA O LIVRO DE HISTÓRIA]
+ * Este cabeçalho declara o conjunto de comandos de rede que manipulam páginas e
+ * elementos do Livro de História, bem como a interação do jogador com botões
+ * (`CmdStoryPageButton`).
+ * Destaques de C++ moderno e segurança de protocolo:
+ * 1. Retorno em `std::tuple<CommandCost, StoryPageID>` (e `StoryPageElementID`):
+ *    comandos criadores devolvem simultaneamente o sucesso/custo e o ID recém-
+ *    alocado na pool, eliminando variáveis globais temporárias de retorno.
+ * 2. `EncodedString`: encapsula strings com parâmetros serializados para que cada
+ *    cliente traduza o texto do script no idioma local do jogador.
+ * 3. `DEF_CMD_TRAIT` com `CommandFlag::Deity` e `CommandFlag::StrCtrl`: restringe
+ *    essas ações ao papel privilegiado de Game Script/servidor e autoriza códigos
+ *    de controle de texto apenas nos comandos que recebem conteúdo formatado.
+ */
+
 std::tuple<CommandCost, StoryPageID> CmdCreateStoryPage(DoCommandFlags flags, CompanyID company, const EncodedString &text);
 std::tuple<CommandCost, StoryPageElementID> CmdCreateStoryPageElement(DoCommandFlags flags, TileIndex tile, StoryPageID page_id, StoryPageElementType type, uint32_t reference, const EncodedString &text);
 CommandCost CmdUpdateStoryPageElement(DoCommandFlags flags, TileIndex tile, StoryPageElementID page_element_id, uint32_t reference, const EncodedString &text);

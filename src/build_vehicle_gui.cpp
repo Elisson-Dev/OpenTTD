@@ -48,6 +48,23 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - INTERFACE DE COMPRA DE VEICULOS, LAYOUT DECLARATIVO E ORDENACAO]
+ * Implementa a janela de construcao e compra de modelos (trens, veiculos rodoviarios,
+ * navios e aeronaves), integrando filtros por carga, texto, badges NewGRF e
+ * visualizacao detalhada das especificacoes de cada modelo (Engine).
+ *
+ * Recursos de C++ e Padroes de Projeto:
+ * - Layout declarativo em tempo de compilacao (`static constexpr std::initializer_list<NWidgetPart>`):
+ *   descreve a hierarquia de containers horizontais/verticais, matrizes e barras de
+ *   rolagem de forma compacta, instanciada automaticamente pelo motor de janelas.
+ * - Arrays fortemente indexados (`VehicleTypeIndexArray<T>`): preservam criterios de
+ *   ordenacao e filtro independentes por tipo de veiculo com verificacao em tempo de
+ *   compilacao, evitando indices inteiros magicos.
+ * - Comparadores para `GUIList::Sorter` com desempate deterministico (`EngineNumberSorter`)
+ *   e memoizacao local (`static std::string last_name[2]` em `EngineNameSorter`),
+ *   reduzindo alocacoes e chamadas repetidas a `GetString()` durante `StrNaturalCompare`.
+ */
+
 /**
  * Get the height of a single 'entry' in the engine lists.
  * @param type the vehicle type to get the height of

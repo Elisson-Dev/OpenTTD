@@ -17,6 +17,20 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - TESTES DE PARSER BINARIO/UTF-8, LITERAIS "sv" E CASOS DE BORDA]
+ * Esta suite Catch2 (TEST_CASE / CHECK) exercita todo o contrato da classe
+ * StringConsumer, servindo tambem como especificacao executavel da API:
+ * - Literais std::string_view (sufixo "sv", C++17): essenciais em testes
+ *   binarios como "\xFF\xFE\xFD\0"sv ou "gh\0\0\0ij"sv porque preservam o
+ *   tamanho exato incluindo bytes nulos ('\0') no meio do buffer (que seriam
+ *   truncados se fossem tratados como C-strings terminadas em nulo).
+ * - Separadores de digitos C++14 (0xFFFFFFFF'FFFFFFFF) e escapes Unicode
+ *   (\u1234) tornam legiveis os testes de little-endian 8/16/32/64 bits e UTF-8.
+ * - Verificacao sistematica de limites: testa leitura apos EOF (std::nullopt),
+ *   valores padrao de fallback (ReadUint8(42)) e recuperacao em UTF-8 invalido
+ *   (\xFF, \xFE retornando '?') sem travar o cursor.
+ */
+
 TEST_CASE("StringConsumer - basic")
 {
 	StringConsumer consumer("ab"sv);

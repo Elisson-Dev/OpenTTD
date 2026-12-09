@@ -19,6 +19,19 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - ACTION 0 DE VEICULOS RODOVIARIOS E ESTADO TEMPORARIO DE CARGA]
+ * Este arquivo trata a Action 0x00 para veiculos rodoviarios e bondes,
+ * populando os dados genericos do motor (EngineInfo) e os dados especificos da
+ * categoria (RoadVehicleInfo) obtidos via template e->VehInfo<RoadVehicleInfo>().
+ * - Validacao parametrizada em compilacao: IsValidNewGRFImageIndex<VehicleType::Road>
+ *   verifica limites de sprites usando o tipo de veiculo como parametro de template.
+ * - Estado intermediario (_gted): atributos que dependem de flags futuras (como
+ *   roadtramtype na prop 0x05 ou classes de carga permitidas/proibidas em 0x1D/0x1E)
+ *   sao armazenados temporariamente em _gted[e->index] para resolucao posterior.
+ * - Manipulacao de bitfields: SB() atualiza apenas o byte inferior da mascara
+ *   de callbacks (ei->callback_mask.base()), preservando bits ja configurados.
+ */
+
 /**
  * Define properties for road vehicles
  * @param first Local ID of the first vehicle.

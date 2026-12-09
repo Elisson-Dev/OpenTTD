@@ -7,6 +7,17 @@
 
 /** @file tilearea_spiral.cpp Handling of spiral tile sequences. */
 
+/* [ESTUDO - PERCURSO EM ESPIRAL E MÁQUINA DE ESTADOS DE ITERADOR]
+ * SpiralTileIterator percorre tiles em anéis concêntricos a partir de um centro ou
+ * retângulo inicial, essencial para buscas espaciais por proximidade (como achar o
+ * primeiro local livre perto de uma cidade ou indústria sem varrer o mapa inteiro).
+ * O algoritmo funciona como uma máquina de estados compacta: caminha ao longo das
+ * quatro direções diagonais (DiagDirection), decrementa 'position' até atingir um
+ * canto, gira para a próxima direção e, ao fechar o anel, desloca um passo a oeste
+ * e incrementa cur_radius. SkipOutsideMap() filtra transparentemente coordenadas
+ * fora do mapa (usando aritmética unsigned, onde negativos viram valores >= Size).
+ */
+
 #include "stdafx.h"
 
 #include "tilearea_spiral.h"

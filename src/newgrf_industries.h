@@ -12,6 +12,21 @@
 
 #include "newgrf_town.h"
 
+/* [ESTUDO - RESOLVEDOR NEWGRF DE INDUSTRIAS E ESCOPO LAZY]
+ * Este cabecalho define os resolvedores NewGRF para indústrias:
+ * - IndustriesScopeResolver (herda de ScopeResolver) expoe variaveis, bits
+ *   aleatorios e armazenamento persistente (PSA via StorePSA) de uma industria.
+ * - IndustriesResolverObject (herda de ResolverObject) compoe o escopo proprio
+ *   (Self) e usa std::optional<TownScopeResolver> para materializar sob demanda
+ *   (lazy initialization) o escopo pai (Parent = cidade associada) via GetTown().
+ * - Em GetScope(), o atributo C++17 [[fallthrough]] documenta intencionalmente
+ *   que, se nao houver cidade associada, o fluxo segue para o caso default.
+ * - IndustryAvailabilityCallType e um enum class com tipo subjacente uint8_t,
+ *   garantindo seguranca de tipos e economia de memoria.
+ * - Funcoes de callback recebem std::span<int32_t> (C++20) para acessar fatias
+ *   de registradores (regs100) sem copiar dados nem alocar no heap.
+ */
+
 /** Resolver for industry scopes. */
 struct IndustriesScopeResolver : public ScopeResolver {
 	TileIndex tile;     ///< Tile owned by the industry.

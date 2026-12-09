@@ -18,6 +18,19 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - TELEMETRIA OPT-IN, JSON, IF CONSTEXPR E CONCORRÊNCIA]
+ * Implementa a coleta e envio HTTP da pesquisa opcional (opt-in) de hardware e partida do OpenTTD.
+ * - Serialização com `nlohmann::json`: a macro `NLOHMANN_JSON_SERIALIZE_ENUM` gera mapeamento
+ *   automático entre `Reason` e strings JSON; `CreatePayload()` compõe subobjetos por referência
+ *   (`auto &info = survey["info"]`), mascara `SURVEY_KEY` no modo preview e formata UTC com `fmt`.
+ * - `if constexpr` (C++17): em `Transmit()`, descarta em tempo de compilação o ramo quando
+ *   `IsSurveyPossible()` é falso, sem custo em tempo de execução.
+ * - Sincronização com timeout em modo bloqueante: ao sair ou travar o jogo (`blocking == true`),
+ *   usa `std::unique_lock<std::mutex>`, `std::condition_variable::wait_for()` e
+ *   `std::chrono::steady_clock` para aguardar até 2 segundos sem travar indefinidamente,
+ *   enquanto os callbacks `OnFailure()`/`OnReceiveData()` acordam a espera via `notify_all()`.
+ */
+
 #ifndef DOXYGEN_API
 /* Mapping to a string representation of the Reason enumeration. */
 NLOHMANN_JSON_SERIALIZE_ENUM(NetworkSurveyHandler::Reason, {

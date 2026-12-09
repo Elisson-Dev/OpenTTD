@@ -13,6 +13,16 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - POPULACAO DE LISTA DE ESPECIFICACOES COM RANGE-BASED FOR]
+ * Este construtor preenche a lista herdada de ScriptList iterando sobre o repositorio
+ * global ObjectSpec::Specs() com um laco range-based for usando referencia constante
+ * (const auto &spec), evitando copias desnecessarias de cada especificacao NewGRF.
+ * O filtro spec.IsEverAvailable() aplica retorno/continuacao antecipada (guard clause)
+ * para descartar objetos que nunca poderao ser construidos na partida atual.
+ * Os indices validos sao inseridos via this->AddItem(spec.Index()), permitindo que
+ * scripts Squirrel apliquem Valuate(), KeepValue() e ordenacao de forma uniforme.
+ */
+
 ScriptObjectTypeList::ScriptObjectTypeList()
 {
 	for (const auto &spec : ObjectSpec::Specs()) {

@@ -10,6 +10,17 @@
 #ifndef CHEAT_TYPE_H
 #define CHEAT_TYPE_H
 
+/*
+ * [ESTUDO - AUDITORIA DE CHEATS E ESTABILIDADE DE LAYOUT EM SAVEGAMES]
+ * Cada `Cheat` separa dois booleanos: `value` (se esta ativo agora) e
+ * `been_used` (se ja foi usado alguma vez na partida — gravado permanentemente
+ * no savegame para fins de transparencia/auditoria).
+ *
+ * Atencao ao aviso no comentario original de `struct Cheats`: como o sistema de
+ * Save/Load serializa esses campos em sequencia fixa, NUNCA se pode remover ou
+ * reordenar campos existentes sem quebrar a compatibilidade com savegames
+ * antigos — novos cheats devem sempre ser adicionados apenas no final da struct!
+ */
 /**
  * Info about each of the cheats.
  */

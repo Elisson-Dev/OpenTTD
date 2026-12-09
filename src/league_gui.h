@@ -12,6 +12,16 @@
 
 #include "league_type.h"
 
+/* [ESTUDO - FACHADA MINIMA DE GUI E BARREIRA DE COMPILACAO]
+ * Este cabecalho demonstra o principio de minimo acoplamento (information hiding) aplicado
+ * as janelas do OpenTTD: expoe apenas tres funcoes livres de entrada para abrir tabelas de
+ * liga (a tabela padrao de desempenho, uma tabela especifica de script ou a primeira disponivel).
+ * Conceitos de arquitetura em destaque:
+ * 1) Dependencia enxuta: inclui somente `league_type.h` para receber o ID tipado `LeagueTableID`,
+ *    sem incluir `window_gui.h`, `league_base.h` ou definicoes de widgets.
+ * 2) Encapsulamento total: as classes derivadas de `Window` (`PerformanceLeagueWindow`, etc.)
+ *    vivem inteiramente em `league_gui.cpp`, reduzindo recompilacoes quando o layout da UI muda.
+ */
 void ShowPerformanceLeagueTable();
 void ShowScriptLeagueTable(LeagueTableID table);
 void ShowFirstLeagueTable();

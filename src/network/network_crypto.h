@@ -35,6 +35,26 @@
 
 #include "network_type.h"
 
+/* [ESTUDO - CRIPTOGRAFIA DE REDE, INTERFACES PURAS E STD::SPAN (C++20)]
+ * Este arquivo define as interfaces abstratas para autenticacao, troca de chaves
+ * (X25519, PAKE com senha ou chaves publicas autorizadas) e criptografia simetrica
+ * autenticada (com MAC - Message Authentication Code) das conexoes do OpenTTD.
+ *
+ * Recursos de C++ moderno em destaque:
+ * - Classes abstratas / interfaces puras: metodos marcados com `= 0` (funcoes
+ *   virtuais puras) e `virtual ~Nome() = default;` definem contratos sem expor
+ *   a biblioteca criptografica concreta (ex.: libsodium/Monocypher) no header.
+ * - `std::span<std::uint8_t>` (C++20) em `Encrypt`/`Decrypt`: uma visao leve
+ *   (ponteiro + tamanho) sobre um buffer contiguo de bytes na memoria. Substitui
+ *   o par propenso a erros `(uint8_t *ptr, size_t len)` e permite criptografar
+ *   "in-place" sem copiar o pacote.
+ * - `std::shared_ptr` em `AskUserForPassword`: usado porque a interface grafica
+ *   pergunta a senha ao usuario de forma assincrona — tanto a janela quanto o
+ *   protocolo de rede compartilham a posse do objeto de requisicao ate o retorno.
+ * - `friend class X25519PAKEClientHandler`: concede acesso controlado ao campo
+ *   `protected` `password` apenas ao handler criptografico especifico.
+ */
+
 /**
  * Base class for handling the encryption (or decryption) of a network connection.
  */
@@ -177,6 +197,25 @@ public:
 	bool IsAllowed(std::string_view peer_public_key) const override { return authorized_keys->Contains(peer_public_key); }
 };
 
+
+/* [ESTUDO - METODOS DE AUTENTICACAO, ENUMBITSET E FABRICAS POLIMORFICAS]
+ * A negociacao entre cliente e servidor usa `NetworkAuthenticationMethod`
+ * combinado com `NetworkAuthenticationMethodMask` (`EnumBitSet<..., uint16_t>`),
+ * permitindo ao cliente anunciar quais metodos suporta em um unico campo de bits.
+ *
+ * - Separacao Cliente vs Servidor: `NetworkAuthenticationClientHandler` e
+ *   `NetworkAuthenticationServerHandler` herdam da base comum
+ *   `NetworkAuthenticationHandler` (que sabe criar os canais cifrados em cada
+ *   direcao via `std::unique_ptr<NetworkEncryptionHandler>`).
+ * - Declaracao antecipada inline (`struct Packet &p`): evita incluir o cabecalho
+ *   completo de `Packet`, acelerando a compilacao e quebrando dependencias circulares.
+ * - Fabricas estaticas (`Create(...)`): encapsulam a escolha do algoritmo
+ *   concreto (X25519 apenas, PAKE ou chaves autorizadas) e retornam o handler
+ *   pronto via `std::unique_ptr`, escondendo os detalhes internos no `.cpp`.
+ * - Repare no retorno por `enum class RequestResult` e `ResponseResult`: em vez
+ *   de simples `bool`, enums tipados modelam estados ricos como aguardar digitacao
+ *   do usuario (`AwaitUserInput`) ou tentar o proximo metodo (`RetryNextMethod`).
+ */
 
 /** The authentication method that can be used. */
 enum class NetworkAuthenticationMethod : uint8_t {

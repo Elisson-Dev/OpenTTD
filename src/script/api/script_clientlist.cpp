@@ -15,6 +15,18 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - ITERACAO DE POOL DE REDE E NORMALIZACAO DE COMPANY_SPECTATOR]
+ * `ScriptClientList` e `ScriptClientList_Company` populam instancias de `ScriptList`
+ * com os IDs de clientes conectados em multiplayer, saindo imediatamente em single-player
+ * (`if (!_networking) return;`).
+ * - Pool de rede iteravel: `for (const NetworkClientInfo *ci : NetworkClientInfo::Iterate())`
+ *   percorre apenas slots ativos no pool de clientes; `to_underlying(ci->client_id)`
+ *   converte o `enum class`/tipo forte do motor para inteiro aceito por `this->AddItem()`.
+ * - Tratamento de caso especial em `ScriptClientList_Company`: `COMPANY_SPECTATOR` nao e
+ *   uma companhia valida em `ResolveCompanyID()`, por isso e mapeado separadamente para
+ *   `::COMPANY_SPECTATOR` antes de filtrar `ci->client_playas == c`.
+ */
+
 ScriptClientList::ScriptClientList()
 {
 	if (!_networking) return;

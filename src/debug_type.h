@@ -10,6 +10,19 @@
 #ifndef DEBUG_TYPE_H
 #define DEBUG_TYPE_H
 
+/* [ESTUDO - TAXONOMIA DE LOGGING E HEADER LEVE DE TIPOS]
+ * Este cabeçalho `*_type.h` define somente as enumerações fundamentais do sistema de
+ * depuração, mantendo a lista de `#include` vazia para minimizar o tempo de compilação
+ * em dezenas de arquivos que referenciam níveis e categorias de log.
+ * Ambas as enumerações utilizam `enum class ... : uint8_t`, combinando escopo forte
+ * (impede colisões de nomes e conversões implícitas para `int`) com armazenamento
+ * compacto de 1 byte:
+ * - `Severity` organiza a verbosidade em ordem crescente (`Critical` até `Trace3`),
+ *   permitindo filtrar mensagens por limiar numérico.
+ * - `Facility` particiona o motor por subsistema (`Driver`, `Grf`, `Net`, `Yapf`, `Sl`,
+ *   `Desync`, etc.) e termina na sentinela `End`, usada por `EnumIndexArray` e `EnumRange`.
+ */
+
 /** Debug message severity levels. */
 enum class Severity : uint8_t {
 	Critical, ///< Critical, user should know about this.

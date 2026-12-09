@@ -12,6 +12,17 @@
 
 #include "../saveload.h"
 
+/*
+ * [ESTUDO - DECOMPOSICAO MODULAR DE SUB-CHUNKS EM ESTACOES E PARADAS]
+ * Estacoes sao uma das entidades mais ricas do OpenTTD. Para evitar um unico bloco monolitico,
+ * sua serializacao e composta por varias sub-tabelas especializadas:
+ * - `_roadstop_sl_compat`: nos da lista encadeada (`"next"`) de paradas de onibus/caminhoes,
+ *   com multiplos `SLC_NULL` refletindo a refatoracao do sistema multistop (`ImproveMultistop`).
+ * - `_station_spec_list_sl_compat`: associa graficos customizados NewGRF (`grfid`, `localidx`).
+ * - `_station_cargo_sl_compat`, `_station_flow_sl_compat` e `_station_goods_sl_compat`: gravam
+ *   por tipo de carga a avaliacao (`rating`), pacotes aguardando (`packets`) e fluxos de
+ *   roteamento do CargoDist (`source`, `via`, `share`, `restricted`).
+ */
 /** Original field order for _roadstop_desc. */
 const SaveLoadCompat _roadstop_sl_compat[] = {
 	SLC_VAR("xy"),
@@ -71,6 +82,17 @@ const SaveLoadCompat _station_goods_sl_compat[] = {
 	SLC_VAR("cargo"),
 };
 
+/*
+ * [ESTUDO - SERIALIZACAO DE HERANCA (`BaseStation`) VS FORMATO MONOLITICO LEGADO]
+ * As tabelas abaixo mostram como uma hierarquia de classes C++ (`BaseStation` como base de
+ * `Station` e `Waypoint`) e serializada de forma composicional:
+ * - `_station_base_sl_compat` concentra os atributos comuns; tanto `_station_normal_sl_compat`
+ *   quanto `_station_waypoint_sl_compat` comecam incluindo o sub-handler `"base"`, e
+ *   `_station_sl_compat` despacha entre `"normal"` e `"waypoint"` conforme `"facilities"`.
+ * - Ja `_old_station_sl_compat` preserva o layout monolitico anterior a essa separacao (chunk
+ *   antigo `STNS`), incluindo o bloco reservado `SLC_NULL(32, ...)` de versoes historicas,
+ *   permitindo carregar savegames de decadas atras diretamente na nova hierarquia em memoria.
+ */
 /** Original field order for SlStationBase. */
 const SaveLoadCompat _station_base_sl_compat[] = {
 	SLC_VAR("xy"),

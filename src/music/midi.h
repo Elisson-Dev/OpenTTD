@@ -10,6 +10,23 @@
 #ifndef MUSIC_MIDI_H
 #define MUSIC_MIDI_H
 
+/* [ESTUDO - PROTOCOLO MIDI, ENUMS TIPADOS E REPRESENTACAO BINARIA]
+ * Este cabecalho concentra as constantes e estruturas fundamentais do protocolo
+ * MIDI e do formato Standard MIDI File (SMF), servindo de contrato compartilhado
+ * entre o parser (midifile.cpp) e os diversos drivers de musica do OpenTTD.
+ *
+ * Pontos-chave de C++ e arquitetura:
+ * - Tipos inteiros de largura fixa (uint8_t, uint16_t): garantem layout previsivel
+ *   e fidelidade aos bytes da especificacao MIDI independentemente da arquitetura.
+ * - Enumeracoes com tipo subjacente explicito (: uint8_t): MidiStatus mapeia os
+ *   bytes de status (bit 7 ligado, 0x80..0xFF) de canal, sistema e meta-eventos;
+ *   MidiController enumera controles continuos (MSB/LSB separados por +32), chaves
+ *   e modos de canal conforme General MIDI.
+ * - enum class MidiSysexMessage (C++11): evita colisao de nomes e conversoes
+ *   implicitas para inteiro ao solicitar mensagens SysEx padronizadas (GM/GS/XG)
+ *   via MidiGetStandardSysexMessage(), que devolve ponteiro const e tamanho por referencia.
+ */
+
 /** Header of a Standard MIDI File */
 struct SMFHeader {
 	uint16_t format;

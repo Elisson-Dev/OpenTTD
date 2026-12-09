@@ -15,6 +15,23 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - BLITTER 32BPP OTIMIZADO COM DOIS FLUXOS RLE]
+ * Este arquivo implementa `Blitter_32bppOptimized`, um blitter de software rápido para
+ * telas 32bpp sem animação de paleta, servindo também de base conceitual para `32bpp_anim`.
+ *
+ * Recursos de C++ e técnicas de otimização em destaque:
+ * 1. Dois fluxos paralelos por linha (`src_px` e `src_n`): cada linha começa com seu
+ *    tamanho em bytes (`uint32_t`) para permitir pular linhas inteiras no recorte vertical
+ *    (`skip_top`); `src_n` alterna comprimentos de bloco (RLE por classe de alfa) e dados
+ *    de remapeamento (`m`) + brilho (`v`), pulando regiões transparentes em O(1).
+ * 2. Templates `<BlitterMode mode, bool Tpal_to_rgb>`: o compilador gera uma versão
+ *    especializada de `Draw()` para cada combinação, removendo `switch` e ramificações de
+ *    conversão paleta-para-RGB do laço crítico de pixels.
+ * 3. Mitigação de pointer aliasing: copiar `bp->remap` para a variável local `remap`
+ *    evita recargas repetidas da memória caso o compilador suspeite que escritas em `*dst`
+ *    possam alterar o struct `bp`.
+ */
+
 /** Instantiation of the optimized 32bpp blitter factory. */
 static FBlitter_32bppOptimized iFBlitter_32bppOptimized;
 

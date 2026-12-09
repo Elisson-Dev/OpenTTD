@@ -32,6 +32,25 @@ enum class PickerFilterMode : uint8_t {
 /** Bitset of \c PickerFilterMode elements. */
 using PickerFilterModes = EnumBitSet<PickerFilterMode, uint8_t>;
 
+/* [ESTUDO - OPERADOR SPACESHIP (C++20) E PADRAO STRATEGY EM GUI]
+ * `picker_gui.h` define o seletor generico de objetos construiveis do OpenTTD
+ * (estacoes, waypoints, objetos NewGRF, paradas rodoviarias, etc.).
+ *
+ * Recursos de C++ moderno nesta primeira metade:
+ * 1) `operator<=>` em `PickerItem` (C++20): o operador de comparacao de tres vias
+ *    ("spaceship") permite ao compilador sintetizar automaticamente `<`, `<=`,
+ *    `>` e `>=`. Note o `if` com inicializador (C++17): `if (auto cmp = ...; cmp != 0)`
+ *    limita o escopo de `cmp` ao proprio `if`, ordenando primeiro por `grfid`
+ *    e desempatando por `local_id` para uso em `std::set<PickerItem>`.
+ * 2) Padrao Strategy / Interface abstrata (`PickerCallbacks`): metodos virtuais
+ *    puros (`= 0`) desacoplam a janela reutilizavel (`PickerWindow`) dos detalhes
+ *    de cada tipo de entidade. O destrutor `virtual ~PickerCallbacks()` e
+ *    obrigatorio em classes base polimorficas para evitar vazamento de memoria
+ *    ao destruir subclasses via ponteiro para a base.
+ * 3) `std::span<const BadgeID>` (C++20): visao leve e nao-proprietaria de um
+ *    bloco contiguo de memoria, evitando copiar vetores so para leitura.
+ */
+
 struct PickerItem {
 	GrfID grfid;
 	uint16_t local_id;
@@ -223,6 +242,25 @@ public:
 	std::set<PickerItem> used; ///< Set of items used in the current game by the current company.
 	std::map<std::string, std::set<PickerItem>> saved; ///< Set of saved collections of items.
 };
+
+/* [ESTUDO - TEMPLATES DEPENDENTES, TIMERS COM LAMBDAS E COMPOSICAO DE JANELA]
+ * `PickerCallbacksNewGRFClass<T>` usa programacao generica (templates) para
+ * evitar duplicar a implementacao de `PickerCallbacks` para cada classe NewGRF.
+ * A palavra-chave `typename` em `typename T::spec_type` e obrigatoria em C++
+ * para informar ao compilador que `spec_type` e um tipo dependente de `T` (e nao
+ * um membro estatico).
+ *
+ * Em `PickerWindow`, observe tambem:
+ * - `EnumBitSet<PickerInvalidation, uint8_t>`: mascara de bits fortemente tipada
+ *   para invalidar seletivamente partes da UI (classes, tipos, filtros, rolagem).
+ * - `std::optional` em `PickerFilterData`: representa filtros opcionais sem
+ *   precisar de ponteiros nulos ou alocacao dinamica no heap.
+ * - `IntervalTimer` inicializado diretamente na declaracao de membro com lambdas
+ *   genericas C++14 (`[this](auto) { ... }`), registrando automaticamente timers
+ *   de calendario e de janela por RAII enquanto a janela existir.
+ * - `std::unique_ptr<NWidgetBase>` nas funcoes factory ao final do arquivo:
+ *   expressa posse exclusiva da arvore de widgets criada dinamicamente.
+ */
 
 /** Helper for PickerCallbacks when the class system is based on NewGRFClass. */
 template <typename T>

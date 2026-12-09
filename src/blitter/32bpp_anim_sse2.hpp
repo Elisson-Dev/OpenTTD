@@ -27,6 +27,22 @@
 #include "32bpp_anim.hpp"
 #include "32bpp_sse2.hpp"
 
+/* [ESTUDO - INTERFACE E FÁBRICA DO BLITTER 32BPP-SSE2-ANIM]
+ * Este cabeçalho declara a especialização parcial SSE2 do blitter animado 32bpp e sua
+ * fábrica (`FBlitter_32bppSSE2_Anim`), demonstrando seleção dinâmica por hardware (CPUID).
+ *
+ * Recursos de C++ e arquitetura em destaque:
+ * 1. Herança e sobrescrita (`override`): `Blitter_32bppSSE2_Anim` herda de
+ *    `Blitter_32bppAnim` e substitui apenas `PaletteAnimate()` e `GetName()`, reutilizando
+ *    toda a lógica de desenho e gerenciamento do buffer de animação da classe base.
+ * 2. Detecção de CPU em tempo de execução: no construtor de `FBlitter_32bppSSE2_Anim`,
+ *    `HasCPUIDFlag(1, 3, 26)` consulta o bit 26 de EDX (CPUID folha 1), que indica suporte
+ *    a SSE2 na CPU hospedeira, habilitando ou desabilitando o blitter automaticamente.
+ * 3. Ponteiro inteligente e `std::string_view`: `CreateInstance()` retorna
+ *    `std::unique_ptr<Blitter>` via `std::make_unique` (RAII, posse exclusiva), e
+ *    `GetName()` retorna `std::string_view` sem alocar memória dinâmica.
+ */
+
 /** A partially 32 bpp blitter with palette animation. */
 class Blitter_32bppSSE2_Anim : public Blitter_32bppAnim {
 public:

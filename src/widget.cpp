@@ -27,6 +27,18 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - MOTOR DE WIDGETS, ESCALONAMENTO DE INTERFACE E SUPORTE RTL]
+ * Implementa a geometria, o cache de dimensoes escaladas e a renderizacao dos widgets basicos
+ * (botoes, paineis, barras de rolagem, textos e sprites) usados por todas as janelas do jogo.
+ * - Pre-calculo em cache (SetupWidgetDimensions): ao mudar o fator de zoom da GUI, todas as
+ *   margens e tamanhos de WidgetDimensions::unscaled sao escalados uma unica vez para
+ *   WidgetDimensions::scaled, evitando recalculos repetitivos a cada quadro desenhado.
+ * - Sobrecarga de funcoes static inline: ScaleGUITrad possui versoes especificas para RectPadding
+ *   e Dimension, retornando agregados via inicializacao uniforme por chaves ('{...}').
+ * - Internacionalizacao (RTL): GetAlignedPosition chama align.ResolveRTL() para espelhar
+ *   automaticamente alinhamentos horizontais em idiomas da direita para a esquerda.
+ */
+
 WidgetDimensions WidgetDimensions::scaled = {};
 
 static std::string GetStringForWidget(const Window *w, const NWidgetCore *nwid, bool secondary = false)

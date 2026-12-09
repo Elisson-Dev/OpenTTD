@@ -12,6 +12,15 @@
 
 #include "core/enum_type.hpp"
 
+/* [ESTUDO - ENUM CLASS COM MARCADORES DE INTERVALO E ARITMETICA CONTROLADA]
+ * TextfileType classifica os documentos textuais exibidos pela TextfileWindow.
+ * Como um enum class em C++11+ nao permite incremento nem conversao implicita
+ * para inteiros, o OpenTTD emprega duas tecnicas complementares: marcadores de
+ * subfaixa (ContentBegin..ContentEnd para Readme, Changelog e License; End para
+ * o total) e a macro DECLARE_ENUM_AS_ADDABLE(TextfileType), que gera operadores
+ * de adicao/incremento com seguranca de tipos. Assim, a GUI pode iterar sobre
+ * essa faixa para construir botoes dinamicamente sem numeros magicos.
+ */
 /** Additional text files accompanying Tar archives */
 enum class TextfileType : uint8_t {
 	ContentBegin, ///< This marker is used to generate the below three buttons in sequence by various of places in the code.

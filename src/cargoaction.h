@@ -12,6 +12,19 @@
 
 #include "cargopacket.h"
 
+/* [ESTUDO - FUNCTORES, POLIMORFISMO ESTATICO E PADRAO STRATEGY]
+ * As operacoes sobre pacotes de carga (remover, entregar, transferir, carregar, reservar,
+ * devolver, deslocar e redirecionar) sao modeladas como classes functores (`operator()`),
+ * parametrizadas por templates (`CargoRemoval<Tsource>`, `CargoMovement<Tsource, Tdest>`
+ * e `CargoReroute<Tlist>`).
+ *
+ * Arquiteturalmente, o OpenTTD evita metodos `virtual` aqui e opta por polimorfismo
+ * estatico (Strategy via templates): cada functor e passado diretamente para os metodos
+ * de iteracao de `CargoList`, permitindo inline pelo compilador e zero custo de vtable
+ * no hot-path de simulacao economica. As classes base encapsulam o limite `max_move`
+ * e o passo comum `Preprocess`, enquanto cada subclasse define a transicao especifica.
+ */
+
 /**
  * Abstract action of removing cargo from a vehicle or a station.
  * @tparam Tsource CargoList subclass to remove cargo from.

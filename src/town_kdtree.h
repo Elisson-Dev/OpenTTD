@@ -7,6 +7,17 @@
 
 /** @file town_kdtree.h Declarations for accessing the k-d tree of towns. */
 
+/* [ESTUDO - ÁRVORE K-D (KDTREE) E FUNCTOR DE COORDENADAS]
+ * Este cabeçalho especializa o template genérico Kdtree para indexar cidades em 2D,
+ * reduzindo buscas pela cidade mais próxima de O(N) para O(log N) em média — vital
+ * ao avaliar qual autoridade local governa um tile ou ao gerar indústrias/estações.
+ * - Functor (objeto função): Kdtree_TownXYFunc sobrecarrega operator()(TownID, int)
+ *   inline para extrair X (dim == 0) ou Y (dim == 1) direto do pool Town::Get(tid),
+ *   sem duplicar coordenadas na árvore.
+ * - Alias moderno (using TownKdtree = Kdtree<...>) e instâncias extern separam o
+ *   índice de simulação (_town_kdtree) do índice visual de zonas na GUI.
+ */
+
 #ifndef TOWN_KDTREE_H
 #define TOWN_KDTREE_H
 

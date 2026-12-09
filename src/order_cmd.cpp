@@ -32,6 +32,18 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - NUCLEO DE ORDENS, STATIC_ASSERT E POOL DE ORDERLIST]
+ * Concentra a lógica de negócio das ordens individuais (Order) e das listas de ordens
+ * compartilháveis (OrderList), além dos comandos de edição, clonagem e execução.
+ * Conceitos de C++ e decisões arquiteturais em foco:
+ * - Invariantes em tempo de compilação: static_assert valida que DestinationID comporta
+ *   tanto DepotID quanto StationID sem truncamento silencioso.
+ * - Padrão Object Pool: _orderlist_pool gerencia listas de ordens independentemente de
+ *   cada veículo, possibilitando o compartilhamento de rotas entre vários veículos.
+ * - União discriminada leve e igualdade semântica: métodos Make* configuram o campo
+ *   type (OrderType) junto de dest/flags, enquanto Order::Equals usa operações tipadas
+ *   de bitset (.Test/.Reset) para ignorar o bit transitório NearestDepot na comparação.
+ */
 /* DestinationID must be at least as large as every these below, because it can
  * be any of them
  */

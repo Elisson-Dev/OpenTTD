@@ -10,6 +10,21 @@
 #ifndef FONT_UNIX_H
 #define FONT_UNIX_H
 
+/* [ESTUDO - DESCOBERTA DE FONTES UNIX, COMPILACAO CONDICIONAL E FREETYPE]
+ * Este cabecalho expoe a interface de busca de fontes do sistema via FontConfig
+ * para sistemas Unix/Linux, desacoplando a descoberta de arquivos de fonte
+ * (especifica de SO) da rasterizacao FreeType (compartilhada entre plataformas).
+ *
+ * Pontos-chave de C++ e portabilidade:
+ * - Compilacao opcional (#ifdef WITH_FONTCONFIG): permite compilar o OpenTTD em
+ *   ambientes sem FontConfig sem exigir modificacoes nos pontos de inclusao.
+ * - Macro-include do FreeType: #include <ft2build.h> seguido de #include FT_FREETYPE_H
+ *   e o idioma oficial da biblioteca para garantir portabilidade de caminhos.
+ * - Contrato enxuto: GetFontByFaceName() aceita std::string_view sem copia para
+ *   carregar um FT_Face, e FontConfigFindFallbackFont() coopera com
+ *   MissingGlyphSearcher para suprir caracteres ausentes no idioma atual.
+ */
+
 #ifdef WITH_FONTCONFIG
 
 #include "../../fontcache.h"

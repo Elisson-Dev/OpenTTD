@@ -22,6 +22,22 @@
 #include "../core/convertible_through_base.hpp"
 #include "../safeguards.h"
 
+/* [ESTUDO - PARTICIONAMENTO ESPACIAL, CCL E OTIMIZACAO DE MEMORIA]
+ * Este arquivo acelera o pathfinding de navios dividindo a agua do mapa em
+ * regioes quadradas fixas (16x16 tiles) e aplicando rotulacao de componentes
+ * conexos (Connected Component Labeling - CCL) por flood-fill local.
+ * Recursos de C++ e arquitetura em destaque:
+ * 1) static_assert valida em tempo de compilacao o tamanho da mascara de bits
+ *    de borda (uint16_t == 16 tiles) e do rotulo (uint8_t) usado no hash.
+ * 2) Separacao entre dados e visao: WaterRegionData guarda o estado bruto e
+ *    usa `friend class WaterRegion` para que WaterRegion atue como fachada
+ *    temporaria sobre a area, expondo begin()/end() para range-based for.
+ * 3) Alocacao sob demanda com std::unique_ptr: regioes triviais (so terra ou
+ *    so agua) mantem `tile_patch_labels == nullptr`, economizando memoria.
+ * 4) Reuso de buffer estatico (`static std::vector<TileIndex>`) no flood-fill
+ *    evita realocacoes repetidas na heap durante atualizacoes de regiao.
+ */
+
 using WaterRegionTraversabilityBits = uint16_t;
 constexpr WaterRegionPatchLabel FIRST_REGION_LABEL{1};
 

@@ -10,6 +10,22 @@
 #ifndef WIDGETS_FRAMERATE_WIDGET_H
 #define WIDGETS_FRAMERATE_WIDGET_H
 
+/* [ESTUDO - CONTRATOS DE TELEMETRIA E PROFILING EM TEMPO REAL]
+ * Este cabeçalho agrupa dois contratos complementares de diagnóstico de
+ * desempenho: `FramerateWindowWidgets` (tabela textual de métricas) e
+ * `FrametimeGraphWindowWidgets` (gráfico temporal de duração de quadros).
+ *
+ * Ambos utilizam `enum ... : WidgetID` com enumeradores sequenciais densos
+ * iniciados em 0, permitindo acesso O(1) aos nós da árvore de widgets e
+ * prefixos distintos (`WID_FRW_*` e `WID_FGW_*`) para evitar colisão de nomes
+ * no escopo global.
+ *
+ * Arquiteturalmente, os IDs refletem a separação interna do motor do OpenTTD:
+ * taxa do loop de simulação (`GAMELOOP`), taxa de desenho (`DRAWING`), fator
+ * de aceleração, tempos correntes/médios por subsistema e memória alocada
+ * (`ALLOCSIZE`), facilitando identificar gargalos de CPU ou renderização.
+ */
+
 /** Widgets of the #FramerateWindow class. */
 enum FramerateWindowWidgets : WidgetID {
 	WID_FRW_CAPTION,

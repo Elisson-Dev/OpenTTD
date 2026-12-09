@@ -12,6 +12,18 @@
 
 #include "command_type.h"
 
+/* [ESTUDO - RETORNO MULTIPLO COM STD::TUPLE E FLAG NOTEST EM COMANDOS]
+ * Declara os comandos de limpeza de terreno individual (`CmdLandscapeClear`) e em area
+ * (`CmdClearArea`) dentro do sistema deterministico de comandos do OpenTTD.
+ * Conceitos de C++17 e arquitetura em destaque:
+ * 1) Retorno multiplo tipado: `CmdClearArea` retorna `std::tuple<CommandCost, Money>`,
+ *    permitindo devolver tanto o resultado/erro da operacao quanto o custo acumulado separado
+ *    sem recorrer a parametros de saida por ponteiro (`Money *out`). O chamador pode receber
+ *    os valores com structured bindings (`auto [res, cost] = ...`).
+ * 2) Contrato `CommandFlag::NoTest`: normalmente o OpenTTD executa um comando em modo teste
+ *    antes da execucao real; `CmdClearArea` desabilita essa pre-checagem porque demolir casas
+ *    multi-tile altera a reputacao na cidade passo a passo, divergindo entre teste e execucao.
+ */
 CommandCost CmdLandscapeClear(DoCommandFlags flags, TileIndex tile);
 std::tuple<CommandCost, Money> CmdClearArea(DoCommandFlags flags, TileIndex tile, TileIndex start_tile, bool diagonal);
 

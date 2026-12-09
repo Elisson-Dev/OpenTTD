@@ -13,6 +13,20 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - BLITTER 8BPP SIMPLES (REFERENCIA SEM COMPRESSAO)]
+ * Implementa o blitter 8bpp-simple, usado como referencia minimalista e facil
+ * de depurar para renderizacao em paleta de 8 bits (1 byte por pixel).
+ * Como funciona a arquitetura:
+ * - Encode() apenas aloca um Sprite plano via SpriteAllocator::Allocate<Sprite>()
+ *   e copia o canal de paleta (.m) do nivel raiz (sprite.Root()), sem RLE nem
+ *   cache de sub-niveis de zoom.
+ * - Draw() percorre linha por linha usando o passo da tela (bp->pitch) e salta
+ *   pixels na origem com ScaleByZoom(1, zoom), aplicando o modo escolhido
+ *   (ColourRemap, CrashRemap, Transparent, BlackRemap ou copia direta) e
+ *   ignorando o indice 0 (convencao de transparencia em 8bpp).
+ * - Usa reinterpret_cast e static_cast explicitos para manipulacao segura de bytes.
+ */
+
 /** Instantiation of the simple 8bpp blitter factory. */
 static FBlitter_8bppSimple iFBlitter_8bppSimple;
 

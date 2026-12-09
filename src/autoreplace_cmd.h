@@ -15,6 +15,17 @@
 #include "engine_type.h"
 #include "group_type.h"
 
+/* [ESTUDO - COMMAND TRAITS EM TEMPO DE COMPILACAO (DEF_CMD_TRAIT)]
+ * Alem de declarar as funcoes de comando (`CmdAutoreplaceVehicle` e
+ * `CmdSetAutoReplace`) usando apenas cabecalhos leves `*_type.h`, este arquivo
+ * utiliza a macro `DEF_CMD_TRAIT` para especializar o template `CommandTraits`
+ * associando cada identificador de `Commands::*` a sua funcao tratadora, flags
+ * e categoria (`CommandType::VehicleManagement`).
+ * Esse padrao de metaprogramacao (Type Traits) permite que chamadas como
+ * `Command<Commands::SetAutoreplace>::Post(...)` deduzam automaticamente os
+ * tipos dos argumentos em tempo de compilacao, serializando-os para o protocolo
+ * de rede multiplayer com seguranca de tipos e sem codigo repetitivo.
+ */
 CommandCost CmdAutoreplaceVehicle(DoCommandFlags flags, VehicleID veh_id);
 CommandCost CmdSetAutoReplace(DoCommandFlags flags, GroupID id_g, EngineID old_engine_type, EngineID new_engine_type, bool when_old);
 

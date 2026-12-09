@@ -13,6 +13,14 @@
 #include "script_list.hpp"
 #include "script_road.hpp"
 
+/* [ESTUDO - CONSTRUTOR PARAMETRIZADO EM ESPECIALIZACAO DE SCRIPTLIST]
+ * ScriptRoadTypeList herda toda a interface de filtragem, ordenacao e iteracao de
+ * ScriptList, mas exige no construtor o filtro ScriptRoad::RoadTramTypes (bitmask
+ * de estradas e/ou bondes). Por precisar desse tipo enum na assinatura publica, o
+ * header inclui script_road.hpp, enquanto as funcoes internas de consulta do motor
+ * (road_func.h) permanecem encapsuladas no arquivo .cpp.
+ */
+
 /**
  * Creates a list of all available roadtypes.
  * @api ai game

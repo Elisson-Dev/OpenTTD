@@ -23,6 +23,21 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - DESPACHO MODULAR DE NEWGRF ACTION 0x00 E TABELA CONSTEXPR]
+ * No protocolo NewGRF, a Action 0x00 altera propriedades de entidades do jogo
+ * (veiculos, estacoes, aeroportos, badges etc.) lidas de um fluxo binario via
+ * ByteReader. Este arquivo concentra helpers compartilhados e o despachante:
+ * 1) Despacho estatico sem heranca virtual (InvokeGrfChangeInfoHandler):
+ *    a tabela static constexpr EnumIndexArray<Invoker, GrfSpecFeature, ...>
+ *    armazena ponteiros de funcao gerados pelo template Invoke<TFeature>(),
+ *    encaminhando os estagios Reserve e Activation para especializacoes
+ *    GrfChangeInfoHandler<TFeature> definidas em arquivos separados
+ *    (newgrf_act0_*.cpp). Isso evita um switch gigante monolitico.
+ * 2) C++ moderno em acao: ReadBadgeList() faz reserve(count) e evita duplicatas
+ *    com std::ranges::find (C++20); HandleChangeInfoResult() usa [[fallthrough]]
+ *    (C++17) para documentar queda intencional entre Unknown e InvalidId.
+ */
+
 /**
  * Define properties common to all vehicles
  * @param ei Engine info.

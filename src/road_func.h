@@ -15,6 +15,20 @@
 #include "economy_func.h"
 #include "transparency.h"
 
+/* [ESTUDO - MANIPULACAO DE BITS INLINE, ARITMETICA DETERMINISTICA E FORWARD DECLS]
+ * Reune utilitarios inline de geometria rodoviaria (RoadBits), calculo de
+ * manutencao, consultas de catenaria e declaracoes de desenho/atualizacao.
+ * - Algebra de bits sem ramificacao: MirrorRoadBits() usa GB() e deslocamentos
+ *   para espelhar direcoes opostas; DiagDirToRoadBits() converte enum class com
+ *   to_underlying(d) e XOR (3 ^ ...) em uma unica operacao de shift, protegida
+ *   por assert() em modo de depuracao.
+ * - Determinismo sem ponto flutuante: RoadMaintenanceCost() usa raiz inteira
+ *   IntSqrt() e shift (>> 12) em vez de float/double, garantindo resultados
+ *   identicos em qualquer CPU no modo multiplayer.
+ * - Forward declarations tipadas: "struct TileInfo;" e "enum class Roadside : uint8_t;"
+ *   evitam includes pesados de renderizacao mantendo verificacao estrita de tipos.
+ */
+
 /**
  * Whether the given roadtype is valid.
  * @param r the roadtype to check for validness

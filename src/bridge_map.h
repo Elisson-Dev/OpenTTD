@@ -15,6 +15,17 @@
 #include "road_map.h"
 #include "water_map.h"
 
+/* [ESTUDO - ACESSORES INLINE DE MAPA EMPACOTADO EM BITS (BIT-PACKING)]
+ * No OpenTTD, cada tile do mapa armazena seu estado em campos compactos (`type`,
+ * `m2`..`m8`). Este cabecalho encapsula o layout de bits das pontes atraves de
+ * funcoes `inline` de custo zero em builds release, protegidas por `assert` de
+ * pre-condicoes (`@pre`) em builds debug.
+ * Pontes e tuneis compartilham `TileType::TunnelBridge`, diferenciados pelo bit 7
+ * de `m5` (`HasBit(t.m5(), 7)`); o tipo da ponte ocupa 4 bits em `m6` (`GB`/`SB`),
+ * e os vaos intermediarios marcam bits 2..3 de `t.type()` usando `SetBit`/`ClrBit`
+ * com `to_underlying(a)`. `MakeBridgeRamp` centraliza a inicializacao comum para
+ * rampas rodoviarias, ferroviarias e aquedutos (`MakeRoad/Rail/AqueductBridgeRamp`).
+ */
 /**
  * Checks if this is a bridge, instead of a tunnel
  * @param t The tile to analyze

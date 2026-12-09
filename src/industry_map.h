@@ -14,6 +14,19 @@
 #include "water_map.h"
 
 
+/* [ESTUDO - ACESSORES DE MAPA, PRE-CONDICOES COM ASSERT E CAMPOS DIVIDIDOS]
+ * Os arquivos *_map.h do OpenTTD encapsulam a leitura e escrita dos bytes
+ * compactados do mapa (m1..m8) em funcoes inline legiveis, ocultando detalhes
+ * de bits do restante da simulacao:
+ *
+ * 1. Contrato defensivo: quase todo acessor valida a pre-condicao com
+ *    "assert(IsTileType(t, TileType::Industry))" em builds de depuracao,
+ *    capturando bugs caso um tile de outro tipo seja interpretado como industria.
+ * 2. Campo de 9 bits dividido entre dois bytes: em GetCleanIndustryGfx e
+ *    SetIndustryGfx, o ID grafico da industria (IndustryGfx) usa os 8 bits de
+ *    m5 mais o bit 2 de m6 (deslocado << 8). Ja GetIndustryGfx aplica a
+ *    traducao de NewGRF sobre o ID bruto (GetCleanIndustryGfx).
+ */
 /**
  * Get the industry ID of the given tile
  * @param t the tile to get the industry ID from
@@ -228,6 +241,13 @@ inline void SetIndustryRandomTriggers(Tile tile, IndustryRandomTriggers triggers
 	SB(tile.m6(), 3, 3, triggers.base());
 }
 
+/* [ESTUDO - FUNCAO CONSTRUTORA DE TILE (MAKEINDUSTRY)]
+ * Sempre que um tile muda de tipo no OpenTTD, uma funcao "Make*" (como
+ * MakeIndustry) reinicializa todos os bytes m1..m8 em um unico ponto. Isso
+ * evita "lixo" residual de bits pertencentes ao tipo anterior do tile e
+ * preserva informacoes compartilhadas como WaterClass (para industrias
+ * construidas sobre a agua, como plataformas de petroleo).
+ */
 /**
  * Make the given tile an industry tile
  * @param t      the tile to make an industry tile

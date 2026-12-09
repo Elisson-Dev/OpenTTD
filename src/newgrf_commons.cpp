@@ -31,6 +31,21 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - GERENCIAMENTO DE OVERRIDES NEWGRF, MAPEAMENTO DE IDS E MOVE SEMANTICS]
+ * Este arquivo implementa OverrideManagerBase e suas subclasses especializadas (como
+ * HouseOverrideManager, IndustryOverrideManager e ObjectOverrideManager), responsaveis por
+ * traduzir IDs locais de entidades NewGRF para slots globais do motor do OpenTTD e suportar
+ * a substituicao (override) de entidades originais do jogo.
+ *
+ * Conceitos de C++ e arquitetura em destaque:
+ * 1. Separacao entre identidade externa (par grfid + grf_local_id) e indice interno (slot em
+ *    this->mappings): permite carregar e remover GRFs preservando a estabilidade dos IDs salvos
+ *    em savegames (usando substitute_id como fallback caso o GRF seja desativado).
+ * 2. Referencia rvalue (HouseSpec &&hs em SetEntitySpec): utiliza semantica de movimento
+ *    (move semantics) para transferir especificacoes pesadas diretamente para o slot alocado,
+ *    evitando copias custosas de vetores e ponteiros internos.
+ */
+
 /**
  * Constructor of generic class
  * @param offset end of original data for this entity. i.e: houses = 110

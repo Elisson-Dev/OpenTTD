@@ -14,6 +14,18 @@
 
 #include "../../safeguards.h"
 
+/*
+ * [ESTUDO - ITERACAO EM TABELA FIXA VS. POOL DINAMICO DE ENTIDADES]
+ * Diferente de `ScriptIndustryList` ou `ScriptGroupList`, que usam o template
+ * `ScriptList::FillList<T>` sobre pools dinamicos de objetos ativos no mapa,
+ * `ScriptIndustryTypeList` percorre um intervalo fixo (`0` ate `NUM_INDUSTRYTYPES`).
+ * Conceitos de C++ e arquitetura demonstrados:
+ * 1) Reuso de validacao canonica: delega a checagem de habilitacao/NewGRF para
+ *    `ScriptIndustryType::IsValidIndustryType(i)`, evitando duplicar regras.
+ * 2) Populacao via metodo herdado: `this->AddItem(i)` insere cada tipo valido
+ *    na estrutura interna de `ScriptList`, deixando o construtor enxuto e legivel.
+ */
+
 ScriptIndustryTypeList::ScriptIndustryTypeList()
 {
 	for (int i = 0; i < NUM_INDUSTRYTYPES; i++) {

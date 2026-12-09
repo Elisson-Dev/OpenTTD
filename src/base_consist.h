@@ -14,6 +14,21 @@
 #include "order_type.h"
 #include "timer/timer_game_tick.h"
 
+/* [ESTUDO - ENUMBITSET SEGURO, INICIALIZACAO DE MEMBROS E CLASSE BASE DE CONSIST]
+ * No OpenTTD, um "consist" representa o conjunto completo de um veiculo (por
+ * exemplo, locomotiva + vagoes). BaseConsist agrupa apenas as propriedades da
+ * cabeca do consist que precisam sobreviver a operacoes como substituicao
+ * automatica (autoreplace), backup de ordens ou troca de locomotiva:
+ *
+ * - VehicleFlag usa "enum class : uint8_t" (enumeracao fortemente tipada) em
+ *   conjunto com o alias "using VehicleFlags = EnumBitSet<VehicleFlag, uint16_t>":
+ *   isso substitui mascaras de bits manuais com inteiros puros por um bitset
+ *   seguro em tempo de compilacao.
+ * - Todos os campos usam inicializadores padrao de membro (C++11, como "{}" e
+ *   "= 0"), evitando variaveis nao inicializadas em qualquer construtor.
+ * - O destrutor "virtual ~BaseConsist() = default" garante que subclasses
+ *   (como Vehicle e OrderBackup) possam ser destruidas polimorficamente.
+ */
 /** Bit numbers in #Vehicle::vehicle_flags. */
 enum class VehicleFlag : uint8_t {
 	LoadingFinished = 0, ///< Vehicle has finished loading.

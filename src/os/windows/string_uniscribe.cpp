@@ -27,6 +27,18 @@
 #	pragma comment(lib, "usp10")
 #endif
 
+/* [ESTUDO - LAYOUT DE TEXTO COMPLEXO COM UNISCRIBE NO WINDOWS]
+ * Implementa a ponte entre o motor de layout de paragrafos do OpenTTD (ParagraphLayouter)
+ * e a API Windows Uniscribe (usp10), responsavel por shaping, ligaduras e textos RTL.
+ * - Cache indexado por enum: EnumIndexArray<SCRIPT_CACHE, FontSize, FontSize::End>
+ *   armazena caches nativos por tamanho de fonte com seguranca de tipos.
+ * - C++20 std::span e mutable: UniscribeVisualRun expoe vetores internos sem copias
+ *   via std::span<const ...> e usa 'mutable' em glyph_to_char para inicializacao
+ *   preguicosa (lazy) dentro de um metodo const.
+ * - Semantica de movimento e heranca multipla: construtores com '&&' (std::move) e
+ *   'noexcept' evitam realocacoes de std::vector; UniscribeLine combina heranca de
+ *   std::vector<UniscribeVisualRun> com a interface abstrata ParagraphLayouter::Line.
+ */
 
 /** Uniscribe cache for internal font information, cleared when OTTD changes fonts. */
 static EnumIndexArray<SCRIPT_CACHE, FontSize, FontSize::End> _script_cache;

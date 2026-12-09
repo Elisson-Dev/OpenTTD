@@ -55,6 +55,23 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - COMANDOS DE CONSOLE, SPAN/OPTIONAL E TIMERS BASEADOS EM LAMBDA]
+ * Implementa a biblioteca de comandos nativos do console in-game e de servidor
+ * dedicado (execucao de scripts, rede/administracao, listagem de arquivos, debug
+ * e configuracoes), alem dos hooks de permissao (como `ConHookServerOnly`).
+ *
+ * Recursos de C++17/20 e Padroes Arquiteturais:
+ * - Views sem copia (`std::span<std::string_view>`, C++20): passa fatias de
+ *   argumentos aos handlers (como `ConExec`) sem alocar novos vetores ou strings.
+ * - `std::optional<T>` em template (`ParseType<T>`): representa falhas de parsing
+ *   explicitamente com `std::nullopt`, eliminando valores sentinela ambiguos.
+ * - Timer declarativo (`IntervalTimer<TimerGameCalendar>`) com lambda generica
+ *   (`[](auto)`): executa scripts agendados mensalmente, movendo/limpando o nome
+ *   antes de rodar para permitir auto-reagendamento seguro (reentrancia).
+ * - Cache sob demanda (Lazy Cache): `ConsoleFileList` herda de `FileList` e
+ *   evita varreduras repetidas de disco atraves de `ValidateFileList` / `InvalidateFileList`.
+ */
+
 /* scriptfile handling */
 static uint _script_current_depth; ///< Depth of scripts running (used to abort execution when #ConReturn is encountered).
 static bool ConExec(std::span<std::string_view> argv);

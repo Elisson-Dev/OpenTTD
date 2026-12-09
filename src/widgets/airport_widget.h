@@ -10,6 +10,18 @@
 #ifndef WIDGETS_AIRPORT_WIDGET_H
 #define WIDGETS_AIRPORT_WIDGET_H
 
+/* [ESTUDO - AGRUPAMENTO DE CONTRATOS POR DOMINIO E PREFIXOS DE ENUM]
+ * Este cabecalho declara os IDs de widgets de duas janelas coesas do dominio de
+ * aeroportos: a barra de ferramentas (#BuildAirToolbarWindow) e o seletor de
+ * layout/cobertura (#BuildAirportWindow).
+ * Como ambos sao enums nao-escopados com tipo subjacente explicito (WidgetID),
+ * seus identificadores vivem no escopo global e convertem implicitamente para
+ * indices na arvore de widgets da janela. Para evitar colisoes de nomes entre
+ * janelas diferentes, o OpenTTD adota prefixos padronizados (WID_AT_ para
+ * Airport Toolbar e WID_AP_ para Airport Picker), mantendo o arquivo leve e
+ * livre de dependencias pesadas de implementacao.
+ */
+
 /** Widgets of the #BuildAirToolbarWindow class. */
 enum AirportToolbarWidgets : WidgetID {
 	WID_AT_AIRPORT,  ///< Build airport button.

@@ -19,6 +19,24 @@
 /** The table/list with animated tiles. */
 std::vector<TileIndex> _animated_tiles;
 
+/* [ESTUDO - REMOCAO O(1) "SWAP-AND-POP" E EXCLUSAO PREGUICOSA EM std::vector]
+ * Tiles animados (como semaforos, farois, chamine de industrias e estacoes)
+ * precisam atualizar quadros de animacao a cada tick. Manter apenas os tiles
+ * ativos em um `std::vector<TileIndex>` evita varrer o mapa inteiro (que pode
+ * ter milhoes de tiles) a cada ciclo do jogo.
+ *
+ * Repare em duas otimizacoes classicas de C++ aplicadas em `DeleteAnimatedTile`:
+ * 1) Tecnica "swap-and-pop" (ou overwrite-and-pop): remover um elemento do meio
+ *    de um `std::vector` com `erase()` deslocaria todos os elementos seguintes
+ *    (O(n)). Como a ordem dos tiles animados nao importa, o codigo busca o tile
+ *    com `std::ranges::find` (C++20), sobrescreve sua posicao com o ultimo
+ *    elemento (`_animated_tiles.back()`) e remove o final com `pop_back()` em O(1).
+ * 2) Exclusao preguicosa (deferred deletion): quando `immediate == false`, o
+ *    tile e apenas marcado como `AnimatedTileState::Deleted` para ser removido
+ *    com seguranca durante a iteracao em `AnimateAnimatedTiles()`, evitando uma
+ *    busca linear extra e prevenindo invalidacao de iteradores.
+ */
+
 /**
  * Stops animation on the given tile.
  * @param tile the tile to remove
@@ -68,6 +86,17 @@ void AddAnimatedTile(TileIndex tile, bool mark_dirty)
 
 	SetAnimatedTileState(tile, AnimatedTileState::Animated);
 }
+
+/* [ESTUDO - RAII PARA PROFILING E ITERACAO SEGURA COM REMOCAO IN-PLACE]
+ * Em `AnimateAnimatedTiles()`:
+ * - `PerformanceAccumulator` aplica o idioma RAII: seu construtor inicia a
+ *   medicao de tempo de CPU para o subsistema de paisagem e seu destrutor
+ *   registra o tempo decorrido automaticamente ao sair do escopo da funcao.
+ * - O laco `for` nao incrementa `it` no cabecalho (`for (...; ...; )`), porque
+ *   quando um tile inativo e substituido pelo ultimo elemento via `*it = back()`,
+ *   o `continue` reavalia o mesmo iterador `it` na proxima volta — garantindo
+ *   que o elemento trazido do final nao seja pulado nem deixe o iterador invalido.
+ */
 
 /**
  * Animate all tiles in the animated tile list, i.e.\ call AnimateTile on them.

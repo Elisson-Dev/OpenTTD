@@ -7,12 +7,25 @@
 
 /** @file company_type.h Types related to companies. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO]
+ * Define os identificadores e tipos leves ligados às empresas (companhias de transporte).
+ * Repare como aqui vemos na prática o `PoolID` e o `BaseBitSet` que estudamos nas Etapas 1 e 2!
+ */
 #ifndef COMPANY_TYPE_H
 #define COMPANY_TYPE_H
 
 #include "core/base_bitset_type.hpp"
 #include "core/pool_type.hpp"
 
+/*
+ * [ESTUDO - IDs DE EMPRESA (0..14) E DONOS ESPECIAIS (Owner)]
+ * - `PoolID<uint8_t, ..., 0xF, 0xFF>`: `0xF` em hexadecimal vale `15` -> o OpenTTD suporta no máximo
+ *   15 empresas jogáveis (índices 0 a 14). `0xFF` (255) é o valor inválido/espectador.
+ * - `using Owner = CompanyID;`: um tile no mapa pode pertencer a uma empresa (0..14) OU a uma entidade
+ *   do mundo — uma cidade (`OWNER_TOWN`), ninguém (`OWNER_NONE`), água (`OWNER_WATER`) ou um GameScript
+ *   (`OWNER_DEITY`). Todos cabem nos 5 bits de dono de `tile.m1()` (0..31)!
+ */
 using CompanyID = PoolID<uint8_t, struct CompanyIDTag, 0xF, 0xFF>;
 
 /* 'Fake' companies used for networks */
@@ -40,6 +53,13 @@ static const uint MAX_COMPETITORS_INTERVAL = 500; ///< The maximum interval (in 
 
 typedef Owner CompanyID;
 
+/*
+ * [ESTUDO - MÁSCARA DE EMPRESAS E DECLARAÇÃO ANTECIPADA (FORWARD DECLARATION)]
+ * - `CompanyMask`: usa 1 único `uint16_t` (16 bits) para guardar um conjunto de empresas (1 bit por empresa).
+ * - `struct Company;`: **declaração antecipada**! Avisa o compilador que o tipo `Company` existe
+ *   (definido em `company_base.h`), permitindo declarar ponteiros `Company *` e referências `Company &`
+ *   em outros `.h` sem precisar incluir o cabeçalho completo (acelera a compilação e evita ciclos de `#include`).
+ */
 class CompanyMask : public BaseBitSet<CompanyMask, CompanyID, uint16_t> {
 public:
 	constexpr CompanyMask() : BaseBitSet<CompanyMask, CompanyID, uint16_t>() {}

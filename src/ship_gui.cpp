@@ -20,6 +20,20 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - RENDERIZACAO DE VEICULOS NA GUI, POLIMORFISMO E LAYOUT RTL]
+ * Este arquivo implementa a visualizacao especifica de navios nas janelas de frotas,
+ * depositos e detalhes (`DrawShipImage` e `DrawShipDetails`).
+ *
+ * Conceitos de C++ e arquitetura de interface presentes:
+ * - Separacao entre Modelo e Visao: recebe `const Vehicle *v` (somente leitura), garantindo
+ *   que a camada grafica jamais altere o estado da simulacao ao desenhar.
+ * - Despacho polimorfico: `v->GetImage(...)` invoca o metodo virtual da subclasse `Ship`
+ *   para obter a sequencia de sprites correta (incluindo overrides de NewGRF).
+ * - Adaptacao a idioma e escala (DPI/Zoom): detecta escrita da direita para a esquerda
+ *   (`TD_RTL`) para espelhar orientacao e alinhamento, e usa `UnScaleGUI`, `ScaleSpriteTrad`
+ *   e `WidgetDimensions::scaled` para manter proporcoes consistentes em qualquer zoom.
+ */
+
 /**
  * Draws an image of a ship
  * @param v         Front vehicle

@@ -13,6 +13,18 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - LABELS DE 4 BYTES, RANGES DO C++20 E CONVERSAO SEGURA PARA TEXTO]
+ * No OpenTTD, identificadores compactos (como tipos de trilho, carga ou NewGRFs)
+ * herdam de BaseLabel, armazenando bytes fixos em memoria contigua. Em
+ * BaseLabel::AsString(), std::ranges::all_of (C++20) percorre *this com uma
+ * lambda verificando std::isgraph(c) para decidir se todos os bytes sao
+ * caracteres graficos imprimiveis. Quando sao, constroi-se std::string
+ * diretamente via reinterpret_cast<const char *>(this->data()) e this->size(),
+ * evitando dependencia de terminador nulo '\0'. Caso contrario (por exemplo,
+ * labels binarios ou com espacos/controle), delega-se a FormatArrayAsHex(*this)
+ * para produzir uma representacao hexadecimal legivel em logs e depuracao.
+ */
+
 /**
  * Get the label as a \c std::string.
  * If the label is all \c std::isgraph characters, it will return these characters as string,

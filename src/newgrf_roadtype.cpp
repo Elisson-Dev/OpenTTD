@@ -19,6 +19,19 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - IF COM INICIALIZADOR (C++17), EMPACOTAMENTO E UNIFICACAO ROAD/TRAM]
+ * Este arquivo implementa a resolucao NewGRF de tipos de estrada e bonde (tram):
+ * - GetTrackTypes() emprega a sintaxe C++17 "if com inicializador"
+ *   (if (auto tt = GetRoadTypeRoad(tile); tt != INVALID_ROADTYPE)) para limitar
+ *   o escopo da variavel auxiliar ao bloco e empacota estrada, bonde e ferrovia
+ *   no formato binario __RRttrr (com sentinelas 0xFF ausente e 0xFE sem traducao).
+ * - Como o OpenTTD armazena estradas e bondes no mesmo tipo interno RoadType,
+ *   RoadTypeResolverObject::GetFeature() distingue em tempo de execucao se o
+ *   escopo corresponde a GrfSpecFeature::RoadTypes ou GrfSpecFeature::TramTypes.
+ * - Assim como em ferrovias, GetRandomBits() gera pseudoaleatoriedade sem estado
+ *   via CountBits(), e GetCustomRoadSprite() resolve sprites com Resolve<ResultSpriteGroup>().
+ */
+
 /**
  * Variable 0x45 of road-/tram-/rail-types to query track types on a tile.
  *

@@ -16,6 +16,23 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - FUNCOES GLOBAIS DA VM SQUIRREL E CONVENCÃO DE PILHA]
+ * Este arquivo implementa as funcoes nativas globais disponibilizadas aos
+ * scripts (`min`, `max`, `require`, `notifyallexceptions`) e registra a
+ * biblioteca matematica padrao (`sqstd_register_mathlib`).
+ *
+ * Pontos didaticos sobre a integracao C++ <-> maquina virtual baseada em pilha:
+ * - Convencao de indices: na pilha Squirrel, o slot 1 guarda o objeto receptor
+ *   (`this`/root table), por isso os argumentos comecam no indice 2 (`tmp1` em
+ *   2, `tmp2` em 3). O retorno `SQInteger` informa quantos valores foram
+ *   empilhados (1 = valor de retorno, 0 = void, `SQ_ERROR` = excecao na VM).
+ * - `require()` usa `sq_stackinfos(vm, 1, &si)` para descobrir o arquivo
+ *   chamador e resolver caminhos relativos, normaliza separadores de pasta
+ *   (`PATHSEPCHAR`) e restaura o topo da pilha com `sq_settop(vm, top)`.
+ * - As mascaras `".s"`, `".b"` e `".ii"` em `AddMethod()` ativam validacao
+ *   automatica de tipos (string, bool, dois inteiros) diretamente pela VM.
+ */
+
 
 SQInteger SquirrelStd::min(HSQUIRRELVM vm)
 {

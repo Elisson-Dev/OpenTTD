@@ -15,6 +15,22 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - SINALIZACAO BASEADA EM CAMINHO (PBS) E DESPACHO POR TIPO DE TILE]
+ * Este arquivo implementa as operacoes de reserva de trilhos do PBS (Path-Based
+ * Signalling), permitindo que varios trens compartilhem entroncamentos desde que
+ * seus caminhos reservados nao se cruzem.
+ * - Polimorfismo sem heranca: como o mapa do OpenTTD armazena tiles de forma
+ *   compacta em arrays de bytes, funcoes como GetReservedTrackbits e
+ *   TryReserveRailTrack usam switch (GetTileType(tile)) para despachar entre
+ *   ferrovias simples, depositos, passagens de nivel, estacoes e pontes/tuneis.
+ * - Bitsets fortemente tipados: TrackBits e enum-sets oferecem metodos seguros
+ *   (.Test(), .None() e retorno {} para conjunto vazio), evitando erros de
+ *   mascaras de bits cruas em C.
+ * - Integracao arquitetural: ao reservar ou liberar trilhos, marca-se o tile
+ *   como sujo (MarkTileDirtyByTile) para redesenho da viewport e disparam-se
+ *   gatilhos NewGRF de animacao/randomizacao nas estacoes.
+ */
+
 /**
  * Get the reserved trackbits for any tile, regardless of type.
  * @param t the tile

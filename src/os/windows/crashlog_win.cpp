@@ -36,6 +36,20 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - CRASH LOGGER NO WINDOWS: SEH, SETJMP E POLIMORFISMO]
+ * CrashLogWindows especializa a classe base CrashLog (padrao Template Method) para
+ * capturar falhas fatais no Windows e serializar diagnosticos em nlohmann::json.
+ * - Mapeamento de excecoes: static constexpr DWORD define codigos proprios e um
+ *   std::map<DWORD, std::string> traduz excecoes da Win32 API para texto legivel.
+ * - [[noreturn]]: indica ao compilador que ImmediateExitProcess nunca retorna ao
+ *   chamador, habilitando otimizacoes e evitando avisos de fluxo de controle.
+ * - Isolamento de falhas secundarias (TryExecute): protege cada secao do relatorio
+ *   usando Structured Exception Handling (__try/__except) no MSVC ou setjmp/longjmp
+ *   no MinGW/GCC, recebendo std::function<bool()> por referencia rvalue (&&).
+ * - Callbacks de API C/Breakpad: metodos static recebem void *context e recuperam o
+ *   objeto C++ via reinterpret_cast, ponte classica entre bibliotecas C e OO.
+ */
+
 /** Exception code used for custom abort. */
 static constexpr DWORD CUSTOM_ABORT_EXCEPTION = 0xE1212012;
 

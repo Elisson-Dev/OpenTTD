@@ -14,6 +14,15 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - TEMPLATE FILLLIST E LAMBDA PREDICADO SOBRE POOLS DO MOTOR]
+ * Em vez de escrever manualmente um laco sobre o pool global de placas, o construtor
+ * delega o trabalho ao template generico ScriptList::FillList<Sign>(vm, this, pred).
+ * Ele percorre o pool de objetos Sign do OpenTTD, aplica a expressao lambda C++
+ * [](const Sign *s) { return ScriptSign::IsValidSign(s->index); } para filtrar
+ * apenas placas visiveis ao script e ainda invoca qualquer funcao de filtro opcional
+ * que o usuario tenha passado na pilha da VM Squirrel (HSQUIRRELVM vm).
+ */
+
 ScriptSignList::ScriptSignList(HSQUIRRELVM vm)
 {
 	ScriptList::FillList<Sign>(vm, this,

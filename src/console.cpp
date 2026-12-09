@@ -21,6 +21,23 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - CONSTRUCT-ON-FIRST-USE, OPTIONAL RAII E ROTEAMENTO DE CONSOLE]
+ * Este arquivo implementa o nucleo do console interno do OpenTTD: registro de comandos
+ * e aliases, redirecionamento de saida e gravacao opcional em arquivo de log.
+ *
+ * Recursos de C++ e padroes de arquitetura aplicados aqui:
+ * - `IConsole::Commands()` e `Aliases()` usam variaveis locais `static` (idioma
+ *   Construct-On-First-Use), evitando o "Static Initialization Order Fiasco" entre
+ *   unidades de compilacao.
+ * - `std::optional<FileHandle> _iconsole_output_file` encapsula posse RAII do arquivo
+ *   de log (fechado automaticamente via `.reset()`), tratado com `try/catch` de
+ *   `std::system_error` ao redor de `fmt::print`.
+ * - `RemoveUnderscores` aplica o idioma erase-remove (`erase(std::remove(...))`), e
+ *   `try_emplace` (C++17) registra chaves sem sobrescrever entradas ja existentes.
+ * - `IConsolePrint` centraliza o roteamento de saida entre RCON, Admin Port, servidor
+ *   dedicado (`stdout`), arquivo de log e janela GUI (`IConsoleGUIPrint`).
+ */
+
 static const uint ICON_MAX_RECURSE = 10;     ///< Maximum number of recursion
 
 /* console parser */

@@ -15,6 +15,17 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - MASCARA DE BITS PARA VALIDADE HISTORICA (HASBIT, GB E SB)]
+ * Em vez de guardar um vetor separado de booleanos para saber quais meses/trimestres/anos
+ * ja aconteceram desde a criacao de uma empresa ou cidade, o OpenTTD compacta toda essa
+ * informacao em um unico inteiro de 64 bits (ValidHistoryMask).
+ * - UpdateValidHistory desce recursivamente pela cadeia HistoryRange (ano -> trimestre -> mes).
+ *   Quando chega o momento de rotacionar aquela faixa, extrai apenas os bits do intervalo
+ *   [hr.first, hr.first + hr.records) com GB(), desloca 1 bit a esquerda e liga o novo bit
+ *   (<< 1ULL | 1ULL), gravando de volta com SB() sem perturbar os bits das outras faixas.
+ * - IsValidHistory espelha a logica de indexacao de GetHistory(), permitindo checar se um
+ *   ponto existe no grafico antes de extrair ou somar os dados historicos reais.
+ */
 /**
  * Update mask of valid records for a historical data.
  * @note Call only for the largest history range sub-division.

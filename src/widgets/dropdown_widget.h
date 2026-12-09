@@ -10,6 +10,16 @@
 #ifndef WIDGETS_DROPDOWN_WIDGET_H
 #define WIDGETS_DROPDOWN_WIDGET_H
 
+/* [ESTUDO - COMPONENTE BASE DE DROPDOWN COM LAYOUT ADAPTATIVO VIA SELECTION]
+ * DropdownMenuWidgets define o contrato interno de #DropdownWindow, o componente
+ * de menu suspenso compartilhado por praticamente toda a interface do OpenTTD.
+ * Dois IDs ilustram como a arvore NWidget adapta o layout em tempo de execucao:
+ * - WID_DM_FILTER_SEL alterna a exibicao da caixa de busca (WID_DM_FILTER_PANEL
+ *   e WID_DM_FILTER) quando o menu suporta filtragem textual de itens.
+ * - WID_DM_SHOW_SCROLL oculta a barra WID_DM_SCROLL quando todos os itens cabem
+ *   na area WID_DM_ITEMS sem necessidade de rolagem, mantendo o popup compacto.
+ */
+
 /** Widgets of the #DropdownWindow class. */
 enum DropdownMenuWidgets : WidgetID {
 	WID_DM_FILTER_SEL, ///< Selection for item filter.

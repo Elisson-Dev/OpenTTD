@@ -15,6 +15,21 @@
 #include "script_object.hpp"
 #include "../../industry.h"
 
+/*
+ * [ESTUDO - CONTRATO DE API, RESTRICAO POR TIPO (@api -ai) E FLAGS INTERNAS]
+ * Este header declara `ScriptIndustry`, expondo consultas economicas e controles
+ * de industrias para AI e GameScript via metodos estaticos.
+ * Conceitos de C++17/20 e arquitetura em destaque:
+ * 1) Conversao de flags fortemente tipadas para a VM: em `IndustryControlFlags`,
+ *    expressoes como `::IndustryControlFlags{...}.base()` extraem o inteiro
+ *    subjacente das enum-flags internas para criar constantes visiveis em Squirrel.
+ * 2) Controle fino de visibilidade de API: a tag Doxygen `@api -ai` restringe
+ *    metodos privilegiados (como `SetText` e `GetConstructionDate`) apenas a
+ *    Game Scripts (modo Deity), mantendo um unico header fonte da verdade.
+ * 3) Tipagem forte de dominio: `IndustryID`, `TileIndex`, `CargoType` e
+ *    `std::optional<std::string>` previnem troca acidental de parametros inteiros.
+ */
+
 /**
  * Class that handles all industry related functions.
  * @api ai game

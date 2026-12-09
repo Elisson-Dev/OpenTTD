@@ -7,6 +7,24 @@
 
 /** @file sound_driver.hpp Base for all sound drivers. */
 
+/*
+ * [ESTUDO - ARQUITETURA MULTIPLATAFORMA: `SoundDriver` e Padrão Null Object]
+ * Assim como `VideoDriver` (Etapa 7 em `src/video/video_driver.hpp`), `SoundDriver`
+ * herda de `Driver` (`src/driver.h`) para isolar o jogo das APIs de áudio de
+ * cada sistema operacional (SDL2, Win32, CoreAudio no macOS, etc.).
+ *
+ * O trabalho de um `SoundDriver` concreto é simples: abrir a placa de som do SO
+ * e chamar `MxMixSamples(buffer, samples)` sempre que o hardware precisar de
+ * mais áudio! Já em servidores dedicados (sem placa de som), o OpenTTD usa o
+ * **Padrão Null Object** (`SoundDriver_Null`), onde `HasOutput()` retorna `false`
+ * e o resto do jogo continua funcionando sem `if (driver != nullptr)` espalhados.
+ *
+ * Observe em `GetInstance()`: `.get()` extrai o ponteiro cru `Driver *` de um
+ * `std::unique_ptr<Driver>` sem transferir posse, e `static_cast<SoundDriver *>`
+ * converte para a subclasse porque sabemos que `Driver::Type::Sound` garante
+ * esse tipo exato.
+ */
+
 #ifndef SOUND_SOUND_DRIVER_HPP
 #define SOUND_SOUND_DRIVER_HPP
 

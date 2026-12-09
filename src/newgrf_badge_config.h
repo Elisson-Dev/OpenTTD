@@ -12,6 +12,20 @@
 
 #include "newgrf.h"
 
+/* [ESTUDO - CONTRATO DE CONFIGURACAO DE BADGES E DESACOPLAMENTO DE HEADERS]
+ * Expoe o modelo de configuracao por classe de badge e as funcoes de carga,
+ * salvamento e consulta usadas tanto pelo carregador de openttd.cfg quanto pela GUI:
+ * 1. Classe de valor com defaults inline: BadgeClassConfigItem inicializa seus
+ *    campos padrao (column = 0, show_icon = true, show_filter = false) na propria
+ *    definicao, garantindo estado consistente em construcoes agregadas ou padrao.
+ * 2. Declaracao avancada (forward declaration): const struct IniFile &ini evita
+ *    incluir ini_type.h neste cabecalho, acelerando a compilacao e reduzindo
+ *    dependencias transitivas.
+ * 3. Interfaces modernas de C++17/20: std::span<BadgeClassConfigItem> entrega uma
+ *    visao mutavel contigua para a GUI reordenar itens, enquanto std::string_view
+ *    evita alocacoes temporarias nas consultas de GetBadgeClassConfigItem.
+ */
+
 class BadgeClassConfigItem {
 public:
 	std::string label; ///< Class label.

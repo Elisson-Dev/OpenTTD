@@ -14,6 +14,19 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - ESPECIALIZACAO DE TEMPLATES E FUNCTORES DE CARGA]
+ * Este arquivo implementa os functores (objetos com `operator()`) declarados em
+ * `cargoaction.h` para manipular `CargoPacket` durante carregamento, entrega, reserva
+ * e devolucao de carga entre estacoes e veiculos.
+ *
+ * Em C++, `template <> bool CargoRemoval<StationCargoList>::operator()(...)` e uma
+ * especializacao explicita de template: o mesmo esqueleto `Preprocess`/`Postprocess`
+ * (que divide pacotes com `Split` ou remove/reduz via `delete`/`Reduce`) ganha
+ * comportamento especifico conforme a lista de origem (`StationCargoList` atualiza cache,
+ * enquanto `VehicleCargoList` percorre uma lista inicializadora de `MoveToAction` em um
+ * range-for para descontar metadados de acoes pendentes).
+ */
+
 /**
  * Decides if a packet needs to be split.
  * @param cp Packet to be either split or moved in one piece.

@@ -7,6 +7,19 @@
 
 /** @file train_cmd.cpp Handling of trains. */
 
+/* [ESTUDO - SIMULAÇÃO FERROVIÁRIA, CADEIA DE VAGÕES E ESPECIALIZAÇÃO DE TEMPLATE]
+ * Este arquivo centraliza a simulação completa de trens no OpenTTD: controle de
+ * movimento (TrainController), reservas de caminho (PBS), escolha de desvios via
+ * YAPF, física de composição, construção/reorganização de vagões e serviços.
+ * - Tabelas constexpr indexadas por enum: _vehicle_initial_x_fract e _y_fract usam
+ *   DiagDirectionIndexArray<uint8_t> para definir posições subtile em compilação.
+ * - Especialização explícita de template: IsValidImageIndex<VehicleType::Train>
+ *   personaliza a validação de sprites especificamente para trens.
+ * - Estrutura de composição (consist): cada locomotiva e vagão forma uma lista
+ *   encadeada (First/Next); Train::ConsistChanged() executa múltiplas passadas
+ *   recalculando comprimento, tipos de trilho e invalidando caches NewGRF.
+ */
+
 #include "stdafx.h"
 #include "error.h"
 #include "articulated_vehicles.h"

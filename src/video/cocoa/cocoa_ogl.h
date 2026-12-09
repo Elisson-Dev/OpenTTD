@@ -12,6 +12,21 @@
 
 #include "cocoa_v.h"
 
+/* [ESTUDO - CABECALHO OBJECTIVE-C++ DO DRIVER OPENGL NO MACOS (COCOA)]
+ * Declara VideoDriver_CocoaOpenGL (subclasse de VideoDriver_Cocoa) e sua fabrica
+ * FVideoDriver_CocoaOpenGL, ilustrando a ponte entre C++ moderno e Objective-C
+ * usada nos arquivos .h/.mm do macOS.
+ * Destaques tecnicos:
+ * - Interoperabilidade Objective-C++: @class OTTD_OpenGLView faz declaracao
+ *   avancada (forward declaration) de uma classe Objective-C, e AllocateDrawView()
+ *   retorna NSView *, permitindo compor a hierarquia AppKit dentro de uma classe C++.
+ * - Recursos de C++17: std::optional<std::string_view> para propagar erros em
+ *   Start()/AllocateContext(), std::string_view para metadados sem copias, e
+ *   CGLContextObj inicializado inline com nullptr.
+ * - Prioridade de fabrica: FVideoDriver_CocoaOpenGL registra prioridade 9 e
+ *   sobrescreve UsesHardwareAcceleration() retornando true para selecao automatica.
+ */
+
 @class OTTD_OpenGLView;
 
 class VideoDriver_CocoaOpenGL : public VideoDriver_Cocoa {

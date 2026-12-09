@@ -10,6 +10,14 @@
 #ifndef MOCK_SPRITECACHE_H
 #define MOCK_SPRITECACHE_H
 
+/* [ESTUDO - INTERFACE MINIMA DE TEST HELPER E ISOLAMENTO DE DEPENDENCIAS]
+ * Este cabecalho expoe apenas um unico ponto de entrada (MockGfxLoadSprites)
+ * protegido por include guards (#ifndef / #define / #endif). Na arquitetura de
+ * testes do OpenTTD, manter a fronteira do mock reduzida a uma unica funcao
+ * esconde detalhes internos de spritecache_internal.h e do BlitterFactory dos
+ * arquivos de teste, reduzindo tempo de compilacao e acoplamento.
+ */
+
 void MockGfxLoadSprites();
 
 #endif /* MOCK_SPRITECACHE_H */

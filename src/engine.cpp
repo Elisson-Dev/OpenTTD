@@ -42,6 +42,22 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - MODELOS DE VEICULOS, STD::VARIANT E INTEGRIDADE EM COMPILACAO]
+ * Gerencia o catalogo de modelos de veiculos (`Engine`) — combinando dados
+ * originais de `table/engines.h` com sobrescritas e adicoes via NewGRF
+ * (`EngineOverrideManager`), alem de confiabilidade, envelhecimento e previews.
+ *
+ * Recursos de C++17 e Padroes Arquiteturais:
+ * - Polimorfismo fechado com `std::variant` (`vehicle_info.emplace<RailVehicleInfo>(...)`):
+ *   armazena atributos especificos de trens, caminhoes, navios ou aeronaves
+ *   diretamente dentro do objeto `Engine`, sem ponteiros virtuais nem alocacoes
+ *   extras no heap.
+ * - Verificacao em tempo de compilacao (`static_assert`): valida que a soma das
+ *   tabelas especificas por modal coincide com o tamanho de `_orig_engine_info`.
+ * - Object Pool (`EnginePool` + `INSTANTIATE_POOL_METHODS(Engine)`) e lookup O(1)
+ *   via `static constexpr VehicleTypeIndexArray<uint8_t>` (`ENGINE_COUNTS`/`ENGINE_OFFSETS`).
+ */
+
 EnginePool _engine_pool("Engine");
 INSTANTIATE_POOL_METHODS(Engine)
 

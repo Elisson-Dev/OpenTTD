@@ -19,6 +19,18 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - COMANDOS DE REDE, RAII E PROGRAMACAO DEFENSIVA]
+ * ScriptStoryPage implementa o Story Book (paginas e elementos interativos
+ * exibidos por Game Scripts em modo Deity). Cada metodo que recebe Text * cria
+ * um ScriptObjectRef na pilha (padrao RAII) para manter a referencia valida na
+ * VM Squirrel enquanto o texto e codificado e enviado ao motor.
+ * Antes de alterar o estado do jogo, macros de contrato (EnforceDeityMode e
+ * EnforcePrecondition) validam permissoes, IDs e invariantes de negocio.
+ * As mutacoes passam pelo padrao Command (ScriptObject::Command<Commands::...>::Do)
+ * para garantir determinismo em multiplayer, passando ponteiros de callback
+ * (como &ScriptInstance::DoCommandReturnStoryPageID) para retornar o ID criado.
+ */
+
 static inline bool StoryPageElementTypeRequiresText(StoryPageElementType type)
 {
 	return type == StoryPageElementType::Text || type == StoryPageElementType::Location || type == StoryPageElementType::ButtonPush || type == StoryPageElementType::ButtonTile || type == StoryPageElementType::ButtonVehicle;

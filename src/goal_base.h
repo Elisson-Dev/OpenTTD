@@ -7,6 +7,15 @@
 
 /** @file goal_base.h %Goal base class. */
 
+/*
+ * [ESTUDO - METAS DE GAMESCRIPT: `struct Goal` e `EncodedString`]
+ * Metas criadas por GameScripts (Etapa 21, `src/game/`) podem ser globais
+ * (`company == CompanyID::Invalid()`) ou exclusivas de uma empresa, e apontar
+ * para uma cidade, indústria, estação ou tile (`GoalType` + `GoalTypeID`).
+ * Tanto o enunciado (`text`) quanto o progresso (`progress`) são `EncodedString`
+ * (Etapa 14) para aparecer traduzidos no idioma de cada jogador no multiplayer!
+ */
+
 #ifndef GOAL_BASE_H
 #define GOAL_BASE_H
 

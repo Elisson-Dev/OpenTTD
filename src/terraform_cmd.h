@@ -14,6 +14,16 @@
 #include "map_type.h"
 #include "slope_type.h"
 
+/* [ESTUDO - COMANDOS DE TERRAFORMACAO COM RETORNO EM TUPLA]
+ * CmdTerraformLand e CmdLevelLand usam std::tuple<CommandCost, Money, TileIndex>
+ * para devolver multiplos resultados tipados ao sistema de comandos: o custo ou
+ * erro da operacao, o valor monetario envolvido e o tile relevante (por exemplo,
+ * onde exibir o marcador de erro ou tocar o som). A macro DEF_CMD_TRAIT registra
+ * as flags de cada comando: CommandFlag::AllTiles permite execucao em qualquer
+ * tile, CommandFlag::Auto limpa objetos removiveis, e CommandFlag::NoTest em
+ * LevelLand evita dupla limpeza na fase de simulacao. Callbacks como CcTerraform
+ * recebem automaticamente os elementos desempacotados dessa tupla apos a execucao.
+ */
 std::tuple<CommandCost, Money, TileIndex> CmdTerraformLand(DoCommandFlags flags, TileIndex tile, Slope slope, bool dir_up);
 std::tuple<CommandCost, Money, TileIndex> CmdLevelLand(DoCommandFlags flags, TileIndex tile, TileIndex start_tile, bool diagonal, LevelMode lm);
 

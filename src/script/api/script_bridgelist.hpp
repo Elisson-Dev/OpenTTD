@@ -12,6 +12,18 @@
 
 #include "script_list.hpp"
 
+/* [ESTUDO - ESPECIALIZACAO DE LISTAS POR CONSTRUTOR (@ingroup ScriptList)]
+ * Este cabecalho exemplifica o padrao de colecoes da API Squirrel do OpenTTD: todas
+ * as listas de entidades derivam de `ScriptList` (um mapa ordenado item -> valor com
+ * filtragem, ordenacao e iteracao integradas) e diferem apenas pelo construtor que
+ * define o conjunto inicial de itens.
+ * - Heranca publica sem sobrescrita de metodos: `ScriptBridgeList` e
+ *   `ScriptBridgeList_Length` herdam integralmente a interface de `ScriptList`
+ *   (`Valuate`, `Sort`, `KeepTop`, `Next`, etc.), evitando duplicacao de comportamento.
+ * - A anotacao Doxygen `@ingroup ScriptList` agrupa todas essas subclasses especializadas
+ *   em uma unica secao de documentacao para autores de AIs e Game Scripts.
+ */
+
 /**
  * Create a list of bridges types.
  * @api ai game

@@ -7,6 +7,19 @@
 
 /** @file string_type.h Types for strings. */
 
+/*
+ * [ESTUDO - INTERNACIONALIZAÇÃO (i18n) & C++20: Direção de Texto e Hash Transparente]
+ * O OpenTTD é traduzido para mais de 60 idiomas — incluindo idiomas escritos da
+ * direita para a esquerda (RTL, como Árabe e Hebraico) misturados com números e
+ * nomes da esquerda para a direita (LTR).
+ *
+ * Este arquivo define:
+ * - Códigos de controle bidirecional Unicode (`CHAR_TD_LRM`, `CHAR_TD_RLM`, ...);
+ * - Filtros de entrada para caixas de texto (`CharSetFilter`: só números, hex...);
+ * - Opções de sanitização de strings vindas da rede/savegames (`StringValidationSettings`);
+ * - `StringHash`: um truque moderno de C++20 para buscas sem alocação em mapas!
+ */
+
 #ifndef STRING_TYPE_H
 #define STRING_TYPE_H
 
@@ -60,6 +73,16 @@ using StringValidationSettings = EnumBitSet<StringValidationSetting, uint8_t>;
 /** Type for a list of strings. */
 typedef std::vector<std::string> StringList;
 
+/*
+ * [ESTUDO - C++20 PERFORMANCE: Busca Heterogênea (`using is_transparent = void;`)]
+ * Problema clássico em C++: imagine um `std::unordered_map<std::string, int>`.
+ * Se você tem uma `std::string_view sv` e chama `mapa.find(sv)`, por padrão o
+ * C++ cria uma `std::string` temporária na heap só para fazer a busca!
+ *
+ * Ao passar `StringHash` (com o marcador `using is_transparent = void;`) para o
+ * `unordered_map`, o C++20 habilita **busca heterogênea**: `mapa.find(sv)` calcula
+ * o hash diretamente da `std::string_view` com **ZERO alocações de memória**!
+ */
 /** Helper to provide transparent hashing for string types in e.g. std::unordered_map. */
 struct StringHash {
 	using hash_type = std::hash<std::string_view>;

@@ -24,6 +24,20 @@ std::string _hotkeys_file;
  * List of all HotkeyLists.
  * This is a pointer to ensure initialisation order with the various static HotkeyList instances.
  */
+/* [ESTUDO - PARSING ZERO-COPY, OPTIONAL E ORDEM DE INICIALIZACAO ESTATICA]
+ * Este modulo gerencia o registro, a leitura e a serializacao dos atalhos de teclado (hotkeys)
+ * de todas as janelas do OpenTTD a partir do arquivo de configuracao INI.
+ * Conceitos de C++17 e arquitetura em destaque:
+ * 1) Static Initialization Order Fiasco: `_hotkey_lists` e um ponteiro bruto inicializado sob
+ *    demanda (em vez de um `std::vector` estatico direto) para evitar comportamento indefinido
+ *    quando objetos estaticos `HotkeyList` de varios .cpp se registram antes da `main()`.
+ * 2) Parsing sem copias: `std::string_view` e `StringConsumer` fatiam expressoes como
+ *    "CTRL+F1,ALT+X" por separadores ('+', ',') sem alocar `std::string` temporarias.
+ * 3) Tratamento explicito de falha: `std::optional<uint16_t>` (C++17) substitui codigos magicos
+ *    de erro ao validar teclas, retornando `std::nullopt` para entradas invalidas.
+ * 4) Bitmasks: operadores bit-a-bit (`|`, `&`, `~`) empacotam modificadores (`WKC_SPECIAL_KEYS`)
+ *    e a tecla base dentro de um unico inteiro compacto de 16 bits (`uint16_t`).
+ */
 static std::vector<HotkeyList*> *_hotkey_lists = nullptr;
 
 /** String representation of a keycode */

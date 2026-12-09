@@ -12,6 +12,27 @@
 
 #include "core/network_game_info.h"
 
+/* [ESTUDO - MODELO DE DADOS DA LISTA DE SERVIDORES E INICIALIZACAO DE MEMBROS]
+ * Este cabecalho define o modelo de dados que alimenta a janela "Multiplayer"
+ * do OpenTTD: cada servidor exibido na tabela corresponde a um objeto
+ * `NetworkGame` guardado em `_network_game_list`.
+ *
+ * Conceitos de C++ em destaque:
+ * - `enum class NetworkGameStatus : uint8_t` (C++11): enum com escopo forte e
+ *   tipo subjacente de 1 byte. Obriga escrever `NetworkGameStatus::Offline`,
+ *   evitando colisao de nomes e economizando memoria na struct.
+ * - Inicializadores padrao de membros (Default Member Initializers, C++11):
+ *   campos como `info{}`, `status = NetworkGameStatus::Offline`, `manually = false`
+ *   e `version = 0` ja recebem valores seguros diretamente na declaracao da
+ *   struct, garantindo que nenhum construtor deixe campos com lixo de memoria.
+ * - `std::vector<std::unique_ptr<NetworkGame>>`: guardar ponteiros inteligentes
+ *   em vez de `std::vector<NetworkGame>` garante "estabilidade de ponteiro" —
+ *   mesmo que o vetor realoque ao crescer, ponteiros `NetworkGame *` mantidos
+ *   pela interface grafica ou por queries continuam validos ate a remocao explicita.
+ * - `extern`: declara variaveis globais definidas em `network_gamelist.cpp`,
+ *   evitando multiplas definicoes durante a etapa de linkagem.
+ */
+
 /** The status a server can be in. */
 enum class NetworkGameStatus : uint8_t {
 	Offline, ///< Server is offline (or cannot be queried).

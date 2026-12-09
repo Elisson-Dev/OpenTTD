@@ -14,6 +14,21 @@
 #include "newgrf_callbacks.h"
 #include "tile_type.h"
 
+/* [ESTUDO - INTERFACE DE CANAIS NEWGRF E ARRAY INDEXADO POR ENUM]
+ * Este header declara a tabela global e as funcoes publicas para consultar sprites customizados
+ * de recursos hidricos (canais, rios, eclusas e diques) definidos por pacotes NewGRF.
+ *
+ * Conceitos de C++ e arquitetura em destaque:
+ * 1. Inicializacao padrao de membros (default member initializers, C++11+): na struct
+ *    WaterFeature, ponteiros sao inicializados como nullptr e bitsets com {}, evitando lixo de
+ *    memoria e simplificando a construcao padrao.
+ * 2. EnumIndexArray<WaterFeature, CanalFeature, CanalFeature::End>: container tipado que
+ *    substitui arrays C brutos e so aceita chaves do enum CanalFeature, prevenindo erros de
+ *    indice fora dos limites ou conversoes implicitas de inteiros.
+ * 3. Declaracao extern de _water_feature separa a interface (.h) da definicao unica (.cpp),
+ *    mantendo a ODR (One Definition Rule).
+ */
+
 /** Information about a water feature. */
 struct WaterFeature {
 	const SpriteGroup *group = nullptr; ///< Sprite group to start resolving.

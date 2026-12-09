@@ -13,6 +13,22 @@
 #include "network_internal.h"
 #include "core/tcp_listen.h"
 
+/* [ESTUDO - HERANCA MULTIPLA, CRTP E POOL DE CONEXOES NO SERVIDOR]
+ * Enquanto o cliente tem apenas uma conexao (`MyClient`), o servidor precisa
+ * administrar dezenas de clientes simultaneos. `ServerNetworkGameSocketHandler`
+ * (apelidado de `NetworkClientSocket`) combina tres bases via heranca multipla:
+ * 1. `NetworkClientSocketPool::PoolItem<&_networkclientsocket_pool>`: integra
+ *    cada socket conectado ao Pool de memoria do OpenTTD (`Pool<..., 8, ...>`),
+ *    que gerencia alocacao, indices `ClientPoolID` e iteracao segura.
+ * 2. `NetworkGameSocketHandler`: fornece o protocolo de envio/recebimento de
+ *    pacotes de jogo e os metodos virtuais `ReceiveClient*`.
+ * 3. `TCPListenHandler<ServerNetworkGameSocketHandler, ...>`: usa o idioma
+ *    CRTP (Curiously Recurring Template Pattern), onde a propria classe derivada
+ *    e passada como parametro de template para a base! Assim a base de escuta
+ *    TCP consegue chamar metodos estaticos como `AcceptConnection`,
+ *    `AllowConnection` e `GetName` sem custo de despacho virtual.
+ */
+
 class ServerNetworkGameSocketHandler;
 /** Make the code look slightly nicer/simpler. */
 typedef ServerNetworkGameSocketHandler NetworkClientSocket;
@@ -49,6 +65,20 @@ protected:
 	NetworkRecvStatus SendEnableEncryption();
 
 public:
+	/* [ESTUDO - MAQUINA DE ESTADOS DO SERVIDOR E SINCRONIZACAO POR FRAMES]
+	 * Cada cliente conectado percorre `ClientStatus` no lado do servidor, indo
+	 * da autenticacao (`AuthGame`), checagem de NewGRFs e fila de download do
+	 * mapa (`MapWait` -> `Map` -> `DoneMap`) ate alcancar o frame atual da
+	 * simulacao (`PreActive` -> `Active`).
+	 *
+	 * - `CommandQueue outgoing_queue{}`: no multiplayer deterministico (lockstep)
+	 *   do OpenTTD, o servidor nao transmite o estado inteiro do mapa a cada
+	 *   instante; ele coleta comandos dos jogadores e os distribui sincronizados
+	 *   por numero de frame (`SendFrame`, `SendCommand`, `SendSync`).
+	 * - `std::string_view reason = {}` em `SendError`: valor padrao vazio com
+	 *   sintaxe de inicializacao uniforme `{}`, evitando alocar `std::string`
+	 *   quando nenhuma mensagem extra de erro precisa ser enviada.
+	 */
 	/** Status of a client */
 	enum class ClientStatus : uint8_t {
 		Inactive, ///< The client is not connected nor active.

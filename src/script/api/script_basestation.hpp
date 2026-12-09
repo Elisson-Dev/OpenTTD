@@ -15,6 +15,20 @@
 #include "script_date.hpp"
 #include "../../station_type.h"
 
+/* [ESTUDO - CLASSE BASE DE API E CONSTANTES STATIC CONSTEXPR]
+ * `ScriptBaseStation` modela a interface comum entre `ScriptStation` e `ScriptWaypoint`
+ * na API Squirrel, espelhando a heranca do motor interno (`Station` e `Waypoint` derivam
+ * de `BaseStation`) para evitar duplicacao de metodos de nome, dono, posicao e data.
+ * - `static constexpr StationID`: constantes avaliadas em tempo de compilacao (C++11/17)
+ *   para sentinelas fortemente tipadas (`STATION_NEW`, `STATION_JOIN_ADJACENT` e
+ *   `STATION_INVALID` via metodo constexpr `StationID::Invalid()`).
+ * - Controle de visibilidade por anotacao Doxygen: `@api ai game` expoe a classe a ambos
+ *   os tipos de script, enquanto `@api -ai` em `GetOwner()` restringe esse metodo apenas
+ *   a Game Scripts (evitando que AIs consultem donos fora do seu escopo).
+ * - `std::optional<std::string>` e `Text *`: combinam seguranca de tipos moderna com o
+ *   suporte polimorfico a strings brutas ou objetos `ScriptText` traduziveis.
+ */
+
 /**
  * Base class for stations and waypoints.
  * @api ai game

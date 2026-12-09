@@ -23,6 +23,19 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - SERIALIZAÇÃO DE IAS E COMPATIBILIDADE DE VERSÃO]
+ * Este arquivo gerencia a persistência das configurações e do estado em execução
+ * das IAs (scripts) no chunk "AIPL" via herança de ChunkHandler (ChunkType::Table).
+ * - Descritores declarativos (SaveLoad::String / SaveLoad::Variable<VarFileType::...>):
+ *   mapeiam campos de savegame para variáveis static de linkage interna (_ai_saveload_*),
+ *   que atuam como buffer intermediário entre o disco e os objetos AIConfig.
+ * - Versionamento embutido: parâmetros SaveLoadVersion controlam em quais versões
+ *   cada campo existe (ex.: is_random apenas entre SplitLoadWaitCounters e AILocalConfig).
+ * - C++ moderno e robustez: usa std::nullopt (std::optional, C++17) para representar
+ *   "IA aleatória", std::make_unique<AIConfig>() para posse exclusiva na companhia e
+ *   fallback gracioso quando a IA ou versão salva não está mais instalada localmente.
+ */
+
 static std::string _ai_saveload_name;
 static int         _ai_saveload_version;
 static std::string _ai_saveload_settings;

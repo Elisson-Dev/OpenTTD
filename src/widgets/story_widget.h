@@ -11,6 +11,19 @@
 #ifndef WIDGETS_STORY_WIDGET_H
 #define WIDGETS_STORY_WIDGET_H
 
+/* [ESTUDO - CONTRATO DO LIVRO DE HISTORIA (GAME SCRIPTS)]
+ * Define os widgets da janela de Livro de Historia (StoryBookWindow), que
+ * apresenta paginas dinamicas de narrativa, tutoriais e metas criadas por
+ * Game Scripts.
+ * - Paginacao + rolagem virtual: separa a navegacao entre paginas (seletor
+ *   dropdown `WID_SB_SEL_PAGE` e botoes `PREV`/`NEXT`) da exibicao do
+ *   conteudo da pagina atual (`WID_SB_PAGE_PANEL` + `WID_SB_SCROLLBAR`).
+ * - Desacoplamento de conteudo: o header declara apenas a moldura fixa da
+ *   janela; os elementos internos de cada pagina (texto, metas, referencias
+ *   de veiculos/locais e botoes de script) sao renderizados dinamicamente
+ *   a partir do estado de `StoryPage` em tempo de execucao.
+ */
+
 /** Widgets of the #GoalListWindow class. */
 enum StoryBookWidgets : WidgetID {
 	WID_SB_CAPTION,   ///< Caption of the window.

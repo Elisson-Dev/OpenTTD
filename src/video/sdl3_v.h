@@ -12,6 +12,16 @@
 
 #include "video_driver.hpp"
 
+/* [ESTUDO - DRIVER DE VIDEO SDL3, TEMPLATE METHOD E FORWARD DECLARATION]
+ * VideoDriver_SDL_Base e a classe base abstrata dos drivers de video baseados em SDL3.
+ * Ela concentra toda a infraestrutura compartilhada: criacao da janela, captura de eventos
+ * de teclado/mouse (PollEvent/InputLoop), controle de regiao suja (dirty_rect), modo de
+ * entrada de texto (edit_box_focused) e taxas de atualizacao do monitor.
+ * - Forward declaration em "struct SDL_Window *sdl_window": declara o tipo ponteiro sem
+ *   precisar incluir <SDL3/SDL.h> neste cabecalho, reduzindo acoplamento e tempo de compilacao.
+ * - Parametros padrao no construtor (uses_hardware_acceleration = false, ...): permitem que
+ *   subclasses informem suas capacidades a classe base VideoDriver de forma declarativa.
+ */
 /** The SDL video driver. */
 class VideoDriver_SDL_Base : public VideoDriver {
 public:
@@ -64,6 +74,16 @@ protected:
 
 	void ClientSizeChanged(int w, int h, bool force);
 
+	/* [ESTUDO - METODOS VIRTUAIS PUROS (= 0) E PONTE C PARA EMSCRIPTEN]
+	 * Os metodos com '= 0' (AllocateBackingStore, GetVideoPointer, ReleaseVideoPointer) tornam
+	 * VideoDriver_SDL_Base uma classe abstrata (padrao Template Method): ela define o fluxo
+	 * geral do loop principal e delega apenas a alocacao e apresentacao do framebuffer as
+	 * subclasses concretas (software padrao ou OpenGL).
+	 * - #ifdef __EMSCRIPTEN__: ao compilar o OpenTTD para navegador (WebAssembly), o loop
+	 *   principal precisa ser registrado via callback estilo C (funcao sem ponteiro 'this').
+	 *   O metodo static EmscriptenLoop(void *self) converte o ponteiro opaco de volta para
+	 *   VideoDriver_SDL_Base* e invoca o metodo de instancia LoopOnce().
+	 */
 	/**
 	 * (Re-)create the backing store.
 	 * @param w The width of the window.

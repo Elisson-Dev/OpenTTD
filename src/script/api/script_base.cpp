@@ -13,6 +13,19 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - GERACAO DETERMINISTICA DE ALEATORIEDADE E CLAMPING DE TIPOS]
+ * `ScriptBase` fornece utilitarios fundamentais de aleatoriedade para scripts, usando o
+ * gerador pseudoaleatorio isolado da instancia (`ScriptObject::GetRandomizer()`), o que
+ * evita dessincronizacao (desync) em partidas multiplayer e mantem replays reproduziveis.
+ * - `Clamp<SQInteger>(..., 0, UINT32_MAX)`: funcao template que restringe valores de
+ *   64 bits vindos do Squirrel ao intervalo valido de `uint32_t` aceito pelo PRNG interno.
+ * - Sobrecargas `*Item(SQInteger, ...)` (parametro sem nome, indicando argumento ignorado
+ *   intencionalmente sem gerar warning do compilador): permitem passar esses metodos como
+ *   valuators em `ScriptList::Valuate()`, que sempre injeta o ID do item como 1o parametro.
+ * - `EnforcePrecondition(false, out <= max)`: macro de contrato que aborta com retorno
+ *   seguro e registra erro de pre-condicao na API se a probabilidade for invalida.
+ */
+
 /* static */ SQInteger ScriptBase::Rand()
 {
 	return ScriptObject::GetRandomizer().Next();

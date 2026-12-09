@@ -15,6 +15,17 @@
 #include "source_type.h"
 #include "misc/endian_buffer.hpp"
 
+/* [ESTUDO - COMANDO DE SUBSIDIO E SERIALIZACAO ENDIAN-SAFE]
+ * Este cabecalho declara o comando CmdCreateSubsidy e o registra via macro
+ * DEF_CMD_TRAIT (padrao Command aliado a traits em tempo de compilacao),
+ * associando-o ao enumerador Commands::CreateSubsidy, a flag CommandFlag::Deity
+ * (restrito a scripts de jogo/servidor) e a categoria CommandType::OtherManagement.
+ * Alem disso, define sobrecargas inline de operator<< (template parametrizado
+ * por container e iterador em EndianBufferWriter) e operator>> (EndianBufferReader)
+ * para serializar e desserializar Source (id e type) de modo independente de
+ * endianness, permitindo que argumentos compostos trafeguem com seguranca pela
+ * rede no modo multiplayer e na fila de comandos do OpenTTD.
+ */
 CommandCost CmdCreateSubsidy(DoCommandFlags flags, CargoType cargo_type, Source src, Source dst);
 
 DEF_CMD_TRAIT(Commands::CreateSubsidy, CmdCreateSubsidy, CommandFlag::Deity, CommandType::OtherManagement)

@@ -7,6 +7,16 @@
 
 /** @file townname_func.h %Town name generator stuff. */
 
+/* [ESTUDO - CABEÇALHO DE FUNÇÕES (*_FUNC.H) E PARÂMETROS PADRÃO]
+ * Seguindo a convenção modular do OpenTTD, townname_func.h declara apenas as
+ * operações (enquanto townname_type.h guarda os tipos), reduzindo dependências de
+ * compilação em arquivos que só precisam de tipos ou só chamam funções.
+ * - Sobrecarga de GetTownName(): permite gerar um nome tanto diretamente a partir
+ *   de um ponteiro const Town * quanto de parâmetros + semente antes da criação.
+ * - Argumentos padrão (TownNames *town_names = nullptr) tornam opcional o cache de
+ *   unicidade em lote usado na geração de mundos em VerifyTownName e GenerateTownName.
+ */
+
 #ifndef TOWNNAME_FUNC_H
 #define TOWNNAME_FUNC_H
 

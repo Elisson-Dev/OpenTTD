@@ -14,6 +14,18 @@
 #include "../../cargotype.h"
 #include "../../linkgraph/linkgraph_type.h"
 
+/* [ESTUDO - PONTE ENTRE ENUM CLASS / ENUMBITSET DO MOTOR E ENUMS DA API]
+ * `ScriptCargo` ilustra como a camada de API adapta tipos modernos e fortemente tipados
+ * do nucleo C++ do OpenTTD para `enum` tradicionais exigidos pela exportacao Squirrel.
+ * - `CargoClass` usa inicializacao por chaves e `.base()` (`::CargoClasses{...}.base()`)
+ *   para extrair o valor numerico de mascara de bits de cada flag do `EnumBitSet` interno.
+ * - `TownEffect` e `DistributionType` usam `to_underlying(...)` (equivalente ao C++23
+ *   `std::to_underlying`) para converter `enum class` internos em constantes inteiras sem
+ *   casts estilo C frageis, mantendo sincronismo automatico em tempo de compilacao.
+ * - A fachada e puramente de leitura (`static`), permitindo que AIs descubram propriedades
+ *   genericas de cargas (classe, efeito urbano, peso, renda) compativeis com qualquer NewGRF.
+ */
+
 /**
  * Class that handles all cargo related functions.
  * @api ai game

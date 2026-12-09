@@ -13,6 +13,20 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - DETECCAO DE CPU EM TEMPO DE EXECUCAO, ASSEMBLY INLINE E PIC]
+ * Para habilitar otimizacoes de hardware (como blitters SSE/AVX) sem quebrar em
+ * maquinas antigas, o OpenTTD consulta recursos da CPU em runtime via `HasCPUIDFlag`.
+ *
+ * Conceitos de baixo nivel e portabilidade demonstrados aqui:
+ * - Compilacao condicional (`#if`/`#elif`) seleciona `__cpuid` no MSVC, assembly inline
+ *   (`__asm__ __volatile__`) no GCC/Clang x86/x86_64, ou macros de compilacao no Elbrus.
+ * - Em i386 com PIC (`__PIC__`, Position-Independent Code), o registrador `EBX` guarda
+ *   o ponteiro da GOT (Global Offset Table); por isso o codigo salva/restaura `EBX` com
+ *   `xchgl %%ebx, %1` ao redor da instrucao `cpuid`.
+ * - Em arquiteturas sem CPUID (como ARM), `CPUIDArray info{};` (`std::array<int, 4>`)
+ *   permanece zerado, fazendo `HasCPUIDFlag` retornar `false` de forma segura e portavel.
+ */
+
 /** Container for CPUID information. */
 using CPUIDArray = std::array<int, 4>;
 

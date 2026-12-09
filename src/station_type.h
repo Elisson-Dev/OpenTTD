@@ -7,6 +7,15 @@
 
 /** @file station_type.h Types related to stations. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO]
+ * Define o identificador `StationID`, tipos de terminais (`StationType`), áreas de captação
+ * (`CA_BUS`, `CA_TRAIN`, `CA_DOCK`) e o bitset `StationFacilities`: uma ÚNICA estação do OpenTTD
+ * pode combinar terminal de trem + ponto de ônibus + porto + aeroporto sob o mesmo `StationID`!
+ * Repare no final em `std::set<Station *, StationCompare>`: como ponteiros na RAM têm ordem
+ * arbitrária (não-determinística), passamos um comparador customizado (`StationCompare`, um functor)
+ * para manter o conjunto sempre em ordem determinística (vital no multiplayer!).
+ */
 #ifndef STATION_TYPE_H
 #define STATION_TYPE_H
 

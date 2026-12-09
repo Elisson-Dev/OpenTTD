@@ -14,6 +14,19 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - LIGACAO INTERNA (STATIC), GUARD DE REDE E TIPOS FORTES]
+ * `ScriptClient` expoe informacoes somente leitura de clientes conectados em partidas
+ * multiplayer (nome, companhia atual e data de entrada), encapsulando `NetworkClientInfo`.
+ * - Funcao auxiliar com ligacao interna (`static NetworkClientInfo *FindClientInfo`):
+ *   visivel apenas nesta unidade de traducao, centraliza o guard contra `CLIENT_INVALID`
+ *   e contra jogos single-player (`!_networking`), evitando repeticao nos 4 metodos publicos.
+ * - Ponte segura de tipos: converte `ScriptClient::ClientID` para `::ClientID`, traduz
+ *   `client_playas` com `ScriptCompany::ToScriptCompanyID()` e desempacota o tipo forte
+ *   de data via `.base()` em `GetJoinDate()`.
+ * - Retornos seguros de erro: usa `std::optional<std::string>` (`std::nullopt`) em
+ *   `GetName()` e sentinelas tipadas (`CLIENT_INVALID`, `COMPANY_INVALID`, `DATE_INVALID`).
+ */
+
 /**
  * Finds NetworkClientInfo given client-identifier,
  *  is used by other methods to resolve client-identifier.

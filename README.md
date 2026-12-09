@@ -1,5 +1,10 @@
 # OpenTTD
 
+> **[ESTUDO — AVISO DE CÓPIA MODIFICADA PARA FINS DIDÁTICOS (GPLv2, Seção 2.a)]**
+> - **Aviso de modificação e data:** Este repositório é uma **cópia derivada/anotada** do OpenTTD oficial, modificada em **2026-12-08** com a adição de comentários didáticos em Português (PT-BR) marcados com `[ESTUDO]` em **100% dos arquivos de código próprio em `src/`** (1.288 arquivos C/C++/ObjC++, excluindo `src/3rdparty/` e `src/table/`), além da criação do [GUIA_DE_ESTUDOS.md](./GUIA_DE_ESTUDOS.md). Nenhum código executável nem comentário/licença original foi alterado ou removido.
+> - **Licença e garantia (GPLv2, Seções 1 e 2.b):** Em conformidade com [COPYING.md](./COPYING.md), toda esta obra derivada (incluindo os comentários didáticos adicionados e o guia de estudos) permanece licenciada sob a **GNU General Public License version 2.0**, distribuída **sem qualquer garantia**, preservando integralmente os créditos originais ([CREDITS.md](./CREDITS.md)), as licenças de terceiros listadas na seção 3.0 e o texto inalterado de [COPYING.md](./COPYING.md).
+> - **Por onde começar a estudar:** Abra o [GUIA_DE_ESTUDOS.md](./GUIA_DE_ESTUDOS.md) (trilha progressiva com 314 itens / 300 etapas) ou busque diretamente por `git grep "\[ESTUDO"` no código-fonte.
+
 ## Table of contents
 
 - 1.0) [About](#10-about)
@@ -25,6 +30,8 @@ It attempts to mimic the original game as closely as possible while extending it
 
 OpenTTD is licensed under the GNU General Public License version 2.0, but includes some 3rd party software under different licenses.
 See the section ["Licensing"](#30-licensing) below for details.
+
+> **[ESTUDO — Arquitetura e Histórico]** O OpenTTD é um caso real de engenharia reversa limpa e evolução contínua em C++20/23 de um jogo clássico de 1995. Ao longo do código comentado em `src/`, você verá desde o loop principal (`src/openttd.cpp`) até o motor de simulação determinístico para multiplayer (*Lockstep*).
 
 ## 1.1) Downloading OpenTTD
 
@@ -61,6 +68,8 @@ We'll keep support going on old platforms as long as someone is interested in su
 We guarantee that every revision of OpenTTD will be able to load savegames from every older revision (excepting where the savegame is corrupt).
 Please report a bug if you find a save that doesn't load.
 
+> **[ESTUDO — Portabilidade e Compatibilidade Retroativa no Código]** A camada multiplataforma vive em `src/os/` (Unix, Windows, macOS, Emscripten) e nos drivers abstratos (`src/video/`, `src/sound/`, `src/music/`). Já a garantia de carregar savegames de mais de 20 anos atrás está implementada em `src/saveload/` e nas tabelas legadas `src/saveload/compat/` via descritores declarativos versionados.
+
 ## 1.4) Installing and running OpenTTD
 
 OpenTTD is usually straightforward to install, but for more help the wiki [includes an installation guide](https://wiki.openttd.org/en/Manual/Installation).
@@ -82,6 +91,8 @@ OpenMSX for music can be found at:
 
 Please follow the readme of these packages about the installation procedure.
 The Windows installer can optionally download and install these packages.
+
+> **[ESTUDO — Pacotes Base (`BaseMedia`)]** O carregamento, descoberta dentro de `.tar` e verificação MD5 dos pacotes OpenGFX, OpenSFX e OpenMSX são implementados via templates CRTP e *Type Traits* em `src/base_media_base.h`, `src/base_media_graphics.h` e `src/base_media_music.h`.
 
 ### 1.4.2) Original Transport Tycoon Deluxe graphics and sound files
 
@@ -119,6 +130,11 @@ OpenTTD has the ability to load plugins to integrate with Social Platforms like 
 To enable such integration, the plugin for the specific platform has to be downloaded and stored in the `social_integration` folder.
 
 See [OpenTTD's website](https://www.openttd.org), under Downloads, for what plugins are available.
+
+> **[ESTUDO — Mods, BaNaNaS e Plugins Sociais no Código]**
+> - **Conteúdo online (BaNaNaS):** cliente híbrido TCP/HTTP com grafo reverso de dependências em `src/network/network_content.h`.
+> - **Mods (NewGRF) e Scripts:** motor modular em `src/newgrf/` e VM Squirrel sandboxed em `src/script/`, `src/ai/` e `src/game/`.
+> - **Integração Social (GPLv2):** para manter o núcleo 100% livre (GPLv2) sem linkar SDKs proprietários (Steam/Discord/GOG), o jogo usa plugins carregados dinamicamente via `src/library_loader.h` e `src/social_integration.h`.
 
 ### 1.6) OpenTTD directories
 
@@ -163,6 +179,8 @@ Good bug reports are very helpful.  We have a [guide to reporting bugs](./CONTRI
 Desyncs in multiplayer are complex to debug and report (some software development skils are required).
 Instructions can be found in [debugging and reporting desyncs](./docs/debugging_desyncs.md).
 
+> **[ESTUDO — Por que Desyncs Acontecem?]** No modelo *Deterministic Lockstep* (`src/network/`), apenas os comandos do jogador (`src/command.cpp`) trafegam pela rede, e cada máquina simula o mundo inteiro localmente. Por isso o código evita ponto flutuante na simulação (`src/core/math_func.cpp`), usa PRNG determinístico (`src/core/random_func.hpp`) e valida caches periodicamente (`src/debug.h`, `src/network/network_server.h`).
+
 ### 2.4) Translating
 
 OpenTTD is translated into many languages.  Translations are added and updated via the [online translation tool](https://translator.openttd.org).
@@ -202,6 +220,11 @@ See `src/3rdparty/openttd_social_integration_api/LICENSE` for the complete licen
 
 The atomic datatype support detection in `cmake/3rdparty/llvm/CheckAtomic.cmake` is licensed under the Apache 2.0 license.
 See `cmake/3rdparty/llvm/LICENSE.txt` for the complete license text.
+
+> **[ESTUDO — Respeito ao Licenciamento (`COPYING.md` e `3rdparty/`)]**
+> - O texto da licença em [COPYING.md](./COPYING.md) **não foi modificado**, respeitando a cláusula *"changing it is not allowed"*.
+> - As bibliotecas de terceiros em `src/3rdparty/` (Squirrel, MD5, `{fmt}`, nlohmann/json, OpenGL, Catch2, ICU, Monocypher, Social Integration API) mantêm integralmente seus arquivos originais e respectivas licenças (Zlib, MIT, Boost, Unicode, BSD-2/CC-0) sem modificações.
+> - Todos os comentários `[ESTUDO]` adicionados neste repositório seguem a licença **GPLv2** do OpenTTD e não conferem endosso oficial do time upstream (OpenTTD Team).
 
 ## 4.0) Credits
 

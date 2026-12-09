@@ -7,6 +7,15 @@
 
 /** @file timer_window.h Definition of the Window system. */
 
+/*
+ * [ESTUDO - GUI & `<chrono>`: Timers Independentes da Simulação (`TimerWindow`)]
+ * Animações de interface, rolagem de listas e o cursor piscando em caixas de
+ * texto (`TIMER_BLINK_INTERVAL{450}` = 450 ms) precisam continuar rodando
+ * suavemente mesmo quando o jogo está pausado ou no menu principal — e NUNCA
+ * interferem no determinismo da simulação!
+ * Por isso `TimerWindow` é um relógio separado exclusivo do sistema de janelas.
+ */
+
 #ifndef TIMER_WINDOW_H
 #define TIMER_WINDOW_H
 

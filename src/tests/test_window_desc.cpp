@@ -18,6 +18,25 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - AUTO-REGISTRO DE JANELAS, TESTES ORIENTADOS A DADOS E FIXTURES]
+ * Este arquivo faz uma auditoria automatica em TODAS as definicoes de janelas
+ * (`WindowDesc`) registradas no OpenTTD, garantindo integridade estrutural da
+ * interface grafica sem precisar abrir cada janela manualmente no jogo.
+ *
+ * Conceitos importantes de C++ e engenharia de testes presentes aqui:
+ * 1) Padrao Self-Registering Global (`_window_descs`): cada `WindowDesc` estatico
+ *    adiciona seu proprio ponteiro a esse vetor global na inicializacao, permitindo
+ *    que os testes descubram automaticamente todas as janelas existentes.
+ * 2) Testes parametrizados com `GENERATE(from_range(...))` no Catch2: gera um
+ *    sub-teste para cada `WindowDesc`. `INFO` usa `source_location` (C++20) para
+ *    imprimir exatamente o arquivo e linha da janela que falhou.
+ * 3) `TEST_CASE_METHOD(WindowDescTestsFixture, ...)`: herda de uma classe fixture
+ *    que inicializa `MockEnvironment`, permitindo testar `MakeWindowNWidgetTree`
+ *    com `REQUIRE_NOTHROW` (garantindo ausencia de excecoes) e `std::unique_ptr`.
+ * 4) `IsNWidgetTreeClosed` valida o balanceamento de containers com um contador
+ *    de profundidade (`depth`), análogo a verificar parenteses balanceados.
+ */
+
 /**
  * List of WindowDescs. Defined in window.cpp but not exposed as this unit-test is the only other place that needs it.
  * WindowDesc is a self-registering class so all WindowDescs will be included in the list.

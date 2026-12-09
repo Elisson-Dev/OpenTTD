@@ -24,6 +24,24 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - RASTERIZACAO CORETEXT, UNICODE UTF-16 E RAII NO MACOS]
+ * Este arquivo implementa CoreTextFontCache, integrando o motor tipografico nativo
+ * CoreText/CoreGraphics do macOS ao cache de fontes TrueType do OpenTTD.
+ *
+ * Pontos-chave de C++ e arquitetura:
+ * - RAII sobre APIs C da Apple: handles CoreFoundation/CoreGraphics (CTFontRef,
+ *   CFDataRef, CFStringRef, CGContextRef) sao encapsulados em CFAutoRelease<T>,
+ *   garantindo CFRelease() automatico mesmo em retornos antecipados ou erros.
+ * - Endianness e tabela TrueType: SetFontSize() le o campo lowestRecPPEM (offset 46
+ *   da tabela binaria 'head') convertendo big-endian para host com CFSwapInt16BigToHost.
+ * - Codificacao Unicode: MapCharToGlyph() converte pontos de codigo char32_t fora
+ *   do BMP (>= 0x010000U) em pares substitutos UTF-16 (surrogate pairs) via shifts
+ *   e mascaras bit a bit exigidos por CTFontGetGlyphsForCharacters().
+ * - Pipeline de renderizacao: InternalGetGlyph() desenha o glifo em um bitmap
+ *   alpha-only alinhado a 16 bytes, aplica sombra opcional, codifica via Blitter
+ *   ativo e transfere o buffer final ao cache usando semantica de movimento (std::move).
+ */
+
 CoreTextFontCache::CoreTextFontCache(FontSize fs, CFAutoRelease<CTFontDescriptorRef> &&font, int pixels) : TrueTypeFontCache(fs, pixels), font_desc(std::move(font))
 {
 	this->SetFontSize(pixels);

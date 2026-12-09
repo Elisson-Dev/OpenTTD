@@ -31,6 +31,21 @@
 
 /* This file handles all the admin network commands. */
 
+/* [ESTUDO - PROTOCOLO ADMIN: PUB/SUB, CHRONO MONOTONICO E POSSE DE PACOTES]
+ * Implementa o lado servidor do protocolo de administracao remota, permitindo que
+ * bots e paineis externos recebam eventos do jogo e enviem comandos ao servidor.
+ * - Tabela de capacidades (EnumIndexArray): mapeia cada AdminUpdateType para os
+ *   modos de entrega permitidos (Poll, Automatic, Daily, Weekly, etc.) com indice
+ *   tipado por enum class.
+ * - std::chrono::steady_clock: controla o timeout de autenticacao (10s) usando
+ *   relogio monotonico, imune a saltos no horario do sistema operacional.
+ * - Posse exclusiva com std::unique_ptr<Packet>: cada pacote e alocado via
+ *   std::make_unique, serializado com to_underlying(error) e transferido a fila de
+ *   envio com std::move(p), eliminando vazamentos de memoria.
+ * - Heranca multipla: ServerNetworkAdminSocketHandler combina ciclo de vida em pool
+ *   (PoolItem) com o protocolo de socket (NetworkAdminSocketHandler).
+ */
+
 /** Redirection of the (remote) console to the admin. */
 AdminID _redirect_console_to_admin = AdminID::Invalid();
 

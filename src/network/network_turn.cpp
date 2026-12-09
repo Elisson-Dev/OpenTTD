@@ -15,6 +15,20 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - RELAY TURN, TRANSFERÊNCIA DE SOCKET E INICIALIZAÇÃO EM DUAS FASES]
+ * Implementa o cliente do protocolo TURN do OpenTTD, usado como plano B (relay intermediário)
+ * quando a conexão direta e a travessia STUN entre cliente e servidor falham.
+ * - Inicialização em duas fases: a fábrica estática `Turn()` instancia o handler e enfileira
+ *   o pacote `ClientConnect` com o ticket do Game Coordinator, mas só inicia a conexão TCP
+ *   quando `Connect()` é chamado (após o jogador confirmar o uso de relay na interface).
+ * - Handoff de descritor de socket: em `ReceiveServerConnected()`, o handler move o `SOCKET`
+ *   estabelecido para uma variável local e marca `this->sock = INVALID_SOCKET` antes de entregá-lo
+ *   ao `_network_coordinator_client.ConnectSuccess()`, transferindo a conexão TCP ativa ao jogo
+ *   sem fechá-la no destrutor.
+ * - Segurança de ciclo de vida: `CloseConnection()` e o destrutor invocam `connecter->Kill()`
+ *   para cancelar tentativas pendentes do `NetworkTurnConnecter` e evitar callbacks órfãos.
+ */
+
 /** Connect to the TURN server. */
 class NetworkTurnConnecter : public TCPConnecter {
 private:

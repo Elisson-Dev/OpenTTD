@@ -22,6 +22,22 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - MODO SCREENSAVER, RAII DE TIMERS E RNG LOCAL]
+ * Este modulo implementa o modo screensaver, que alterna periodicamente o
+ * veiculo seguido pela camera principal para exibir o mapa em movimento.
+ * Recursos de C++ e decisoes arquiteturais relevantes:
+ * - "std::unique_ptr<IntervalTimer<TimerGameTick>>" + "std::make_unique":
+ *   controla o ciclo de vida do temporizador por RAII; chamar "_switch_timer.reset()"
+ *   em ExitScreensaverMode() destroi e desregistra o timer automaticamente.
+ * - "InteractiveRandom()" / "InteractiveRandomRange()": usa o gerador aleatorio
+ *   estritamente local (de interface), jamais o RNG de simulacao, garantindo
+ *   que o screensaver nao cause dessincronizacao (desync) em multiplayer.
+ * - "EnumRange(VehicleType::CompanyEnd)", "VehicleTypeIndexArray<uint>" e
+ *   lacos range-based sobre Company::Iterate() e Vehicle::Iterate(): demonstram
+ *   iteracao idiomatica e ponderacao por raiz quadrada (IntSqrt) para equilibrar
+ *   a escolha entre trens, caminhoes, navios e avioes.
+ */
+
 /**
  * Selects a random vehicle, picking the type by the square root of its number of vehicles, then a vehicle uniformly within it.
  *

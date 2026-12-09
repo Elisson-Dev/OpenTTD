@@ -12,6 +12,21 @@
 
 #include "../textfile_type.h"
 
+/* [ESTUDO - CONTRATOS DO BANANAS (DOWNLOAD DE CONTEUDO ONLINE)]
+ * Este arquivo define os IDs das duas janelas do sistema integrado de
+ * distribuição de conteúdo (BaNaNaS): `NetworkContentDownloadStatusWindow`
+ * (progresso assíncrono de download) e `NetworkContentListWindow` (catálogo
+ * pesquisável de NewGRFs, cenários, AIs, Game Scripts e conjuntos base).
+ *
+ * Em `NetworkContentListWidgets : WidgetID`, observe dois padrões da GUI:
+ * - Reserva de faixa em tempo de compilação com `to_underlying`:
+ *   `WID_NCL_SELECT_ALL = WID_NCL_TEXTFILE + to_underlying(TextfileType::ContentEnd)`
+ *   aloca automaticamente os slots consecutivos para README, changelog e licença
+ *   a partir da enumeração tipada em `textfile_type.h`.
+ * - Seletor condicional `#NWID_SELECTION` (`WID_NCL_SEL_ALL_UPDATE`), que
+ *   alterna dinamicamente entre os botões "Selecionar tudo" e "Atualizações".
+ */
+
 /** Widgets of the #NetworkContentDownloadStatusWindow class. */
 enum NetworkContentDownloadStatusWidgets : WidgetID {
 	WID_NCDS_PROGRESS_BAR,  ///< Simple progress bar.

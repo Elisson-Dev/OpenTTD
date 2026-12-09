@@ -14,6 +14,20 @@
 
 class VideoDriver_Cocoa;
 
+/* [ESTUDO - SUBCLASSES APPKIT E PROTOCOLOS DELEGATE NO MACOS (COCOA)]
+ * Declara as classes Objective-C que integram o OpenTTD ao sistema de janelas
+ * do macOS, usando #import <Cocoa/Cocoa.h> (inclusao unica nativa do Obj-C) e
+ * declaracao avancada da classe C++ (class VideoDriver_Cocoa;) para evitar
+ * dependencia circular de cabecalhos.
+ * Arquitetura e padroes Cocoa demonstrados:
+ * - Padrao Delegate e Protocolos (<...>): OTTD_CocoaWindow adota <NSTouchBarDelegate>,
+ *   OTTD_CocoaView implementa <NSTextInputClient> (suporte a IME e acentuacao) e
+ *   conversao entre coordenadas fisicas/virtuais (HiDPI/Retina), enquanto
+ *   OTTD_CocoaWindowDelegate adota <NSWindowDelegate> para interceptar fechamento
+ *   da janela, transicoes de tela cheia e mudancas de escala de monitor.
+ * - Injecao do driver C++: initWithDriver:(VideoDriver_Cocoa *)drv liga eventos do SO ao motor.
+ */
+
 /** Right Mouse Button Emulation enum. */
 enum RightMouseButtonEmulationState {
 	RMBE_COMMAND = 0,

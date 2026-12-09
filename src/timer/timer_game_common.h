@@ -7,6 +7,22 @@
 
 /** @file timer_game_common.h Definition of the common class inherited by both calendar and economy timers. */
 
+/*
+ * [ESTUDO - C++ PHANTOM TYPES (TIPOS FANTASMA): Separando Calendário e Economia!]
+ * Por que `TimerGame<T>` é um template parametrizado por um tipo tag `T`
+ * (`struct Calendar` ou `struct Economy`) que nem sequer tem campos?
+ * É o padrão **Phantom Type**:
+ * - `TimerGameCalendar::Date` usa `DateTag<Calendar>`;
+ * - `TimerGameEconomy::Date` usa `DateTag<Economy>`.
+ * Embora ambos compartilhem 100% do mesmo código (`IsLeapYear`, `DateAtStartOfYear`,
+ * `Trigger`, `Priority`), para o compilador C++ eles são **tipos incompatíveis** —
+ * impedindo passar uma data de Calendário onde se esperava uma data de Economia!
+ *
+ * Repare também em `Priority`: cada subsistema que chama `Random()` na virada de
+ * dia/mês/ano (`Company`, `Industry`, `Town`, `Vehicle`...) recebe uma prioridade
+ * única, ordenada por `TPeriod::operator<=>`, garantindo execução determinística!
+ */
+
 #ifndef TIMER_GAME_COMMON_H
 #define TIMER_GAME_COMMON_H
 

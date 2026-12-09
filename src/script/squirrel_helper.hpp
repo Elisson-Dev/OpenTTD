@@ -16,6 +16,22 @@
 #include "../core/convertible_through_base.hpp"
 #include "squirrel_helper_type.hpp"
 
+/* [ESTUDO - BINDING AUTOMATICO C++/SQUIRREL COM TEMPLATES E CONCEPTS (C++20)]
+ * Este cabecalho implementa a camada de marshaling (conversao automatica de
+ * parametros e retornos) entre funcoes/metodos C++ e a pilha da VM Squirrel,
+ * evitando escrever codigo repetitivo de manipulacao manual da pilha em cada
+ * metodo da API de scripts.
+ *
+ * Recursos de C++ moderno em destaque em `SQConvert::Return<T>` e `Param<T>`:
+ * - Especializacao explicita e parcial de templates de struct (preferidas a
+ *   funcoes porque C++ nao permite especializacao parcial de funcoes).
+ * - Concepts e clausulas `requires` (C++20): `requires std::is_enum_v<T>` e
+ *   `ConvertibleThroughBase` convertem automaticamente qualquer enum ou tipo
+ *   forte (StrongType) via `to_underlying` / `.base()`.
+ * - Bloqueio em tempo de compilacao: especializacoes vazias para `char *` e
+ *   `const char *` impedem o uso acidental de ponteiros C inseguros na API.
+ */
+
 /**
  * Helper to push the class name of a script type onto the Squirrel stack
  * @param vm The virtual machine to push to.
@@ -146,6 +162,15 @@ namespace SQConvert {
 			return data;
 		}
 	};
+
+	/* [ESTUDO - DESEMPACOTAMENTO VARIADICO COM INDEX_SEQUENCE E IF CONSTEXPR]
+	 * `HelperT` extrai em tempo de compilacao o tipo de retorno (`Tretval`) e os
+	 * tipos dos argumentos (`Targs...`) de ponteiros para funcao, metodos e
+	 * metodos `const`. Com `std::index_sequence_for<Targs...>`, expande
+	 * `Param<Targs>::Get(vm, 2 + i)...` para ler cada argumento da pilha Squirrel
+	 * na posicao exata (o indice 1 e o receptor `this`), e usa `if constexpr`
+	 * (C++17) para tratar funcoes `void` sem tentar armazenar um valor de retorno.
+	 */
 
 	/**
 	 * Helper class to recognize the function type (retval type, args) and use the proper specialization

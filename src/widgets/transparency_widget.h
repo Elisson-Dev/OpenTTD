@@ -10,6 +10,19 @@
 #ifndef WIDGETS_TRANSPARENCY_WIDGET_H
 #define WIDGETS_TRANSPARENCY_WIDGET_H
 
+/* [ESTUDO - MAPEAMENTO 1-PARA-1 DE TRANSPARENCIA VIA INTERVALO SEMI-ABERTO]
+ * Define a barra flutuante TransparenciesWindow, que controla transparencia e
+ * invisibilidade (cadeados) de cada camada visual renderizada no mapa.
+ * - Intervalo semi-aberto `[WID_TT_BEGIN, WID_TT_END)`: o alias
+ *   `WID_TT_SIGNS = WID_TT_BEGIN` marca o inicio sem consumir um ID extra,
+ *   permitindo iterar todos os botoes de camada em um unico laco `for`.
+ * - Acoplamento posicional O(1): a ordem dos enumeradores (`SIGNS` ate `TEXT`)
+ *   espelha a ordem de `TransparencyOption`, convertendo um clique diretamente
+ *   em indice de camada via `widget - WID_TT_BEGIN`.
+ * - Painel auxiliar: `WID_TT_BUTTONS` agrupa a linha inferior de botoes que
+ *   alternam invisibilidade permanente (lock) para as mesmas camadas.
+ */
+
 /** Widgets of the #TransparenciesWindow class. */
 enum TransparencyToolbarWidgets : WidgetID {
 	/* Button row. */

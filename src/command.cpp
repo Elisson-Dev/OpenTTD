@@ -7,6 +7,13 @@
 
 /** @file command.cpp Handling of commands. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO]
+ * Implementa a tabela mestra de comandos (`_command_table`) e todas as etapas auxiliares
+ * de `CommandHelperBase` (verificação de pausa, modo teste, cobrança de dinheiro, mensagens
+ * de erro ao jogador e logs para depurar dessincronização no multiplayer).
+ */
+
 #include "stdafx.h"
 #include "landscape.h"
 #include "error.h"
@@ -77,6 +84,14 @@ struct CommandInfo {
 	CommandFlags flags; ///< The (command) flags to that apply to this command
 	CommandType type;   ///< The type of command.
 };
+/*
+ * [ESTUDO - TABELA GERADA EM TEMPO DE COMPILAÇÃO (constexpr + integer_sequence)]
+ * Em vez de manter manualmente uma lista gigantesca de ~150 comandos (onde seria fácil esquecer um
+ * ou colocar fora de ordem), o OpenTTD gera `_command_table` AUTOMATICAMENTE durante a compilação!
+ * - `std::make_integer_sequence<..., Commands::End>` produz a sequência `0, 1, 2, ..., N-1`.
+ * - `MakeCommandsFromTraits` expande `CommandFromTrait<CommandTraits<i...>>()` para cada número `i`,
+ *   montando o array inteiro pronto na memória somente-leitura do executável (zero custo na inicialização!).
+ */
 /* Helpers to generate the master command table from the command traits. */
 template <typename T>
 constexpr CommandInfo CommandFromTrait() noexcept { return { T::name, T::flags, T::type }; };
@@ -128,6 +143,14 @@ std::string_view GetCommandName(Commands cmd)
 	return _command_table[cmd].name;
 }
 
+/*
+ * [ESTUDO - LOOKUP TABLE PROTEGIDA POR static_assert]
+ * Cada comando pertence a uma categoria (`CommandType`), e a tabela `command_type_lookup` mapeia
+ * cada categoria para o nível mínimo de permissão durante pausa (`CommandPauseLevel`).
+ * `static_assert(std::size(command_type_lookup) == to_underlying(CommandType::End));` garante em
+ * tempo de compilação que, se alguém criar uma nova categoria em `CommandType`, não pode esquecer
+ * de adicioná-la nesta tabela!
+ */
 /**
  * Returns whether the command is allowed while the game is paused.
  * @param cmd The command to check.
@@ -187,6 +210,14 @@ void CommandHelperBase::InternalDoAfter(CommandCost &res, DoCommandFlags flags, 
 	}
 }
 
+/*
+ * [ESTUDO - RETORNO MÚLTIPLO (std::tuple) E REGRA DA TECLA SHIFT]
+ * `InternalPostBefore` analisa o estado atual do jogo e devolve 3 booleanos de uma vez:
+ * 1. `err`: se o comando deve ser bloqueado imediatamente (ex.: jogo pausado sem permissão).
+ * 2. `estimate_only`: `true` quando o jogador local segura Shift — roda apenas a fase de teste e
+ *    exibe o custo estimado na tela (`ShowEstimatedCostOrIncome`) sem executar a ação!
+ * 3. `only_sending`: `true` no multiplayer quando estamos apenas enviando o comando ao servidor.
+ */
 /**
  * Decide what to do with the command depending on current game state.
  * @param cmd Command to execute.
@@ -326,6 +357,16 @@ std::tuple<bool, bool, bool> CommandHelperBase::InternalExecuteValidateTestAndPr
 	return { false, IsVisibleSeverity(Facility::Desync, Severity::Error), send_net };
 }
 
+/*
+ * [ESTUDO - VALIDAÇÃO DE CONSISTÊNCIA ENTRE TESTE E EXECUÇÃO]
+ * Repare na linha `assert(res_test.GetCost() == res_exec.GetCost() && res_test.Failed() == res_exec.Failed());`
+ * dentro de `InternalExecuteProcessResult`:
+ * Para qualquer comando comum (sem `CommandFlag::NoTest`), o OpenTTD exige matematicamente que
+ * a simulação de teste produza EXATAMENTE o mesmo custo e o mesmo resultado que a execução real!
+ * Se algum programador errar a lógica do teste, esse `assert` pega o bug imediatamente.
+ * Somente após tudo dar certo é que `SubtractMoneyFromCompany` desconta o dinheiro da empresa
+ * e `UpdateSignalsInBuffer` recalcula os sinais ferroviários afetados.
+ */
 /**
  * Process the result of a command test run and execution run.
  * @param cmd Command that was executed.

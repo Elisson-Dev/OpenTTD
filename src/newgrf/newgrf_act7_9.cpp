@@ -22,6 +22,22 @@
 
 #include "../safeguards.h"
 
+/*
+ * [ESTUDO - ACTIONS 0x07/0x09 (SALTOS CONDICIONAIS) E BITSET DE COMPATIBILIDADE TTDPATCH]
+ * As Actions 0x07 e 0x09 implementam o controle de fluxo condicional dentro de um NewGRF,
+ * permitindo pular sprites ou encerrar o arquivo conforme versão do jogo, clima, estágio
+ * de carregamento, parâmetros do usuário ou recursos ativos (TTDPatch flags).
+ *
+ * Técnicas de C++ e arquitetura evidenciadas neste arquivo:
+ * - Empacotamento de 256 flags booleanas em std::array<uint32_t, 8> (_ttdpatch_flags),
+ *   construído em InitializePatchFlags() com deslocamentos sem sinal (1U << bit) e OR
+ *   bit a bit (|), mapeando configurações reais de _settings_game;
+ * - Mapeamento de índice de bit em GetParamVal() para o parâmetro 0x85: divide *cond_val
+ *   por 32 (0x20) para selecionar a palavra no array e usa resto (%= 0x20) para o bit local,
+ *   verificando limites com std::size(_ttdpatch_flags) e tratando cond_val == nullptr;
+ * - Proteção contra ramificações impossíveis com NOT_REACHED() em switch de enum class.
+ */
+
 /** 32 * 8 = 256 flags. Apparently TTDPatch uses this many.. */
 static std::array<uint32_t, 8> _ttdpatch_flags;
 

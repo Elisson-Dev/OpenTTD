@@ -10,6 +10,19 @@
 #ifndef NETWORK_CORE_HTTP_H
 #define NETWORK_CORE_HTTP_H
 
+/*
+ * [ESTUDO - CLIENTE HTTP ASSINCRONO, CALLBACKS E `std::unique_ptr<char[]>`]
+ * Baixar mods (BaNaNaS) ou enviar pesquisas de telemetria nao pode congelar o
+ * loop do jogo esperando a internet responder. Por isso `NetworkHTTPSocketHandler`
+ * opera de modo assincrono: `Connect(...)` inicia a requisicao (GET se `data`
+ * estiver vazio, POST se houver corpo) e entrega os pedacos recebidos via
+ * interface polimorfica `HTTPCallback` (`OnReceiveData`, `OnFailure`, `IsCancelled`).
+ *
+ * Destaque de gerenciamento de memoria C++:
+ * - `std::unique_ptr<char[]> data`: a versao para arrays (`char[]`) transfere a
+ *   posse exclusiva do buffer alocado para o callback e garante automaticamente
+ *   a chamada de `delete[]` (e nao `delete`), evitando vazamentos de memoria.
+ */
 constexpr int HTTP_429_TOO_MANY_REQUESTS = 429; ///< HTTP error code for when the client is doing too many requests.
 
 /** Callback for when the HTTP handler has something to tell us. */

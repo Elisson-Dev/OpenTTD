@@ -13,6 +13,17 @@
 #include "town_type.h"
 #include "newgrf_spritegroup.h"
 
+/* [ESTUDO - ESCOPO E RESOLVER DE CIDADES NEWGRF]
+ * Declara as classes que acoplam cidades ao mecanismo polimórfico de SpriteGroups
+ * do NewGRF: TownScopeResolver expõe variáveis e armazenamento persistente (PSA)
+ * de uma cidade, enquanto TownResolverObject agrega esse escopo como resolver ativo.
+ * Arquiteturalmente, separa-se o "escopo" (reutilizado por casas, estações e indústrias
+ * como escopo pai) do "objeto resolver" (dono do contexto de avaliação).
+ * Em C++, destaca-se a herança pública com override para despacho dinâmico seguro,
+ * inicialização direta na lista de membros do construtor, forward declaration inline
+ * (const struct GRFFile *) para reduzir dependências de cabeçalho, e a flag readonly
+ * que protege a área persistente contra gravações fora de callbacks autorizados.
+ */
 /**
  * Scope resolver for a town.
  * @note Currently there is no direct town resolver; we only need to get town

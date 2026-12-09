@@ -24,6 +24,21 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - FABRICA ABSTRATA DE DRIVERS, ZERO-COPY PARSING E ROLLBACK]
+ * Este arquivo coordena a descoberta, parametrização e seleção dos drivers de vídeo, som
+ * e música do OpenTTD, baseando-se no padrão *Abstract Factory* com registro global
+ * (`DriverFactoryBase::GetDrivers()` e `CreateInstance()`).
+ * Destaques técnicos e de C++17:
+ * - Parsing sem alocações: `GetDriverParam()` retorna `std::optional<std::string_view>`
+ *   usando `StringConsumer` para extrair opções `chave=valor` sem copiar strings.
+ * - Autoprobe por prioridade decrescente (`priority = 10..1`) e troca transacional via
+ *   `std::move`: o driver anterior (`oldd`) é preservado enquanto `newd->Start({})` é
+ *   testado, restaurando `oldd` se a inicialização falhar.
+ * - Resiliência contra crash de GPU: grava o arquivo sentinela `hwaccel.dat` antes de
+ *   testar aceleração por hardware; se ele ainda existir na execução seguinte, desativa
+ *   `_video_hw_accel` automaticamente e agenda um aviso gráfico ao usuário.
+ */
+
 std::string _ini_videodriver;        ///< The video driver a stored in the configuration file.
 std::vector<Dimension> _resolutions; ///< List of resolutions.
 Dimension _cur_resolution;           ///< The current resolution.

@@ -16,6 +16,22 @@
 
 #include "../safeguards.h"
 
+/*
+ * [ESTUDO - ACTION 0x0E (INIBIÇÃO DE NEWGRFS) E VALIDAÇÃO NO ESTÁGIO SAFETYSCAN]
+ * A Action 0x0E permite que um NewGRF desative outros NewGRFs sabidamente incompatíveis
+ * fornecendo uma lista de GRFIDs. Isso evita conflitos silenciosos quando conjuntos de
+ * veículos ou indústrias sobrescrevem os mesmos recursos.
+ *
+ * Pontos arquiteturais e de C++ presentes neste arquivo:
+ * - Verificação de segurança em estágio dedicado (SafetyScan -> SafeGRFInhibit): se um
+ *   NewGRF tentar desativar qualquer GRFID diferente do próprio, GRFUnsafe(buf) impede que
+ *   ele seja usado como "static NewGRF" (que não pode alterar a simulação em rede);
+ * - Leitura tipada com buf.ReadLabel<GrfID>() e guarda dupla (file != nullptr &&
+ *   file != _cur_gps.grfconfig) em GRFInhibit() para evitar desreferência nula e auto-inibição;
+ * - Diagnóstico rastreável: DisableGrf() retorna um ponteiro GRFError* cujo campo data
+ *   recebe o nome do NewGRF inibidor, explicando ao jogador por que o arquivo foi desativado.
+ */
+
 /* Action 0x0E (GrfLoadingStage::SafetyScan) */
 static void SafeGRFInhibit(ByteReader &buf)
 {

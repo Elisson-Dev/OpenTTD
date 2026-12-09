@@ -45,6 +45,21 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - COMANDOS DE PONTES/TUNEIS, C++20 RANGES/SPAN E CUSTOMIZACAO NEWGRF]
+ * Um dos modulos centrais da simulacao de infraestrutura: gerencia especificacoes
+ * globais de pontes (_bridge[MAX_BRIDGES]), calculo de fundacoes e rampas, custos
+ * progressivos de comprimento, construcao/remocao de pontes e tuneis, desenho dos
+ * pilares/tabuleiros, sinalizacao PBS em tuneis e movimento de veiculos sobre/sob eles.
+ * Recursos de C++20 e boas praticas em destaque logo no topo do arquivo:
+ * - std::ranges::copy(_orig_bridge, std::begin(_bridge)) em ResetBridges(): algoritmo
+ *   moderno de ranges que restaura a tabela base de pontes antes de recarregar NewGRFs.
+ * - std::span<const PalSpriteID> em GetBridgeSpriteTable(): visao nao-proprietaria
+ *   (zero-copy) capaz de retornar tanto um std::vector customizado por NewGRF quanto
+ *   o array estatico padrao (_bridge_sprite_table) sob a mesma interface segura.
+ * - Sobrecarga de MarkBridgeDirty e separacao de helpers static para encapsular a
+ *   logica interna de sprites e offsets por TransportType.
+ */
+
 BridgeSpec _bridge[MAX_BRIDGES]; ///< The specification of all bridges.
 TileIndex _build_tunnel_endtile; ///< The end of a tunnel; as hidden return from the tunnel build command for GUI purposes.
 

@@ -20,6 +20,20 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - MOTOR DE LEITURA LEGADO (TTO/TTD/TTDP): BUFFERING E RLE]
+ * Este arquivo implementa o leitor de baixo nível para savegames clássicos de
+ * Transport Tycoon Original (TTO), TTD e TTDPatch, muito anteriores ao formato atual.
+ * - I/O bufferizado (ReadByteFromFile): lê blocos inteiros com fread() para ls.buffer
+ *   e entrega um byte por vez, evitando o custo de chamadas de sistema por byte.
+ * - Descompressão RLE (Run-Length Encoding) em ReadByte(): interpreta o byte de
+ *   controle como int8_t com sinal — valores negativos repetem o próximo byte
+ *   (-n + 1) vezes; valores não-negativos copiam (n + 1) bytes literais.
+ * - Interpretador orientado a tabela (LoadChunk): percorre descritores OldChunks
+ *   cujos bits empacotados (extraídos com GB) definem a operação (OC_NULL, OC_CHUNK,
+ *   OC_ASSERT), o tipo no arquivo e o tipo em memória; erros de EOF ou offset
+ *   divergente abortam o carregamento lançando std::exception().
+ */
+
 static const int TTO_HEADER_SIZE = 41;
 static const int TTD_HEADER_SIZE = 49;
 /** The size of the checksum in the name/header of the TTD/TTO savegames. */

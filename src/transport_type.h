@@ -10,6 +10,19 @@
 #ifndef TRANSPORT_TYPE_H
 #define TRANSPORT_TYPE_H
 
+/* [ESTUDO - TIPOS FUNDAMENTAIS DE TRANSPORTE E ENUM CLASS TIPADO]
+ * Define dois tipos basicos compartilhados por toda a arquitetura do OpenTTD:
+ * - UnitID (typedef uint16_t): numero sequencial de unidade de veiculo por empresa
+ *   (ex.: "Trem 1", "Onibus 4"), compacto em 16 bits para economizar memoria e rede.
+ * - enum class TransportType : uint8_t: enumeracao fortemente tipada (C++11+) com
+ *   tipo subjacente fixo de 1 byte (uint8_t), evitando conversoes implicitas para int
+ *   e garantindo layout compacto em structs de tiles, pontes, tuneis e veiculos.
+ * O valor sentinela Invalid = 0xFF permite sinalizar ausencia/erro sem usar ponteiros
+ * ou std::optional, mas exige cuidado arquitetural: como o comentario original alerta,
+ * a ordem numerica de Rail e Road esta acoplada ao formato binario de mapa de pontes
+ * e tuneis (GetTileTrackStatus_TunnelBridge), por isso nao deve ser alterada.
+ */
+
 /** Type for the company global vehicle unit number. */
 typedef uint16_t UnitID;
 

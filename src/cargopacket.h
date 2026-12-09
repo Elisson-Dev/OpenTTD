@@ -7,6 +7,16 @@
 
 /** @file cargopacket.h Base class for cargo packets. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO: COMO A CARGA VIAJA PELO MAPA]
+ * Se uma mina produz 500 toneladas de carvão, o jogo NÃO cria 500 objetos separados na memória:
+ * ele agrupa unidades que vieram da mesma origem e no mesmo tempo em um único `CargoPacket` (`count = 500`).
+ * Pacotes podem ser divididos (`Split`), fundidos (`Merge`) e envelhecidos (`periods_in_transit`).
+ *
+ * Além disso, este arquivo mostra um ótimo exemplo de **escolha de estruturas de dados** em C++:
+ * a classe base template `CargoList<Tinst, Tcont>` permite que veículos guardem pacotes em uma
+ * lista (`std::list`), enquanto estações guardam pacotes em um mapa indexado por destino (`MultiMap`)!
+ */
 #ifndef CARGOPACKET_H
 #define CARGOPACKET_H
 
@@ -23,6 +33,13 @@
 using CargoPacketID = PoolID<uint32_t, struct CargoPacketIDTag, 0xFFF000, 0xFFFFFF>;
 struct CargoPacket;
 
+/*
+ * [ESTUDO - POOL COM CACHE DE ALOCAÇÃO ATIVADO (Tcache = true)]
+ * Repare no último parâmetro `true` em `Pool<CargoPacket, CargoPacketID, 1024, PoolType::Normal, true>`:
+ * é o `Tcache` (free list intrusiva) que estudamos em `pool_type.hpp`!
+ * Como `CargoPacket` é criado e destruído o tempo inteiro durante carregamentos e entregas,
+ * reaproveitar blocos liberados evita milhares de chamadas ao alocador de memória do sistema.
+ */
 /** Type of the pool for cargo packets for a little over 16 million packets. */
 using CargoPacketPool = Pool<CargoPacket, CargoPacketID, 1024, PoolType::Normal, true>;
 /** The actual pool with cargo packets. */
@@ -84,6 +101,16 @@ public:
 		this->next_hop = next_hop;
 	}
 
+	/*
+	 * [ESTUDO - ANTI-EXPLOIT GEOMÉTRICO COM VETORES (travelled)]
+	 * O pagamento da entrega depende da distância percorrida (`GetDistance`).
+	 * Mas e se um jogador fizer uma estação enorme (ex: 20 tiles) só para descarregar em uma ponta
+	 * e carregar na outra, ganhando distância "grátis" sem mover o veículo?
+	 * Solução elegante: ao carregar (`UpdateLoadingTile`), somamos `(x, y)` em `travelled`; ao
+	 * descarregar (`UpdateUnloadingTile`), subtraímos `(x, y)`. O resultado final é o deslocamento
+	 * líquido realmente feito DENTRO de veículos — e no fim `std::min(...)` limita pela distância
+	 * direta entre a origem (`source_xy`) e o destino (`current_tile`)!
+	 */
 	/**
 	 * Update for the cargo being loaded on this tile.
 	 *
@@ -270,6 +297,15 @@ public:
 	static void AfterLoad();
 };
 
+/*
+ * [ESTUDO - POLIMORFISMO ESTÁTICO (CRTP), protected E ESCOLHA DE CONTAINER (Tcont)]
+ * - `CargoList<Tinst, Tcont>` é parametrizada tanto pela subclasse (`Tinst`, padrão CRTP) quanto
+ *   pelo tipo de container (`Tcont`) que armazena os ponteiros `CargoPacket *`.
+ * - `protected:`: nível de visibilidade intermediário em C++ — membros aqui são invisíveis para código
+ *   externo (como `private`), mas ACESSÍVEIS pelas classes filhas (`VehicleCargoList` e `StationCargoList`).
+ * - Os atributos `count` e `cargo_periods_in_transit` são **caches**: mantêm totais atualizados em O(1)
+ *   para evitar percorrer toda a lista de pacotes toda vez que precisamos saber a quantidade total de carga!
+ */
 /**
  * Simple collection class for a list of cargo packets.
  * @tparam Tinst Actual instantiation of this cargo list.
@@ -336,6 +372,15 @@ public:
 	void InvalidateCache();
 };
 
+/*
+ * [ESTUDO - std::list PARA VEÍCULOS vs MultiMap PARA ESTAÇÕES]
+ * - `VehicleCargoList` usa `std::list<CargoPacket *>` (lista duplamente encadeada): um veículo carrega
+ *   poucos pacotes e precisa reorganizá-los por ação (`Deliver`, `Transfer`, `Keep`, `Load`) com
+ *   inserção/remoção rápida em qualquer posição.
+ * - Mais abaixo, `StationCargoList` usa `MultiMap<StationID, CargoPacket *>`: uma estação pode ter
+ *   carga esperando para muitos destinos diferentes; agrupar por `StationID` (`next_hop`) permite
+ *   consultar em `HasCargoFor()` apenas os pacotes cujo destino coincide com as ordens do trem!
+ */
 typedef std::list<CargoPacket *> CargoPacketList;
 
 /**

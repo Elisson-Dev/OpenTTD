@@ -29,6 +29,20 @@
 
 extern bool _window_maximize; ///< Declared in win32_v.cpp.
 
+/* [ESTUDO - DRIVER DIRECT3D 11, COM/RAII E PIPELINE DE SHADERS HLSL]
+ * Implementa a aceleracao por GPU no Windows via Direct3D 11 e DXGI,
+ * herdando a gestao de janela Win32 de VideoDriver_Win32Base.
+ * Conceitos importantes de C++ e arquitetura grafica:
+ * - Smart pointers para COM: Microsoft::WRL::ComPtr gerencia AddRef/Release
+ *   automaticamente (RAII), evitando vazamentos de interfaces D3D11/DXGI.
+ * - Carregamento dinamico: LibraryLoader carrega d3d11.dll e d3dcompiler em
+ *   tempo de execucao, mantendo o executavel funcional mesmo sem a DLL presente.
+ * - Constant Buffer na GPU: HlslConstantBuffer inclui padding explicito (pad[3])
+ *   para atender ao alinhamento de 16 bytes exigido por buffers constantes HLSL.
+ * - Shaders em runtime: CompileShader() compila vertex/pixel shaders (vs_4_0/ps_4_0)
+ *   usando std::string_view sem copias desnecessarias para reportar erros.
+ */
+
 using Microsoft::WRL::ComPtr;
 
 /**

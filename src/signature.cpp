@@ -21,6 +21,20 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - VERIFICACAO CRIPTOGRAFICA (ED25519 / BLAKE2B) E PARSING JSON]
+ * Este arquivo valida a integridade e a autenticidade de arquivos externos (como plugins
+ * de integracao social) usando assinaturas digitais Ed25519 e hashes BLAKE2b (Monocypher)
+ * descritos em manifestos JSON (`nlohmann::json`).
+ *
+ * Conceitos de C++ moderno e seguranca aplicados:
+ * - `std::array<uint8_t, 32>` e `std::array<uint8_t, 1024>`: buffers de tamanho fixo na
+ *   pilha (stack) para chaves publicas, digests e leitura em blocos (streaming) sem heap.
+ * - Retorno opcional (`FioFOpenFile` com `.has_value()`): sinaliza falha de abertura de
+ *   arquivo de forma segura, sem ponteiros nulos soltos.
+ * - Interoperabilidade com APIs C: `.data()` entrega o ponteiro bruto de `std::array`/`std::string`
+ *   e `reinterpret_cast<uint8_t *>` faz a conversao explicita exigida pela biblioteca C.
+ */
+
 /** The public keys used for signature validation. */
 static const std::initializer_list<std::array<uint8_t, 32>> _public_keys_v1 = {
 	/* 2024-01-20 - Public key for Social Integration Plugins. */

@@ -12,6 +12,20 @@
 
 #include "gfx_type.h"
 
+/* [ESTUDO - METADADOS DE ACTION 5, STRING_VIEW E STD::SPAN]
+ * Este cabecalho define o contrato de dados para a Action 5 do padrao NewGRF,
+ * mecanismo usado por pacotes graficos para substituir blocos de sprites do motor
+ * (icones de GUI, trilhos, sinais, fundacoes, etc.):
+ * 1. enum class Action5BlockType : uint8_t: especifica de forma fortemente tipada
+ *    e compacta se o bloco aceita substituicao parcial com deslocamento
+ *    (AllowOffset) ou apenas substituicao integral compativel com TTDP (Fixed).
+ * 2. Struct POD/agregada com std::string_view: Action5Type armazena faixa de
+ *    sprites (sprite_base, min_sprites, max_sprites) e um nome somente leitura
+ *    em std::string_view (sem alocacao dinamica) para mensagens de diagnostico.
+ * 3. Acesso via std::span<const Action5Type>: expoe a tabela estatica de tipos
+ *    suportados com tamanho embutido, sem revelar o container interno.
+ */
+
 /** The type of action 5 type. */
 enum class Action5BlockType : uint8_t {
 	Fixed, ///< Only allow replacing a whole block of sprites. (TTDP compatible)

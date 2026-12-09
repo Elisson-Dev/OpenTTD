@@ -7,6 +7,29 @@
 
 /** @file newgrf_spritegroup.h Action 2 handling. */
 
+/*
+ * [ESTUDO - ARQUITETURA: O Coração do NewGRF — Interpretador de Árvore de Decisão]
+ * Como um mod NewGRF decide "qual sprite desenhar para este trem" ou "qual valor
+ * retornar para o callback de velocidade"? Ele NÃO compila código de máquina:
+ * ele monta na memória uma **Árvore de Decisão / AST** (Padrão de Projeto
+ * *Interpreter* + *Composite*) composta por nós `SpriteGroup`!
+ *
+ * A árvore tem 2 famílias de nós:
+ * 1. **Nós de Decisão (Internos)**:
+ *    - `DeterministicSpriteGroup`: lê variáveis do jogo (ano, velocidade, carga,
+ *      tiles vizinhos), faz contas/operações bit-a-bit e escolhe o próximo ramo
+ *      por faixas `[low, high]` (como um `switch` turbinado com sub-rotinas!);
+ *    - `RandomizedSpriteGroup`: escolhe um ramo usando bits aleatórios do objeto;
+ *    - `RealSpriteGroup`: escolhe o estágio visual de carregamento (vazio/cheio).
+ * 2. **Nós Folha (Resultados Finais)**:
+ *    - `CallbackResultSpriteGroup` (número de resposta de callback);
+ *    - `ResultSpriteGroup` (sprite a desenhar);
+ *    - `TileLayoutSpriteGroup` (layout 3D de edifícios/estações);
+ *    - `IndustryProductionSpriteGroup` (fórmula customizada de produção).
+ *
+ * Quem caminha pela árvore fornecendo acesso ao estado do jogo é o `ResolverObject`.
+ */
+
 #ifndef NEWGRF_SPRITEGROUP_H
 #define NEWGRF_SPRITEGROUP_H
 
@@ -25,6 +48,19 @@ struct IndustryProductionSpriteGroup;
 struct ResolverObject;
 using CallbackResult = uint16_t;
 
+/*
+ * [ESTUDO - C++17: `std::variant` + `std::monostate` (União Tipada Segura)]
+ * Ao percorrer a árvore de `SpriteGroup`, o resultado final pode ser UMA de 5
+ * coisas completamente diferentes:
+ * 1. `std::monostate`: tipo "vazio" da STL que representa FALHA / nenhum resultado;
+ * 2. `CallbackResult`: um `uint16_t` devolvido por um callback;
+ * 3. Ponteiro para `ResultSpriteGroup`, `TileLayoutSpriteGroup` ou
+ *    `IndustryProductionSpriteGroup`.
+ *
+ * Usar `std::variant` elimina ponteiros genéricos perigosos (`void *`): o C++
+ * sabe em tempo de execução qual dos 5 tipos está ativo e permite extrair com
+ * segurança usando `std::get_if<Tipo>(&result)` (veja `ResolverObject::Resolve`).
+ */
 /**
  * Result of resolving sprite groups:
  * - std::monostate: Failure.
@@ -65,6 +101,18 @@ public:
 };
 
 
+/*
+ * [ESTUDO - C++ MODERNO: CRTP + Templates Variádicos + Perfect Forwarding]
+ * `SpecializedSpriteGroup<T>` usa **CRTP** (Curiously Recurring Template Pattern:
+ * cada subclasse herda passando a si mesma como `T`, ex: `RealSpriteGroup :
+ * SpecializedSpriteGroup<RealSpriteGroup>`).
+ *
+ * Repare no método fábrica `Create(Targs &&... args)`:
+ * - `typename... Targs` aceita QUALQUER quantidade e tipos de argumentos;
+ * - `std::forward<Targs&&>(args)...` (**Perfect Forwarding**) repassa esses
+ *   argumentos ao construtor de `T` preservando se eram cópias ou temporários
+ *   (*rvalues*), já devolvendo o ponteiro tipado `T *` sem precisar de `cast`!
+ */
 /**
  * Class defining some overloaded accessors so we don't have to cast SpriteGroups that often
  */
@@ -134,6 +182,18 @@ enum class DeterministicSpriteGroupAdjustType : uint8_t {
 	Mod, ///< Apply modulus adjustment to value.
 };
 
+/*
+ * [ESTUDO - MINI-VM NEWGRF: Conjunto de Instruções (`DeterministicSpriteGroupAdjustOperation`)]
+ * Olhe este `enum class`: ele é literalmente a **ALU (Unidade Lógica e Aritmética)**
+ * de uma pequena máquina virtual! Um NewGRF pode encadear operações (`Add`, `Sub`,
+ * `Mul`, `And`, `Or`, `Xor`, `Shl`, `Shr`, comparações `SCmp`/`UCmp`) e até
+ * gravar em registradores temporários (`Sto`) ou persistentes (`Stop` -> vistos
+ * em `newgrf_storage.h`), ou chamar outro `SpriteGroup` como sub-rotina!
+ *
+ * Logo abaixo, em `DeterministicSpriteGroupResult`, observe o C++20:
+ * `bool operator==(const DeterministicSpriteGroupResult &) const = default;`
+ * gera automaticamente a comparação campo-a-campo sem código repetitivo.
+ */
 /** Deterministic sprite group adjust operation. */
 enum class DeterministicSpriteGroupAdjustOperation : uint8_t {
 	Add, ///< a + b
@@ -293,6 +353,19 @@ protected:
 	ResolverResult Resolve(ResolverObject &) const override { return this; }
 };
 
+/*
+ * [ESTUDO - ARQUITETURA: Escopos (`ScopeResolver`) e Contexto (`ResolverObject`)]
+ * Quando um mod pergunta uma variável (ex: "qual a velocidade?"), de QUAL objeto
+ * estamos falando? Um vagão no meio de um trem pode consultar:
+ * - `Self`: o próprio vagão;
+ * - `Parent`: a locomotiva na frente do trem (ou a cidade dona de uma casa!);
+ * - `Relative`: o vagão 2 posições à frente ou atrás.
+ *
+ * `ScopeResolver` encapsula a leitura de variáveis de UM escopo, enquanto
+ * `ResolverObject` coordena todos os escopos, o banco de registradores
+ * temporários `temp_store` (limpo em O(1) em `DoResolve()`!) e a chamada
+ * inicial `SpriteGroup::Resolve(this->root_spritegroup, *this)`.
+ */
 /**
  * Interface to query and set values specific to a single #VarSpriteGroupScope (action 2 scope).
  *
@@ -387,6 +460,15 @@ public:
 	const GRFFile *grffile = nullptr; ///< GRFFile the resolved SpriteGroup belongs to
 	const SpriteGroup *root_spritegroup = nullptr; ///< Root SpriteGroup to use for resolving
 
+	/*
+	 * [ESTUDO - C++17: Extração Segura de `std::variant` com `std::get_if`]
+	 * `this->DoResolve()` devolve um `ResolverResult` (`std::variant`).
+	 * `std::get_if<const TSpriteGroup *>(&result)` retorna um ponteiro válido SE
+	 * o resultado realmente for do tipo esperado `TSpriteGroup`, ou `nullptr` se
+	 * o NewGRF devolveu outra coisa (ou falhou com `std::monostate`).
+	 * O mesmo padrão aparece em `ResolveCallback` logo abaixo, que ainda copia
+	 * valores extras dos registradores `0x100+` para um `std::span<int32_t>`.
+	 */
 	/**
 	 * Resolve SpriteGroup.
 	 * @return Result spritegroup.
@@ -484,6 +566,14 @@ public:
 	void UnhandledVariable(uint8_t variable) const;
 };
 
+/*
+ * [ESTUDO - C++11: Herança de Construtores (`using ResolverObject::ResolverObject;`)]
+ * Normalmente, construtores NÃO são herdados automaticamente em C++. Escrever
+ * `using ResolverObject::ResolverObject;` dentro de `SpecializedResolverObject`
+ * importa todos os construtores da classe base de uma só vez, sem precisar
+ * reescrever parâmetros repetitivos — apenas adicionando segurança de tipos
+ * para o `EnumBitSet` de `RandomTriggers` específico de cada entidade!
+ */
 /**
  * Specialization of ResolverObject with type-safe access to RandomTriggers.
  */

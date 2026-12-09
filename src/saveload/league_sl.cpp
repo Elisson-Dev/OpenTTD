@@ -15,6 +15,19 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - SAVELOAD MODERNO SEM LEGADO (CHUNKS TABULARES PUROS)]
+ * Este arquivo serializa tabelas de classificação personalizadas de GameScripts:
+ * "LEAT" (cabeçalho/título/rodapé da tabela) e "LEAE" (elementos/linhas da tabela).
+ * - Exemplo minimalista do formato atual: como o recurso nasceu já usando chunks
+ *   autodescritivos (ChunkType::Table), não exige cabeçalho de compatibilidade em compat/;
+ *   Load() chama diretamente SlTableHeader(...) para casar colunas pelo nome.
+ * - Evolução de tipo sem quebrar compatibilidade: o campo "rating" mudou de U64
+ *   para I64 em SaveLoadVersion::LinkgraphEdges para permitir pontuações negativas,
+ *   controlado apenas por duas entradas versionadas no array _league_table_elements_desc.
+ * - Pools indexados: CreateAtIndex(LeagueTableID(index)) reconstrói cada objeto no
+ *   mesmo slot original para preservar referências vindas de outros chunks ou scripts.
+ */
+
 static const SaveLoad _league_table_elements_desc[] = {
 	SaveLoad::Variable<VarFileType::U8>("table", SLE_OBJECT_ADDRESS(LeagueTableElement, table)),
 	SaveLoad::Variable<VarFileType::U64>("rating", SLE_OBJECT_ADDRESS(LeagueTableElement, rating), SaveLoadVersion::MinVersion, SaveLoadVersion::LinkgraphEdges),

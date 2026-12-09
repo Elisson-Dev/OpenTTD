@@ -15,6 +15,21 @@
 #include <unicode/brkiter.h>
 #include <unicode/ustring.h>
 
+/* [ESTUDO - FABRICA E TRAITS DE LAYOUT TIPOGRAFICO ICU (POLICY CLASS)]
+ * Declara `ICUParagraphLayoutFactory`, ponte de integracao entre o backend
+ * ICU/HarfBuzz e o motor generico de layout de texto definido em `gfx_layout.h`.
+ *
+ * Conceitos de C++ e Padroes Arquiteturais:
+ * - Padrao Policy / Traits estatico: expoe o alias `typedef UChar CharType`
+ *   (UTF-16 exigido pela API ICU) e a constante `SUPPORTS_RTL = true`, permitindo
+ *   que templates do sistema de texto adaptem codificacao e suporte a escrita
+ *   direita-para-esquerda em tempo de compilacao (polimorfismo estatico).
+ * - Factory Method + RAII (`std::unique_ptr<ParagraphLayouter>` e
+ *   `std::unique_ptr<icu::BreakIterator>`): transfere posse clara dos objetos
+ *   criados e mantem um `BreakIterator` estatico reutilizavel/clonavel sem
+ *   vazamentos de memoria ao encerrar o programa.
+ */
+
 /**
  * Helper class to construct a new #ICUParagraphLayout.
  */

@@ -19,6 +19,20 @@
 #include "newgrf_spritegroup.h"
 #include "station_base.h"
 
+/* [ESTUDO - HIERARQUIA DE ESCOPOS NEWGRF E ESPECIFICACAO DE TILES]
+ * Define o modelo de dados (AirportTileSpec) e os resolvedores polimorficos de
+ * sprites/callbacks para cada tile individual de um aeroporto NewGRF:
+ * 1. Composicao de escopos (AirportTileResolverObject): implementa GetScope()
+ *    mapeando VarSpriteGroupScope::Self para tiles_scope (dados do tile) e
+ *    VarSpriteGroupScope::Parent para airport_scope (dados do aeroporto dono),
+ *    refletindo a hierarquia de consulta de variaveis do padrao NFO.
+ * 2. Inicializacao padrao de membros (C++11+): AirportTileSpec usa chaves ({}) e
+ *    valores default inline (enabled = true, animation_special_flags = 0),
+ *    combinando AnimationInfo<AirportAnimationTriggers> e std::vector<BadgeID>.
+ * 3. Acesso controlado ao armazenamento estatico: o array tiles[NUM_AIRPORTTILES]
+ *    e privado, concedendo escrita apenas via friend a AirportTileOverrideManager.
+ */
+
 /** Scope resolver for handling the tiles of an airport. */
 struct AirportTileScopeResolver : public ScopeResolver {
 	struct Station *st;  ///< %Station of the airport for which the callback is run, or \c nullptr for build gui.

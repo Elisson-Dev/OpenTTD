@@ -7,6 +7,24 @@
 
 /** @file script_instance.hpp The ScriptInstance tracks a script. */
 
+/*
+ * [ESTUDO - ARQUITETURA: `ScriptInstance` — O Gerenciador Universal de Scripts]
+ * No OpenTTD, tanto uma **IA competidora** (`AIInstance`) quanto um **GameScript**
+ * (`GameInstance`) compartilham quase toda a infraestrutura: VM Squirrel, controle
+ * de ticks/suspensão, memória isolada, fila de eventos, Save/Load e `DoCommand`.
+ *
+ * Para não duplicar esse código, `ScriptInstance` implementa o padrão de projeto
+ * **Template Method** (classe base abstrata):
+ * - A lógica comum (`GameLoop`, `Initialize`, `Save`, `Pause`, `DoCommandCallback`)
+ *   vive implementada aqui em `ScriptInstance`;
+ * - Os poucos pontos que variam entre IA e GameScript são declarados como
+ *   métodos virtuais puros (`= 0`), que cada subclasse é obrigada a fornecer.
+ *
+ * `SQUIRREL_MAX_DEPTH = 25` abaixo é uma trava de segurança: impede que um script
+ * com tabelas recursivas infinitas (ex: `a.self = a`) cause estouro de pilha
+ * (*stack overflow*) ao salvar o jogo!
+ */
+
 #ifndef SCRIPT_INSTANCE_HPP
 #define SCRIPT_INSTANCE_HPP
 
@@ -40,6 +58,18 @@ public:
 	friend class ScriptObject;
 	friend class ScriptController;
 
+	/*
+	 * [ESTUDO - C++17: `std::variant` para Serializar Dados Dinâmicos de Script]
+	 * Squirrel tem tipagem dinâmica (uma lista pode misturar inteiros, strings,
+	 * booleanos e subtabelas). Como guardar essa árvore dinâmica em C++ tipado
+	 * ao carregar um savegame antes de a VM estar pronta?
+	 *
+	 * `ScriptDataVariant` usa `std::variant<SQInteger, std::string, SQBool, SQSaveLoadType>`:
+	 * uma união segura em tempo de compilação que guarda UM desses 4 tipos por vez.
+	 * Uma `std::list<ScriptDataVariant>` representa então toda a estrutura aninhada
+	 * como um fluxo linear de tokens (abrindo com `SQSL_ARRAY`/`SQSL_TABLE` e
+	 * fechando com `SQSL_ARRAY_TABLE_END`).
+	 */
 	typedef std::variant<SQInteger, std::string, SQBool, SQSaveLoadType> ScriptDataVariant;
 	typedef std::list<ScriptDataVariant> ScriptData;
 
@@ -58,6 +88,13 @@ public:
 	 */
 	void Initialize(const std::string &main_script, const std::string &instance_name, CompanyID company);
 
+	/*
+	 * [ESTUDO - OOP: Métodos Virtuais Puros (`= 0`) e Pontos de Extensão]
+	 * O `= 0` no final de `GetSetting` e `FindLibrary` transforma `ScriptInstance`
+	 * em uma **classe abstrata** (não pode ser instanciada diretamente com `new`).
+	 * Somente subclasses concretas (como `AIInstance` em `src/ai/ai_instance.hpp`)
+	 * que sobrescreverem esses métodos poderão ser criadas.
+	 */
 	/**
 	 * Get the value of a setting of the current instance.
 	 * @param name The name of the setting.
@@ -101,6 +138,16 @@ public:
 	 */
 	ScriptLogTypes::LogData &GetLogData();
 
+	/*
+	 * [ESTUDO - REDE & ASSINCRONICIDADE: Ponte `DoCommand` <-> Script]
+	 * Quando uma IA pede para comprar um trem (`AIVehicle.BuildVehicle`):
+	 * 1. O script lança `Script_Suspend` e dorme aguardando o servidor;
+	 * 2. O comando viaja pela rede (Etapa 8) e executa deterministicamente;
+	 * 3. O jogo chama `DoCommandCallback(...)` com o custo e os dados extras;
+	 * 4. Na retomada, um dos callbacks estáticos `DoCommandReturn*` abaixo
+	 *    (como `DoCommandReturnVehicleID`) injeta o ID criado de volta na pilha
+	 *    da VM Squirrel, e o script continua como se a chamada fosse síncrona!
+	 */
 	/**
 	 * Return a true/false reply for a DoCommand.
 	 * @param instance The instance to return the reply to.
@@ -280,6 +327,13 @@ protected:
 	 */
 	virtual void RegisterAPI();
 
+	/*
+	 * [ESTUDO - ENGENHARIA DE SOFTWARE: Retrocompatibilidade via Scripts Adaptadores]
+	 * Como o OpenTTD evolui há décadas sem quebrar IAs antigas criadas há 10 anos?
+	 * Em vez de encher o código C++ de `if (versao_antiga)` por toda parte,
+	 * `LoadCompatibilityScripts` carrega pequenos scripts em Squirrel (`compat_*.nut`)
+	 * que recriam funções renomeadas ou obsoletas em cima da API moderna!
+	 */
 	/**
 	 * Load squirrel scripts to emulate an older API.
 	 * @param dir Subdirectory to find the scripts in.
@@ -304,6 +358,17 @@ protected:
 	 */
 	virtual void LoadDummyScript() = 0;
 
+/*
+ * [ESTUDO - C++ POSSE EXCLUSIVA (RAII): `std::unique_ptr` e Estado da Máquina]
+ * Observe os 4 ponteiros inteligentes (`engine`, `storage`, `controller`, `instance`):
+ * cada `ScriptInstance` é o ÚNICO dono desses objetos na heap. Quando a IA vai
+ * à falência ou é encerrada, o destrutor `~ScriptInstance()` destrói tudo
+ * automaticamente sem vazamento de memória (*memory leak*).
+ *
+ * Os campos booleanos e `int suspend` abaixo formam uma pequena máquina de
+ * estados que controla o ciclo de vida: iniciado -> rodando / dormindo
+ * (`suspend > 0`) / pausado (`is_paused`) -> encerrando (`in_shutdown`) -> morto (`is_dead`).
+ */
 private:
 	std::unique_ptr<class ScriptStorage> storage; ///< Some global information for each running script.
 	std::unique_ptr<class ScriptController> controller; ///< The script main class.

@@ -12,6 +12,22 @@
 
 #include "3rdparty/fmt/format.h"
 
+/* [ESTUDO - RELATO DE ERROS FATAIS, fmt E __VA_OPT__ (C++20)]
+ * Este cabeçalho separa erros causados pelo ambiente/usuário (`UserError`, ex.:
+ * arquivos base ausentes) de bugs internos irrecuperáveis (`FatalError`),
+ * ambos marcados com `[[noreturn]]` para sinalizar encerramento imediato.
+ *
+ * - `FMT_STRING(format_string)` + `fmt::format`: valida os especificadores de
+ *   formato e os tipos dos argumentos em tempo de compilação, eliminando erros
+ *   silenciosos e riscos de memória comuns nas macros variádicas de `printf`.
+ * - `__VA_OPT__(,)` (C++20): recurso padrão do pré-processador que só emite a
+ *   vírgula quando há argumentos extras em `...`, substituindo a antiga
+ *   extensão não-portável `##__VA_ARGS__` do GCC/Clang.
+ * - Funções internas `UserErrorI`/`FatalErrorI`: centralizam a lógica real de
+ *   exibição e aborto recebendo `const std::string &`, evitando inflar o código
+ *   gerado nos pontos de chamada.
+ */
+
 [[noreturn]] void UserErrorI(const std::string &str);
 
 /**

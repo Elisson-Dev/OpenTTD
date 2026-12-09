@@ -12,6 +12,18 @@
 
 #include "core/tcp_turn.h"
 
+/* [ESTUDO - CLIENTE TURN, ENCAPSULAMENTO E FÁBRICA COM UNIQUE_PTR]
+ * Declara `ClientNetworkTurnSocketHandler`, especialização cliente do protocolo TURN
+ * (`NetworkTurnSocketHandler`) para conexões via servidor relay.
+ * - Organização de visibilidade em três níveis: dados da sessão (`token`, `tracking_number`,
+ *   `connection_string`) em `private`; ganchos polimórficos de pacotes (`ReceiveServerError`,
+ *   `ReceiveServerConnected` com `override`) em `protected`; e API de controle em `public`.
+ * - Construtor inline com `std::string_view`: recebe visualizações leves e constrói os
+ *   membros `std::string` diretamente na lista de inicialização, evitando cópias intermediárias.
+ * - Fábrica estática `Turn()` com `std::unique_ptr` e membro `std::shared_ptr<TCPConnecter>`:
+ *   separa a posse exclusiva do handler da posse compartilhada do conector TCP assíncrono.
+ */
+
 /** Class for handling the client side of the TURN connection. */
 class ClientNetworkTurnSocketHandler : public NetworkTurnSocketHandler {
 private:

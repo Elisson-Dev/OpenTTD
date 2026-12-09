@@ -10,6 +10,19 @@
 #ifndef OBJECT_TYPE_H
 #define OBJECT_TYPE_H
 
+/*
+ * [ESTUDO - TIPOS DE OBJETOS DO MAPA, PoolID E DECLARACAO ANTECIPADA]
+ * Objetos de mapa sao construcoes decorativas ou especiais que nao pertencem a
+ * industrias nem a estacoes (ex.: antenas transmissoras, farois, estatuas,
+ * placas de terreno comprado e sedes de empresa — HQ).
+ *
+ * Conceitos C++ destacados aqui:
+ * - `PoolID<uint32_t, struct ObjectIDTag, 0xFF0000, 0xFFFFFFFF>`: ID fortemente
+ *   tipado com limite maximo (0xFF0000) e valor sentinela de invalidez.
+ * - Declaracoes antecipadas (`struct Object; struct ObjectSpec;`): avisam ao
+ *   compilador que esses tipos existem sem precisar incluir seus headers
+ *   completos, reduzindo dependencias circulares e tempo de compilacao.
+ */
 #include "core/pool_type.hpp"
 
 /** Types of objects. */

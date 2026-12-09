@@ -16,6 +16,20 @@
 #include "company_type.h"
 #include "gfx_type.h"
 
+/* [ESTUDO - EMPACOTAMENTO DE BITS, STD::VARIANT, STD::SPAN E STRUCTURED BINDINGS]
+ * O rosto do gerente da empresa e armazenado de forma compacta em 32 bits (`cmf.bits`),
+ * manipulado por descritores data-driven (`FaceVar`) usando as macros `GB`/`SB` (get/set
+ * bits). Isso permite salvar e transmitir rostos pela rede em poucos bytes.
+ *
+ * Este header e uma vitrine de C++17/20:
+ * - `FaceVar::data` usa `std::variant` (uniao discriminada segura por tipo) para guardar
+ *   `SpriteID`, mascara `uint64_t` ou par de mascaras, lido via `std::get` e structured
+ *   bindings (`const auto &[off, on] = ...`).
+ * - `FaceSpec` usa `std::variant<FaceVars, std::vector<FaceVar>>` + `std::visit` para
+ *   unificar tabelas estaticas e listas dinamicas (NewGRF) sob uma unica vista `std::span`.
+ * - `std::optional` e `std::string_view` oferecem busca/parsing seguros sem alocacoes extras.
+ */
+
 /** Ways a FaceVar should be interpreted. */
 enum class FaceVarType : uint8_t {
 	Sprite, ///< FaceVar describes an offset to the given SpriteID.

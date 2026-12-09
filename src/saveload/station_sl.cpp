@@ -26,6 +26,22 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - MIGRAÇÃO POLIMÓRFICA EM POOL E RECONSTRUÇÃO DE CACHES DE ESTAÇÕES]
+ * Estações e waypoints envolvem referências cruzadas (ordens, mapa, NewGRFs e carga),
+ * exigindo migrações estruturais e etapas de pós-carregamento bem definidas:
+ * - `MoveBuoysToWaypoints()` mostra uma conversão in-place no mesmo pool compartilhado
+ *   por `BaseStation` (`Station` e `Waypoint`): copia os campos essenciais, chama
+ *   `delete st` e recria `Waypoint::CreateAtIndex(index, xy)` no mesmo slot (usando
+ *   `std::move(name)`), atualizando ordens e bits do tile (`SB(tile.m6(), ...)`).
+ * - Separação entre estado persistido e estado derivado (cache): `AfterLoadStations()`
+ *   e `AfterLoadRoadStops()` reconstróem dados deriváveis após o load — ponteiros para
+ *   `StationSpec`/`RoadStopSpec` (via template `GetStationSpecList<T>`), áreas de
+ *   paradas (`TileArea`), flags visuais no mapa e entradas drive-through — evitando
+ *   redundância no arquivo salvo.
+ * - `_roadstop_desc` ilustra `SaveLoad::Reference<SLRefType::RoadStop>` para serializar
+ *   ponteiros de listas encadeadas entre objetos do pool como índices seguros.
+ */
+
 /**
  * Update the buoy orders to be waypoint orders.
  * @param o the order 'list' to check.

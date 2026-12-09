@@ -12,6 +12,18 @@
 
 #include "spriteloader.hpp"
 
+/*
+ * [ESTUDO - DECORATOR DE CARREGAMENTO DE SPRITES 32BPP PARA 8BPP]
+ * Este cabecalho declara SpriteLoaderMakeIndexed, um adaptador/decorator que
+ * herda da interface polimorfica SpriteLoader e encapsula uma referencia para
+ * outro carregador (SpriteLoader &baseloader). Em vez de duplicar a logica de
+ * leitura de arquivos GRF/PNG, ele delega a carga original ao baseloader e
+ * converte sprites 32bpp RGBA em paleta indexada de 8bpp quando necessario.
+ * Em C++, guardar uma referencia como membro obriga sua inicializacao na lista
+ * de inicializacao do construtor e garante que o carregador base nunca seja
+ * nulo durante o ciclo de vida do objeto. O especificador override assegura em
+ * tempo de compilacao que a assinatura de LoadSprite coincide com a classe base.
+ */
 /** Sprite loader for converting graphics coming from another source. */
 class SpriteLoaderMakeIndexed : public SpriteLoader {
 	SpriteLoader &baseloader;

@@ -14,6 +14,17 @@
 #include "string_type.h"
 #include "strings_type.h"
 
+/* [ESTUDO - DIALOGOS DE ENTRADA, ENUMBITSET E SEMANTICA DE MOVIMENTO]
+ * Este cabecalho declara as caixas de dialogo de texto e confirmacao da GUI
+ * (ShowQueryString e ShowQuery) e os dados do teclado virtual na tela (OSK).
+ * Em vez de mascaras de bits inteiras propensas a erro, utiliza enum class
+ * QueryStringFlag combinada com EnumBitSet<QueryStringFlag, uint8_t> para
+ * composicao segura de opcoes. Repare tambem nos idiomas modernos de passagem
+ * de parametros: std::string_view evita copias ao receber textos somente-leitura,
+ * enquanto EncodedString && (referencia rvalue) transfere a posse de strings
+ * codificadas diretamente para a janela de dialogo, complementado por um
+ * callback de funcao (QueryCallbackProc) para notificar o resultado.
+ */
 /** Flags used in ShowQueryString() call */
 enum class QueryStringFlag : uint8_t {
 	AcceptUnchanged, ///< return success even when the text didn't change

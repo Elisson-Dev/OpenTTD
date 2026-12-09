@@ -10,6 +10,22 @@
 #ifndef ENDIAN_FUNC_HPP
 #define ENDIAN_FUNC_HPP
 
+/*
+ * [ESTUDO - ENDIANNESS COM C++17 `if constexpr`, C++20 `std::endian` E C++23 `std::byteswap`]
+ * Computadores diferentes armazenam os bytes de um numero inteiro em ordens
+ * opostas na memoria:
+ * - Little-Endian (x86/x64, maioria dos ARM): byte menos significativo primeiro.
+ * - Big-Endian (alguns PowerPC/SPARC e protocolos de rede): byte mais
+ *   significativo primeiro.
+ *
+ * Para ler e gravar arquivos de savegame, NewGRFs e pacotes de rede de forma
+ * portavel, estas funcoes `constexpr` convertem entre a ordem nativa da CPU e
+ * Big-Endian (`BE`) ou Little-Endian (`LE`):
+ * - `if constexpr (std::endian::native == ...)`: decidido em TEMPO DE COMPILACAO!
+ *   Na arquitetura que ja coincide, a funcao vira literalmente `return x;` (custo zero).
+ * - `std::byteswap(x)` (C++23): inverte a ordem dos bytes usando 1 instrucao de
+ *   hardware (`bswap` / `rev`) quando a conversao e necessaria.
+ */
 #include "bitmath_func.hpp"
 
 static constexpr uint16_t FROM_BE16(uint16_t x)

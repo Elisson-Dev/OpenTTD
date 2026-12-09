@@ -7,6 +7,18 @@
 
 /** @file tilearea_orthogonal.cpp Handling of orthogonal tile areas. */
 
+/* [ESTUDO - GEOMETRIA DE BOUNDING BOX (AABB) NO MAPA]
+ * Este arquivo implementa as operações geométricas de OrthogonalTileArea, que atua
+ * como uma Axis-Aligned Bounding Box (AABB) discreta sobre a grade de tiles.
+ * - Normalização de cantos: o construtor com dois pontos usa std::swap para garantir
+ *   que tile seja sempre o canto norte-oeste (menor X e menor Y).
+ * - Add() expande dinamicamente o retângulo com std::min/std::max para englobar
+ *   novos tiles (ex.: ao anexar partes a uma estação).
+ * - Intersects() usa o teste clássico de separação de eixos em O(1), enquanto
+ *   Expand() retorna *this por referência (encadeamento fluente / method chaining)
+ *   e ClampToMap() impede acessos fora dos limites do mapa com std::min<int>.
+ */
+
 #include "stdafx.h"
 
 #include "tilearea_orthogonal.h"

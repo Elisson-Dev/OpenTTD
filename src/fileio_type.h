@@ -7,6 +7,19 @@
 
 /** @file fileio_type.h Types for standard in/out file operations. */
 
+/*
+ * [ESTUDO - ARQUITETURA DE I/O: Sistema de Arquivos Virtual e RAII Seguro]
+ * O OpenTTD roda em Linux, Windows, macOS e servidores — cada um com convenções
+ * diferentes para guardar saves, mods, idiomas e capturas de tela.
+ *
+ * Para abstrair essas diferenças, este arquivo define:
+ * - `Subdirectory` e `Searchpath`: um "sistema de arquivos virtual" em camadas
+ *   (pasta pessoal XDG, pasta do executável, pasta compartilhada, downloads do
+ *   BaNaNaS), buscados em ordem de prioridade;
+ * - `FileHandle`: um exemplo didático brilhante de **RAII** sobre `FILE *` da
+ *   biblioteca C, usando fábrica estática + `std::optional` sem exceções!
+ */
+
 #ifndef FILEIO_TYPE_H
 #define FILEIO_TYPE_H
 
@@ -127,6 +140,22 @@ enum class Searchpath : uint8_t {
 	End, ///< End marker.
 };
 
+/*
+ * [ESTUDO - C++ MODERNO DE LIVRO-TEXTO: `FileHandle` (RAII + Factory + `= delete`)]
+ * Em C clássico, esquecer um `fclose(f)` em um `return` antecipado causa
+ * vazamento de descritores de arquivo (*file descriptor leak*).
+ *
+ * Veja as 4 técnicas elegantes combinadas em `FileHandle`:
+ * 1. **RAII com Deleter Customizado**: `AutoRelease<FILE, fclose> f;` chama
+ *    `fclose()` automaticamente no destrutor assim que `FileHandle` sai de escopo;
+ * 2. **Construtor Privado + Fábrica `std::optional`**: em vez de lançar exceção
+ *    quando o arquivo não existe, `FileHandle::Open(...)` retorna `std::nullopt`;
+ * 3. **Operador de Conversão (`operator FILE *()`)**: permite passar um
+ *    `FileHandle` diretamente para funções C como `fread`/`fseek` sem `.get()`;
+ * 4. **Prevenção de Erro de Uso (linha abaixo da classe)**:
+ *    `template <> constexpr std::optional<FileHandle>::operator bool() ... = delete;`
+ *    proíbe `if (fh)` ambíguo e obriga o programador a escrever `if (fh.has_value())`!
+ */
 class FileHandle {
 public:
 	/**

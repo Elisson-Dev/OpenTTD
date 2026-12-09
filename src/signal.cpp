@@ -20,6 +20,20 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - ATUALIZACAO DE SINAIS FERROVIARIOS E CONTAINER CACHE-FRIENDLY]
+ * Este arquivo implementa o algoritmo iterativo de propagacao e atualizacao de estados
+ * dos sinais ferroviarios em blocos de trilhos conectados.
+ *
+ * Recursos de C++ e otimizacao de baixo nivel em destaque:
+ * - `static_assert(SIG_GLOB_UPDATE <= SIG_GLOB_SIZE)`: valida invariantes numericos em
+ *   tempo de compilacao, impedindo configuracoes inconsistentes antes mesmo de rodar.
+ * - Tabelas `static constexpr` (`_enterdir_to_trackbits`): resolvem mapeamentos de
+ *   direcao para bits de trilho em tempo de compilacao sem custo em execucao.
+ * - Template com parametro nao-tipo (`template <typename Tdir, uint items> struct SmallSet`):
+ *   armazena elementos em array plano de tamanho fixo na memoria (sem alocacao no heap)
+ *   e remove itens em O(1) via swap-and-pop (`data[i] = data[--n]`), favorecendo o cache da CPU.
+ */
+
 
 /** these are the maximums used for updating signal blocks */
 static const uint SIG_TBU_SIZE    =  64; ///< number of signals entering to block

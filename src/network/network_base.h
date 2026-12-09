@@ -15,6 +15,19 @@
 #include "../company_type.h"
 #include "../timer/timer_game_economy.h"
 
+/* [ESTUDO - MODELO DE DADOS DE CLIENTE DE REDE E POOL ITEM]
+ * Define NetworkClientInfo, a entidade logica que representa um jogador conectado
+ * (identidade, chave publica, empresa atual e data de entrada), separando os dados
+ * de dominio do transporte de baixo nivel (sockets TCP em NetworkClientSocket).
+ * - Alias de tipo (using): cria NetworkClientInfoPool especializando o template
+ *   Pool com tamanho de bloco 8 e identificador fortemente tipado ClientPoolID.
+ * - Parametro de template nao-tipo (PoolItem<&_networkclientinfo_pool>): liga a
+ *   struct diretamente ao pool global em tempo de compilacao, fornecendo Create(),
+ *   Iterate() e gerenciamento de indices sem overhead virtual.
+ * - Inicializacao uniforme (C++11): membros usam '{}' e valores sentinela tipados
+ *   (ClientID::Invalid, CompanyID::Invalid()), evitando estado indeterminado.
+ */
+
 /** Type for the pool with client information. */
 using NetworkClientInfoPool = Pool<NetworkClientInfo, ClientPoolID, 8, PoolType::NetworkClient>;
 extern NetworkClientInfoPool _networkclientinfo_pool;

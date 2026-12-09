@@ -7,6 +7,12 @@
 
 /** @file vehicle_func.h Functions related to vehicles. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO]
+ * Declara funções auxiliares globais para veículos — destaque para os iteradores de busca
+ * espacial (`VehiclesOnTile` e `VehiclesNearTileXY`), que encontram veículos próximos usando
+ * tabelas hash espaciais em vez de varrer todos os veículos do mapa inteiro!
+ */
 #ifndef VEHICLE_FUNC_H
 #define VEHICLE_FUNC_H
 
@@ -46,6 +52,17 @@ static const Money VEHICLE_PROFIT_THRESHOLD = 10000;        ///< Threshold for a
 template <VehicleType T>
 bool IsValidImageIndex(uint8_t image_index);
 
+/*
+ * [ESTUDO - ITERADOR COM SENTINELA (std::default_sentinel_t) E PREDICADO GENÉRICO]
+ * Repare em dois recursos elegantes de C++ moderno usados em `VehiclesOnTile` e `HasVehicleOnTile`:
+ * 1. `std::default_sentinel_t` (C++20): em vez de `end()` construir um segundo `Iterator` pesado,
+ *    ele retorna um marcador vazio ("sentinela"). O laço `for (const auto *v : VehiclesOnTile(tile))`
+ *    simplesmente compara `it == std::default_sentinel_t{}` (que verifica `this->current == nullptr`).
+ * 2. `template <class UnaryPred> bool HasVehicleOnTile(TileIndex tile, UnaryPred &&predicate)`:
+ *    aceita qualquer função ou lambda `bool(const Vehicle *)` como filtro — chamado de **predicado unário**
+ *    (recebe 1 argumento e devolve verdadeiro/falso). Exemplo de uso:
+ *    `HasVehicleOnTile(t, [](const Vehicle *v) { return v->type == VehicleType::Train; })`.
+ */
 /**
  * Iterate over all vehicles on a tile.
  * @warning The order is non-deterministic. You have to make sure, that your processing is not order dependant.

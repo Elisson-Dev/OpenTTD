@@ -10,6 +10,14 @@
 #ifndef STORY_TYPE_H
 #define STORY_TYPE_H
 
+/*
+ * [ESTUDO - CABECALHO LEVE `*_type.h`, `PoolID` E DECLARACOES ANTECIPADAS]
+ * Seguindo a convencao modular do OpenTTD, `story_type.h` expoe apenas os
+ * identificadores fortemente tipados (`StoryPageID` e `StoryPageElementID` via
+ * `PoolID<uint16_t, ...>`) e declaracoes antecipadas (`struct StoryPage;`,
+ * `enum class StoryPageElementType : uint8_t;`). Assim, outros headers podem
+ * referenciar paginas de historia sem incluir `story_base.h` completo.
+ */
 #include "core/pool_type.hpp"
 
 using StoryPageElementID = PoolID<uint16_t, struct StoryPageElementIDTag, 64000, 0xFFFF>; ///< ID of a story page element

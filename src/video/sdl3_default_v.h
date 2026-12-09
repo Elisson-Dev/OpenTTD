@@ -12,6 +12,16 @@
 
 #include "sdl3_v.h"
 
+/* [ESTUDO - BACKEND SOFTWARE SDL3, HERANCA CONCRETA E PRIORIDADE DE FABRICAS]
+ * VideoDriver_SDL_Default completa o padrao Template Method de VideoDriver_SDL_Base usando
+ * superficies/renderizacao padrao da SDL3 em memoria de CPU (sem exigir OpenGL).
+ * - Implementa os metodos virtuais puros com 'override' (AllocateBackingStore, GetVideoPointer,
+ *   Paint) e define ReleaseVideoPointer() como no-op ({}), pois o buffer em RAM nao precisa
+ *   ser desmapeado da GPU.
+ * - FVideoDriver_SDL_Default registra o driver no sistema de fabricas (DriverFactoryBase)
+ *   com prioridade 5 — menor que o driver SDL OpenGL (prioridade 8) — atuando como opcao
+ *   de fallback automatica e confiavel quando a aceleracao por hardware nao estiver disponivel.
+ */
 /** The SDL video driver using default SDL backend. */
 class VideoDriver_SDL_Default : public VideoDriver_SDL_Base {
 public:

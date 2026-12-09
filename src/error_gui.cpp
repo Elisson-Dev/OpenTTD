@@ -28,6 +28,23 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - JANELA DE ERROS: MOVE SEMANTICS, HERANÇA MÚLTIPLA E TIMERS]
+ * Este arquivo implementa a fila global de mensagens de erro (`_error_list`) e
+ * a janela `ErrmsgWindow`, que exibe avisos simples ou com retrato do presidente
+ * de uma companhia rival.
+ *
+ * - Semântica de movimento (`EncodedString &&` e `std::move`): o construtor de
+ *   `ErrorMessageData` transfere a posse das strings já codificadas na lista de
+ *   inicialização sem realizar cópias desnecessárias na heap.
+ * - Herança múltipla (`struct ErrmsgWindow : public Window, ErrorMessageData`):
+ *   combina o ciclo de vida de janela da GUI com os dados do erro e seleciona
+ *   dinamicamente o `WindowDesc` (`_errmsg_face_desc` ou `_errmsg_desc`) na
+ *   construção conforme `data.HasFace()`.
+ * - `TimeoutTimer<TimerWindow>` + `std::chrono::seconds` + lambda `[this]()`:
+ *   fecha a janela automaticamente após a duração configurada pelo jogador,
+ *   desacoplando temporização do loop manual de eventos.
+ */
+
 static constexpr std::initializer_list<NWidgetPart> _nested_errmsg_widgets = {
 	NWidget(NWID_HORIZONTAL),
 		NWidget(WWT_CLOSEBOX, Colours::Red),

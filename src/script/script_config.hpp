@@ -18,6 +18,14 @@
 /** Maximum of 10 digits for MIN / MAX_INT32, 1 for the sign and 1 for '\0'. */
 static const int INT32_DIGITS_WITH_SIGN_AND_TERMINATION = 10 + 1 + 1;
 
+/* [ESTUDO - ENUM CLASS, BITSET TIPADO E METADADOS DE CONFIGURAÇÃO]
+ * Em C++ moderno, `enum class` cria uma enumeração fortemente tipada (sem conversão implícita
+ * para `int`), e `: uint8_t` fixa seu tamanho em 1 byte. O alias `using ScriptConfigFlags`
+ * combina essas constantes no template `EnumBitSet`, permitindo manipular conjuntos de flags
+ * de forma segura em vez de usar operações bit-a-bit manuais (`|`, `&`). Logo abaixo,
+ * `ScriptConfigItem` usa inicializadores padrão de membros (`= 0`, `{}`) para garantir que
+ * nenhuma variável fique com lixo de memória ao instanciar a struct.
+ */
 /** Flags for Script settings. */
 enum class ScriptConfigFlag : uint8_t {
 	/* Unused flag 0x1. */
@@ -183,6 +191,15 @@ public:
 	void SetToLoadData(ScriptInstance::ScriptData *data);
 	ScriptInstance::ScriptData *GetToLoadData();
 
+	/* [ESTUDO - CLASSE BASE ABSTRATA, STD::OPTIONAL, STD::STRING_VIEW E UNIQUE_PTR]
+	 * `ScriptConfig` é uma classe base abstrata compartilhada por IAs (`AIConfig`) e GameScripts
+	 * (`GameConfig`): possui destrutor virtual (`virtual ~ScriptConfig() = default;`) para
+	 * destruição polimórfica segura e método virtual puro (`FindInfo(...) = 0`). Nos métodos
+	 * acima, `std::string_view` evita copiar strings em leituras e `std::optional` (C++17)
+	 * representa valores que podem estar ausentes sem usar ponteiros nulos ou strings mágicas.
+	 * Já os membros `std::unique_ptr` abaixo garantem posse exclusiva (RAII), liberando
+	 * automaticamente `config_list` e `to_load_data` quando a configuração é destruída.
+	 */
 protected:
 	std::string name{}; ///< Name of the Script
 	int version = -1; ///< Version of the Script

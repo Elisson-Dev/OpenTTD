@@ -12,5 +12,19 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - PADRAO NULL OBJECT E FABRICA AUTO-REGISTRADA]
+ * Este arquivo implementa o driver de musica silencioso ("null"), combinando dois
+ * padroes classicos de arquitetura de software muito usados no OpenTTD:
+ *
+ * - Null Object: fornece uma implementacao valida da interface MusicDriver cujos
+ *   metodos nao executam nenhuma acao (no-op). Assim, servidores dedicados, testes
+ *   automatizados e maquinas sem audio operam sem ramificacoes "if (driver != nullptr)"
+ *   espalhadas pelo nucleo do jogo.
+ * - Self-Registering Factory (Fabrica Auto-Registrada): a declaracao static cria
+ *   um objeto de ligacao interna cuja construcao ocorre na inicializacao estatica
+ *   (antes de main()), registrando o driver automaticamente na lista global de
+ *   drivers disponiveis.
+ */
+
 /** The factory for the music player that does nothing. */
 static FMusicDriver_Null iFMusicDriver_Null;

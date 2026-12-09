@@ -10,6 +10,18 @@
 #ifndef VIDEO_DEDICATED_H
 #define VIDEO_DEDICATED_H
 
+/*
+ * [ESTUDO - DRIVER DE SERVIDOR DEDICADO E PRIORIDADE CONDICIONAL (`#ifdef DEDICATED`)]
+ * Semelhante ao driver `null`, `VideoDriver_Dedicated` executa o jogo sem
+ * interface grafica (`HasGUI() == false`), mas mantendo o ritmo de tempo real
+ * da rede e aceitando comandos pelo terminal do servidor.
+ *
+ * Observe a compilacao condicional `#ifdef DEDICATED`:
+ * - Em builds dedicados (sem SDL/OpenGL), `PRIORITY = 10` faz a fabrica
+ *   selecionar este driver automaticamente como padrao.
+ * - Em builds desktop normais, `PRIORITY = 0` deixa o driver grafico vencer,
+ *   mas ainda permite iniciar um servidor dedicado pela linha de comando (`-D`).
+ */
 #include "video_driver.hpp"
 
 /** The dedicated server video driver. */

@@ -7,6 +7,18 @@
 
 /** @file ai_changelog.hpp Lists all changes / additions to the AI API. */
 
+/* [ESTUDO - DOCUMENTACAO COMO CODIGO E VERSIONAMENTO DE API (DOXYGEN)]
+ * Este arquivo `.hpp` nao contem codigo C++ compilavel: trata-se de um
+ * cabecalho puramente documental processado pelo Doxygen (`@page ai_changelog`,
+ * `\b`, `\li`) para gerar a pagina oficial de historico da API de IA (NoAI).
+ *
+ * Papel arquitetural importante para estudantes de engenharia de software:
+ * manter o changelog versionado dentro do repositorio de codigo-fonte cria
+ * rastreabilidade direta entre commits, contratos publicos da API e a camada
+ * de retrocompatibilidade (`GetAPIVersion()` no `info.nut` + scripts
+ * `compat_*.nut`), permitindo evoluir a API do OpenTTD sem quebrar IAs antigas.
+ */
+
 /**
  * @page ai_changelog Lists all changes / additions to the API.
  *

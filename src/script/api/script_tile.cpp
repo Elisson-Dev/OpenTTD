@@ -23,6 +23,17 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - CONSULTA AO MAPA, TILEAREA E VALIDACAO DE BITMASKS]
+ * ScriptTile implementa a ponte entre scripts Squirrel e os acessores de baixo
+ * nivel do mapa (clear_map.h, water_map.h, tree_map.h, landscape.h).
+ * Cada consulta inicia com guarda defensiva (::IsValidTile) ou contrato de modo
+ * (EnforceDeityOrCompanyModeValid) antes de ler bits compactados do array de tiles.
+ * Em IsBuildableRectangle(), TileArea(tile, width, height) fornece iteradores
+ * compativeis com range-based for para percorrer retangulos do mapa com clareza.
+ * Em IsSteepSlope/IsHalftileSlope, mascaras binarias (operadores & e ~) rejeitam
+ * bits fora do conjunto valido antes de converter e delegar para as funcoes ::Is*.
+ */
+
 /* static */ bool ScriptTile::IsBuildable(TileIndex tile)
 {
 	EnforceDeityOrCompanyModeValid(false);

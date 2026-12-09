@@ -14,6 +14,23 @@
 #include "32bpp_optimized.hpp"
 #include "../video/video_driver.hpp"
 
+/* [ESTUDO - INTERFACE 40BPP-ANIM E CAPACIDADE NEGOCIADA COM O DRIVER DE VÍDEO]
+ * Este cabeçalho declara `Blitter_40bppAnim` (derivado de `Blitter_32bppOptimized`) e sua
+ * fábrica `FBlitter_40bppAnim`, integrando o sistema de blitters ao `VideoDriver`.
+ *
+ * Recursos de C++ e padrões de projeto em destaque:
+ * 1. Negociação dinâmica de suporte (`IsUsable() const override`): a fábrica sobrescreve
+ *    `IsUsable()` consultando `VideoDriver::GetInstance()->SupportsAnimationBuffer()`,
+ *    impedindo que este blitter seja escolhido por drivers sem suporte a buffer de 8 bits.
+ * 2. Sincronização de dois buffers: além de `Draw()` e `Encode()`, sobrescreve todas as
+ *    operações de framebuffer (`SetPixel`, `DrawRect`, `DrawLine`, `Copy*`, `ScrollBuffer`,
+ *    `BufferSize`) para manter o buffer de 8bpp alinhado ao de 32bpp e sinaliza isso via
+ *    `NeedsAnimationBuffer()`.
+ * 3. Helper `static inline` protegido (`RealizeBlendedColour`): materializa a cor final de
+ *    um pixel animado combinando `LookupColourInPalette(anim)` com o brilho extraído da
+ *    cor RGBA já armazenada, usado ao misturar pixels semitransparentes ou ao copiar buffers.
+ */
+
 /** The optimized 40 bpp blitter (for OpenGL video driver). */
 class Blitter_40bppAnim : public Blitter_32bppOptimized {
 public:

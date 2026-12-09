@@ -22,6 +22,26 @@
 
 #ifdef WITH_SSE
 
+/* [ESTUDO - BIBLIOTECA SIMD MULTI-VERSÃO E REGRA ODR EM C++]
+ * Este cabeçalho concentra os núcleos SIMD compartilhados por todos os blitters 32bpp SSE
+ * (SSE2, SSSE3, SSE4.1 e variantes animadas), compilados várias vezes com macros distintas.
+ *
+ * Recursos de C++ e engenharia de baixo nível em destaque:
+ * 1. Proteção contra violação da ODR (One Definition Rule): como o arquivo é incluído em
+ *    várias unidades de tradução com diferentes `SSE_VERSION` e `SSE_TARGET`, todas as
+ *    funções auxiliares usam `INTERNAL_LINKAGE` (`static`), dando ligação interna a cada
+ *    cópia para impedir conflitos de símbolos no linker.
+ * 2. Seleção condicional de instruções SIMD (`#if SSE_VERSION >= 4` / `== 2`): usa
+ *    `_mm_insert_epi32` (SSE4.1) ou par de `_mm_insert_epi16` (SSE2), e `_mm_shuffle_epi8`
+ *    (PSHUFB do SSSE3) em vez de múltiplas shuffles + máscaras do SSE2 em `DistributeAlpha`.
+ * 3. Aritmética em ponto fixo SIMD (`AlphaBlendTwoPixels` e `DarkenTwoPixels`): expande
+ *    canais de 8 para 16 bits (`_mm_unpacklo_epi8`), calcula `dst + a*(src - dst)/256` para
+ *    2 pixels simultâneos sem divisão inteira (`_mm_srli_epi16(..., 8)`) e reempacota.
+ * 4. Ajuste de brilho com overbright (`ReallyAdjustBrightness` + `AdjustBrightneSSE`):
+ *    usa `uint64_t` em modo SWAR (SIMD Within A Register) para multiplicar R, G e B juntos
+ *    e mantém o atalho `brightness == DEFAULT_BRIGHTNESS` inline no caminho quente.
+ */
+
 GNU_TARGET(SSE_TARGET)
 INTERNAL_LINKAGE inline void InsertFirstUint32(const uint32_t value, __m128i &into)
 {
@@ -446,6 +466,19 @@ next_line:
 		dst_line += bp->pitch;
 	}
 }
+
+/* [ESTUDO - DESPACHANTE RUNTIME-PARA-TEMPLATE POR VERSÃO SSE]
+ * Esta função `Draw()` serve de ponte entre a chamada virtual polimórfica (onde `mode`,
+ * flags do sprite e paridade da largura só são conhecidos em tempo de execução) e as
+ * dezenas de especializações de template geradas em tempo de compilação.
+ *
+ * Padrões observados:
+ * 1. `#if (SSE_VERSION == 2 / 3 / 4)` define o método na classe certa (`SSE2`, `SSSE3`
+ *    ou `SSE4`) sem duplicar a lógica de roteamento entre os três arquivos `.cpp`.
+ * 2. Otimizações guiadas por `SpriteData::flags`: se um sprite não tem canal de remap
+ *    (`SpriteFlag::NoRemap`), o caso `ColourRemap` desvia via `goto bm_normal` para o
+ *    caminho mais rápido `BlitterMode::Normal`; se não é translúcido, escolhe `translucent=false`.
+ */
 
 /**
  * Draws a sprite to a (screen) buffer. Calls adequate templated function.

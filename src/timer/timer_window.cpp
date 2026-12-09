@@ -13,6 +13,16 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - RELÓGIO DE INTERFACE COM STD::CHRONO E REENTRÂNCIA SEGURA]
+ * Enquanto os relógios de simulação avançam por ticks determinísticos do jogo, `TimerWindow`
+ * controla animações e atualizações periódicas da interface gráfica usando tempo real via
+ * `std::chrono::milliseconds`. Pontos importantes de C++ neste arquivo:
+ * 1. Guarda contra `std::chrono::milliseconds::zero()` impede laço infinito no `while`.
+ * 2. Em `IntervalTimer::Elapsed`, o tempo acumulado (`storage.elapsed`) é abatido em múltiplos
+ *    de `period`, informando ao callback quantos períodos venceram (`count`).
+ * 3. Em `TimeoutTimer::Elapsed`, `this->fired = true` é atribuído ANTES de chamar `callback()`,
+ *    protegendo contra reentrância caso o próprio callback modifique ou reagende o timer.
+ */
 template <>
 void IntervalTimer<TimerWindow>::Elapsed(TimerWindow::TElapsed delta)
 {

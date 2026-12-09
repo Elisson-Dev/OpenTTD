@@ -13,6 +13,18 @@
 #include "8bpp_base.hpp"
 #include "factory.hpp"
 
+/* [ESTUDO - INTERFACE DO BLITTER 8BPP SIMPLES E FABRICA]
+ * Define a classe concreta Blitter_8bppSimple e sua fabrica FBlitter_8bppSimple,
+ * seguindo o padrao Strategy (familia de algoritmos de desenho trocaveis em
+ * tempo de execucao sob a interface Blitter / Blitter_8bppBase).
+ * Conceitos de C++ moderno aplicados:
+ * - final na classe e override nos metodos virtuais (Draw, Encode, GetName)
+ *   para checagem estatica de assinatura pelo compilador.
+ * - std::string_view em GetName() para retorno sem alocacao de memoria.
+ * - FBlitter_8bppSimple implementa o Factory Method retornando std::unique_ptr<Blitter>
+ *   com std::make_unique, integrando-se ao registro global de blitters do motor.
+ */
+
 /** Most trivial 8bpp blitter. */
 class Blitter_8bppSimple final : public Blitter_8bppBase {
 public:

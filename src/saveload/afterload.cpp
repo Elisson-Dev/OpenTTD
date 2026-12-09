@@ -72,6 +72,21 @@
 
 #include "../safeguards.h"
 
+/*
+ * [ESTUDO - MIGRACAO POS-CARREGAMENTO E RETROCOMPATIBILIDADE]
+ * Este arquivo concentra a etapa de pos-processamento executada logo apos
+ * carregar um savegame (`AfterLoadGame` e funcoes auxiliares de conversao).
+ * Conceitos de C++ e arquitetura presentes aqui:
+ * 1) Pipeline de migracao de versoes: em vez de poluir o loop principal com
+ *    verificacoes de formatos antigos, diferencas historicas de savegames sao
+ *    convertidas uma unica vez apos a leitura (ex.: `SetWaterClassDependingOnSurroundings`).
+ * 2) Iteracao segura e tipada: laços `for` baseados em intervalo percorrem
+ *    `Map::Iterate()` e `EnumRange(DiagDirection::End)` evitando erros de indice.
+ * 3) Manipulacao de bits e tratamento de corrupcao: macros como `GB()` extraem
+ *    campos compactados nos tiles do mapa, enquanto `SlErrorCorrupt` aborta o
+ *    carregamento de forma controlada ao detectar estados invalidos.
+ */
+
 extern Company *DoStartupNewCompany(bool is_ai, CompanyID company = CompanyID::Invalid());
 
 /**

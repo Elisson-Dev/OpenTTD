@@ -28,6 +28,19 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - TRADUCAO DE IDS, INVARIANTES E HISTORICO ECONOMICO]
+ * `ScriptCompany` concentra o controle e a inspecao de companhias na API Squirrel.
+ * - Conversao bidirecional de IDs (`FromScriptCompanyID`, `ToScriptCompanyID` e
+ *   `ResolveCompanyID`): traduz o alias `COMPANY_SELF` para `_current_company`, valida
+ *   existencia via `::Company::IsValidID()` e usa `assert()` para garantir em debug que
+ *   sentinelas (`COMPANY_SELF`, `COMPANY_SPECTATOR`) ja foram resolvidos antes do cast.
+ * - `SetName()` e `SetPresidentName()`: combinam `ScriptObjectRef` (RAII de contagem de
+ *   referencias sobre `Text *`), validacao UTF-8 e `ScriptObject::Command<...>::Do()`.
+ * - Aritmetica segura e aleatoriedade deterministica: `GetQuarterlyCargoDelivered()` usa
+ *   `OverflowSafeInt64` para somar entregas sem estouro, enquanto `SetPresidentGender()`
+ *   usa `ScriptObject::GetRandomizer()` com `HasBit()` para manter determinismo em rede.
+ */
+
 /* static */ ::CompanyID ScriptCompany::FromScriptCompanyID(ScriptCompany::CompanyID company)
 {
 	/* If this assert gets triggered, then ScriptCompany::ResolveCompanyID needed to be called before. */
@@ -196,6 +209,20 @@
 	return ::Company::Get(ScriptCompany::FromScriptCompanyID(company))->old_economy[quarter - 1].company_value;
 }
 
+
+/* [ESTUDO - FINANCAS, MODOS DE PERMISSAO E CONFIGURACOES VIA COMANDOS]
+ * A segunda metade de `ScriptCompany` separa operacoes de empresa comum das acoes
+ * privilegiadas de Game Script e despacha todas as mutacoes pelo barramento de comandos:
+ * - Segregacao de privilegios: `EnforceCompanyModeValid` restringe emprestimos, sede (HQ),
+ *   auto-renovacao e cores a uma companhia ativa, enquanto `EnforceDeityMode` libera
+ *   `SetMaxLoanAmountForCompany()` e `ChangeBankBalance()` apenas ao modo Deity.
+ * - Prevencao de overflow e compatibilidade de protocolo: `GetBankBalance()` devolve
+ *   `INT32_MAX` (e nao `INT64_MAX`) sob `infinite_money` para evitar overflow em contas
+ *   no Squirrel; `ChangeBankBalance()` envia `TileIndex{}` (0) porque o protocolo de rede
+ *   nao aceita `INVALID_TILE`.
+ * - Mutacao uniforme: emprestimos (`IncreaseLoan`/`DecreaseLoan`), configuracoes por chave
+ *   textual (`ChangeCompanySetting`) e pintura (`SetCompanyColour`) passam por `Command<T>::Do`.
+ */
 
 /* static */ Money ScriptCompany::GetBankBalance(ScriptCompany::CompanyID company)
 {

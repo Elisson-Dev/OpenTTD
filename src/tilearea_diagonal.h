@@ -7,6 +7,17 @@
 
 /** @file tilearea_diagonal.h Type for storing and iterating a diagonal tile area. */
 
+/* [ESTUDO - ÁREA DIAGONAL E ITERADOR COM SENTINELA C++20]
+ * DiagonalTileArea representa uma seleção rotacionada em 45 graus no mapa, útil
+ * em ferramentas como nivelamento diagonal e limpeza de terreno. Em vez de armazenar
+ * largura/altura cartesianas, guarda um tile base e extensões diagonais com sinal
+ * (int16_t a e b), permitindo que a área se estenda em qualquer quadrante.
+ * A classe interna iterator expõe traits padrão (std::forward_iterator_tag), usa
+ * operator== = default (C++20) para comparação estrutural e emprega
+ * std::default_sentinel_t como sentinela leve em end(), evitando construir um
+ * iterador completo só para sinalizar o fim do loop range-based for.
+ */
+
 #ifndef TILEAREA_DIAGONAL_H
 #define TILEAREA_DIAGONAL_H
 

@@ -39,6 +39,19 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - COMANDOS DE WAYPOINTS, POOL ITERATION E SINCRONIZACAO DE INDICES]
+ * Implementa construcao, anexacao, remocao e manutencao de waypoints ferroviarios, rodoviarios
+ * e boias, coordenando mapa, estrutura de estacoes, cache de pathfinder (YAPF) e interface.
+ * - Manutencao de indices espaciais: UpdateVirtCoord remove o item antigo de _viewport_sign_kdtree,
+ *   recalcula a coordenada isometrica com RemapCoords2, reinsere o rotulo atualizado e chama
+ *   InvalidateWindowData para centralizar a janela do waypoint.
+ * - Heranca explicita e iteracao de Pool: MoveSign delega a classe base (BaseStation::MoveSign),
+ *   enquanto FindDeletedWaypointCloseTo percorre Waypoint::Iterate() com DistanceManhattan para
+ *   reaproveitar nomes/ordens de waypoints removidos recentemente nas proximidades.
+ * - Validacao flexivel: IsValidTileForWaypoint recebe um ponteiro in/out (StationID *waypoint)
+ *   para validar e descobrir automaticamente a qual waypoint adjacente o novo tile pode se unir.
+ */
+
 /**
  * Update the virtual coords needed to draw the waypoint sign.
  */

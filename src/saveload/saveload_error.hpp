@@ -7,6 +7,18 @@
 
 /** @file saveload_error.hpp Functions/types related to errors from savegames. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO: ATRIBUTO [[noreturn]] E EXCEÇÕES NO SAVELOAD]
+ * Lembra que na Etapa 2 vimos que o OpenTTD evita exceções C++ na lógica normal de comandos?
+ * O sistema de Save/Load é a EXCEÇÃO intencional a essa regra!
+ * Ao ler um arquivo corrompido com centenas de funções aninhadas, checar `if (erro) return;` em cada
+ * byte lido deixaria o código ilegível. Em vez disso, `SlError` e `SlErrorCorrupt` lançam uma exceção
+ * capturada lá no topo em `SaveOrLoad()`, desenrolando a pilha inteira de uma vez (graças ao RAII!).
+ *
+ * - `[[noreturn]]`: atributo C++11 que promete ao compilador que a função NUNCA volta ao ponto de chamada
+ *   (elimina falsos avisos de "função sem return" após chamar `SlErrorCorrupt`).
+ * - `fmt::format_string<Args...>`: verifica em TEMPO DE COMPILAÇÃO se os `{}` combinam com os argumentos!
+ */
 #ifndef SAVELOAD_ERROR_HPP
 #define SAVELOAD_ERROR_HPP
 

@@ -51,6 +51,20 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - GUI RODOVIARIA/BONDES, CALLBACKS ENCADEADOS E VALIDACAO NEWGRF]
+ * Implementa a barra de construcao de estradas/bondes (jogo e editor de cenarios)
+ * e os seletores de depositos, paradas de onibus/caminhao e pontos de passagem.
+ * - Estado local encapsulado: variaveis static (_cur_roadtype, _roadstop_gui,
+ *   _waypoint_gui) isolam o estado de selecao da interface nesta unidade de
+ *   traducao, sem vazar para a simulacao.
+ * - Filtros estaticos e dinamicos de NewGRF: IsRoadStopEverAvailable() verifica
+ *   flags RoadOnly/TramOnly (com NOT_REACHED() defensivo), enquanto
+ *   IsRoadStopAvailable() consulta o callback CBID_STATION_AVAILABILITY.
+ * - Encadeamento pos-comando: callbacks como CcBuildRoadTunnel() e CcRoadDepot()
+ *   invocam ConnectRoadToStructure(), que posta Command<Commands::BuildRoad>::Post
+ *   para ligar automaticamente a entrada da estrutura a via adjacente.
+ */
+
 static void ShowRVStationPicker(Window *parent, RoadStopType rs);
 static void ShowRoadDepotPicker(Window *parent);
 static void ShowBuildRoadWaypointPicker(Window *parent);

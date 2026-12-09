@@ -25,6 +25,23 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - SUBSISTEMA FIOS, std::filesystem (C++17) E TRATAMENTO SEM EXCEÇÕES]
+ * Este arquivo implementa o FIOS (File I/O System), responsável por listar,
+ * ordenar, pesquisar e navegar por savegames, cenários e heightmaps nos
+ * diálogos de arquivo, delegando detalhes específicos de SO via funções
+ * `extern` (`FiosIsRoot`, `FiosIsHiddenFile`, `FiosGetDrives`).
+ *
+ * - `std::filesystem` + `std::error_code` (C++17): em `FiosCreateDirectory`,
+ *   passar `error_code` seleciona as sobrecargas sem exceção da STL, permitindo
+ *   traduzir falhas do sistema operacional (`std::errc::file_exists`,
+ *   `permission_denied`) para o `enum class DirectoryCreateResult`.
+ * - `std::string_view` sem alocações: `remove_suffix(1)` remove o separador
+ *   final sem copiar a string, e `StringConsumer::TryReadIntegerBase<int>`
+ *   retorna um `std::optional` para buscar itens por índice numérico no console.
+ * - Comparação natural (`StrNaturalCompare`): ordena nomes como "save2" antes
+ *   de "save10", reutilizada como critério de desempate em ordenação por data.
+ */
+
 static std::string *_fios_path = nullptr;
 
 /* OS-specific functions are taken from their respective files (win32/unix .c) */

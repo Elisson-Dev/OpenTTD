@@ -7,6 +7,15 @@
 
 /** @file saveload_func.h Functions related to saving and loading games. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO: SALVAMENTO ASSÍNCRONO (EM THREAD)]
+ * Em mapas grandes, comprimir e gravar um arquivo `.sav` no disco pode levar alguns segundos.
+ * Por isso `SaveOrLoad(..., bool threaded = true)` trabalha em 2 etapas quando `threaded == true`:
+ * 1. Serializa os dados rapidamente para um buffer em memória RAM (pausando o jogo por fração de segundo).
+ * 2. Despacha a compressão e escrita em disco para uma thread em segundo plano — o jogador volta a
+ *    jogar enquanto o disco grava, e `GameLoop()` checa o término em `ProcessAsyncSaveFinish()`
+ *    (ou bloqueia ao sair via `WaitTillSaved()`).
+ */
 #ifndef SAVELOAD_FUNC_H
 #define SAVELOAD_FUNC_H
 

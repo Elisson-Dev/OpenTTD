@@ -14,6 +14,20 @@
 #include "tcp.h"
 #include "packet.h"
 
+/* [ESTUDO - PROTOCOLO DO GAME COORDINATOR E FALLBACK DE CONECTIVIDADE]
+ * Arquitetura: Define o contrato binario e a classe base NetworkCoordinatorSocketHandler
+ * que orquestra o pareamento entre jogadores atras de roteadores/NAT. O protocolo
+ * modela uma escada progressiva em ConnectionType: Direct -> Stun (NAT hole punching)
+ * -> Turn (relay) -> Isolated, alem de tabelas de lookup de NewGRF para economizar banda.
+ * Recursos de C++ moderno:
+ * - enum class com base uint8_t (PacketCoordinatorType, ConnectionType,
+ *   NetworkCoordinatorErrorType) assegura serializacao deterministica de 1 byte e
+ *   evita conversoes implicitas para inteiros.
+ * - Especializacao IsEnumPacketType<PacketCoordinatorType> habilita validacao em
+ *   tempo de compilacao ao construir pacotes; metodos virtuais separam papeis de
+ *   cliente, servidor e coordenador.
+ */
+
 /**
  * Enum with all types of TCP Game Coordinator packets.
  *

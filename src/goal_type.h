@@ -12,6 +12,21 @@
 
 #include "core/pool_type.hpp"
 
+/* [ESTUDO - TIPAGEM FORTE, ENUM CLASS, BITSETS E POOLID]
+ * Define os tipos fundamentais do subsistema de metas sem expor a definicao
+ * completa da classe Goal (declarada apenas por forward declaration no final).
+ * Recursos importantes de C++ moderno demonstrados aqui:
+ * - enum class com tipo subjacente explicito (uint8_t): evita colisoes de
+ *   nomes no escopo global, impede conversoes implicitas para inteiros e
+ *   garante tamanho compacto em memoria e serializacao.
+ * - EnumBitSet (GoalQuestionButtons): encapsula mascaras de bits sobre um
+ *   enum class em um uint32_t de forma segura em tipo, substituindo operacoes
+ *   manuais propensas a erro com operadores bit-a-bit.
+ * - PoolID com phantom tag (struct GoalIDTag): cria um identificador fortemente
+ *   tipado (GoalID) que o compilador nao deixa confundir com TownID ou
+ *   CompanyID, alem de embutir o limite maximo (64000) e o sentinela 0xFFFF.
+ */
+
 /** Types of goal questions. */
 enum class GoalQuestionType : uint8_t {
 	Question = 0, ///< Asking a simple question; title: Question.

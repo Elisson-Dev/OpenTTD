@@ -10,9 +10,30 @@
 #ifndef DISASTER_VEHICLE_H
 #define DISASTER_VEHICLE_H
 
+/*
+ * [ESTUDO - VEICULOS DE DESASTRE, ENTIDADES COMPOSTAS E CONSTRUTOR DE SAVELOAD]
+ * Assim como os efeitos visuais, desastres (zepelins, OVNIs, submarinos, avioes
+ * e helicopteros de ataque) herdam de `SpecializedVehicle` com `final` para
+ * reutilizar pool de memoria, desenho no mapa e `Tick()`.
+ *
+ * Observe dois padroes classicos da engine neste arquivo:
+ * 1. Entidades multi-parte: um mesmo desastre gera varios objetos independentes
+ *    com subtipos proprios (ex.: `ST_HELICOPTER`, `ST_HELICOPTER_SHADOW` e
+ *    `ST_HELICOPTER_ROTORS`), ou um caca (`ST_BIG_UFO_DESTROYER`) guardando o
+ *    ID do alvo (`big_ufo_destroyer_target`, inicializado com o valor sentinela
+ *    `VehicleID::Invalid()`).
+ * 2. Sobrecarga de construtores: o primeiro recebe apenas `VehicleID index` para
+ *    que o sistema de Save/Load reconstrua o objeto antes de preencher os campos;
+ *    o segundo cria um desastre completo durante o jogo.
+ */
 #include "vehicle_base.h"
 #include "aircraft.h"
 
+/*
+ * [ESTUDO - ENUM COM TIPO SUBJACENTE FIXO (: uint8_t)]
+ * Especificar `: uint8_t` garante que `DisasterSubType` ocupe exatamente 1 byte
+ * na memoria e no arquivo de savegame, em vez do tamanho padrao de `int` (4 bytes).
+ */
 /** Different sub types of disaster vehicles. */
 enum DisasterSubType : uint8_t {
 	ST_ZEPPELINER,               ///< Zeppelin, crashes at airports.

@@ -22,6 +22,23 @@
 
 #include "../safeguards.h"
 
+/*
+ * [ESTUDO - ACTION 0x02 (SPRITEGROUPS E DECODIFICAÇÃO DE LAYOUTS DE TILES)]
+ * A Action 0x02 é o coração lógico do sistema NewGRF: ela constrói SpriteGroups que
+ * agrupam sprites da Action 0x01, definem layouts de construção/tiles e encadeiam
+ * decisões dinâmicas (VarAction2 e RandomAction2) avaliadas em tempo de execução.
+ *
+ * Destaques de C++ e arquitetura presentes neste arquivo:
+ * - Constantes tipadas em tempo de compilação (constexpr uint16_t) para resultados
+ *   especiais de callback (GROUPID_CALLBACK_FAILED e GROUPID_CALCULATED_RESULT);
+ * - Manipulação de bits (HasBit, SetBit, ClrBit, GB, SB) para traduzir modificadores
+ *   de cor/transparência legados do TTDPatch (MapSpriteMappingRecolour) e flags de layout;
+ * - Parâmetros de saída opcionais via ponteiros verificados contra nullptr e alocação
+ *   preguiçosa (AllocateRegisters) de TileLayoutRegisters somente quando há registradores;
+ * - Uso pontual de const_cast durante a fase de carga para preencher registradores mutáveis
+ *   e tratamento defensivo de erro desabilitando o NewGRF inválido via DisableGrf().
+ */
+
 constexpr uint16_t GROUPID_CALLBACK_FAILED = 0x7FFF; ///< Explicit "failure" result.
 constexpr uint16_t GROUPID_CALCULATED_RESULT = 0x7FFE; ///< Return calculated result from VarAction2.
 

@@ -12,6 +12,16 @@
 
 #include "window_type.h"
 
+/* [ESTUDO - FACHADA DE JANELAS DE GRAFICOS E BAIXO ACOPLAMENTO]
+ * Este cabecalho declara exclusivamente as funcoes de abertura das janelas de
+ * graficos economicos e estatisticos (lucro operacional, receita, carga
+ * entregue, avaliacao de desempenho, producao de industrias, cidades e
+ * estacoes). Arquiteturalmente, distingue graficos globais (sem parametros) de
+ * graficos vinculados a uma entidade especifica (que recebem WindowNumber).
+ * Ao incluir apenas window_type.h e ocultar todas as subclasses de Window e
+ * logica de desenho em graph_gui.cpp, mantem o acoplamento minimo no projeto.
+ */
+
 void ShowOperatingProfitGraph();
 void ShowIncomeGraph();
 void ShowDeliveredCargoGraph();

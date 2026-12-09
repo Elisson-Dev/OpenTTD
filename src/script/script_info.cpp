@@ -19,6 +19,24 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - INSPECAO DE METADADOS SQUIRREL E PONTE C++/VM]
+ * `ScriptInfo` carrega e armazena em cache os metadados declarados nos arquivos
+ * `info.nut` e `library.nut` escritos na linguagem de script Squirrel. Em vez
+ * de consultar a maquina virtual (VM) a todo momento, o OpenTTD valida os
+ * metodos obrigatorios uma unica vez em `Constructor()` e copia autor, nome,
+ * versao e configuracoes para tipos nativos C++.
+ *
+ * Conceitos tecnicos essenciais demonstrados neste arquivo:
+ * - API de pilha da VM Squirrel (`sq_addref`, `sq_pushnull`, `sq_next`,
+ *   `sq_getstring`, `sq_getinteger`, `sq_pop`): toda leitura de tabelas exige
+ *   equilibrar exatamente os elementos empilhados e desempilhados.
+ * - Protecao contra loops infinitos: chamadas usam limites de operacoes
+ *   (`MAX_GET_OPS`, `MAX_GET_SETTING_OPS`) para interromper scripts travados.
+ * - C++ moderno: `enum class ScriptConfigItemKey` com `EnumBitSet` verifica
+ *   em tempo de execucao se todas as propriedades obrigatorias da configuracao
+ *   foram preenchidas, alem de lambda com `std::replace_if` para sanitizar nomes.
+ */
+
 bool ScriptInfo::CheckMethod(std::string_view name) const
 {
 	if (!this->engine->MethodExists(this->SQ_instance, name)) {

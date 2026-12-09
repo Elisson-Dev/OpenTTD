@@ -7,6 +7,25 @@
 
 /** @file squirrel_class.hpp Defines templates for converting C++ classes to Squirrel classes. */
 
+/*
+ * [ESTUDO - METAPROGRAMAÇÃO C++: Expondo Classes C++ para Scripts (Binding / FFI)]
+ * Como fazer um script escrito em Squirrel chamar um método de uma classe C++
+ * real (por exemplo, `AIVehicle.BuildVehicle(depot, engine)`) sem precisar
+ * escrever centenas de funções adaptadoras na mão?
+ *
+ * A solução está aqui: `DefSQClass<CL, ST>` é uma **classe template** que gera
+ * automaticamente a "cola" (binding / FFI — *Foreign Function Interface*) em
+ * tempo de compilação!
+ * - `CL`: a classe C++ que estamos expondo (ex: `ScriptVehicle`);
+ * - `ST`: um **parâmetro de template não-tipo** (*Non-Type Template Parameter*):
+ *   recebe o valor `ScriptType::AI` ou `ScriptType::GS` já na compilação!
+ *
+ * O registro segue um padrão de "abertura e fechamento" na pilha da VM:
+ *   1. `PreRegister(engine)` -> abre a definição da classe na VM;
+ *   2. `AddConstructor` / `DefSQMethod` / `DefSQConst` -> registra membros;
+ *   3. `PostRegister(engine)` -> fecha e publica a classe no escopo global.
+ */
+
 #ifndef SQUIRREL_CLASS_HPP
 #define SQUIRREL_CLASS_HPP
 
@@ -26,6 +45,22 @@ public:
 		classname(_classname)
 	{}
 
+	/*
+	 * [ESTUDO - C++ TEMPLATES & PONTEIROS PARA MÉTODO (`template <typename Func>`)]
+	 * Quando chamamos `DefSQMethod(engine, &ScriptTile::GetHeight, "GetHeight", ...)`,
+	 * o compilador deduz automaticamente o tipo exato `Func` do ponteiro para método
+	 * (incluindo todos os tipos de argumentos e o tipo de retorno!).
+	 *
+	 * Em seguida, ele instancia o adaptador `DefSQNonStaticCallback<CL, Func, ST>`
+	 * (definido em `squirrel_helper.hpp`), que sabe desempacotar cada argumento da
+	 * pilha do Squirrel, chamar o método C++ e empilhar o resultado de volta.
+	 *
+	 * Curiosidade de baixo nível sobre `&function_proc, sizeof(function_proc)`:
+	 * Em C++, um ponteiro para método de classe NÃO tem necessariamente o mesmo
+	 * tamanho de um ponteiro comum (`void *`) — pode ter 8, 16 ou mais bytes!
+	 * Por isso copiamos seus bytes exatos (`sizeof(function_proc)`) para dentro do
+	 * `userdata` da função na VM Squirrel.
+	 */
 	/**
 	 * This defines a method inside a class for Squirrel with defined params.
 	 * @note If you define params, make sure that the first param is always 'x',
@@ -96,6 +131,12 @@ public:
 		engine.AddConst(var_name, value);
 	}
 
+	/*
+	 * [ESTUDO - C++: Sobrecarga de Métodos (`PreRegister` com e sem herança)]
+	 * Duas versões de `PreRegister`: a primeira cria uma classe independente;
+	 * a segunda recebe `parent_class` para registrar herança dentro da própria
+	 * linguagem Squirrel (espelhando a hierarquia de classes C++!).
+	 */
 	void PreRegister(Squirrel &engine)
 	{
 		engine.AddClassBegin(this->classname);

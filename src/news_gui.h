@@ -12,6 +12,15 @@
 
 #include "news_type.h"
 
+/* [ESTUDO - FACHADA PUBLICA DA INTERFACE DE NOTICIAS]
+ * Expõe uma interface enxuta para outros módulos (atalhos de teclado, menus e barra
+ * de status) interagirem com o subsistema de notícias sem conhecer os detalhes das
+ * classes de janela nem os layouts de widgets definidos em news_gui.cpp.
+ * Em C++, note o encapsulamento por cabeçalho leve (inclui apenas news_type.h para
+ * acelerar a compilação) e a const-correctness em GetNews(): retornar uma referência
+ * constante (const NewsContainer &) evita copiar todo o histórico de notícias enquanto
+ * impede que chamadores externos alterem a estrutura interna diretamente.
+ */
 void ShowLastNewsMessage();
 void ShowMessageHistory();
 bool HideActiveNewsMessage();

@@ -21,6 +21,19 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - PALETAS, MEMOIZACAO EM STD::ARRAY, IF-INIT (C++17) E SWAR]
+ * Gerencia a paleta ativa de cores (_cur_palette), a quantização rápida de cores RGB
+ * 32bpp para índices da paleta de 8bpp e o ajuste de brilho com tratamento de overbright.
+ * Técnicas avançadas de C++ e otimização aplicadas neste arquivo:
+ * - Concorrência: std::recursive_mutex (_palette_mutex) coordena o acesso seguro à paleta.
+ * - Memoização preguiçosa (lazy lookup table): _palette_lookup (std::array de 256 KiB
+ *   com 6 bits por canal) calcula a distância perceptual sRGB apenas na primeira consulta
+ *   de cada cor quantizada, reutilizando o resultado em O(1) nas chamadas seguintes.
+ * - C++17 if com inicializador: "if (uint distance = ...; distance < best_distance)"
+ *   restringe o escopo da variável temporária ao bloco da condição.
+ * - SWAR (SIMD Within A Register): ReallyAdjustBrightness empacota R, G e B em um único
+ *   uint64_t para multiplicar os três canais simultaneamente em uma única instrução.
+ */
 Palette _cur_palette;
 
 static std::recursive_mutex _palette_mutex; ///< To coordinate access to _cur_palette.

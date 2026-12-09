@@ -10,6 +10,17 @@
 #ifndef AUTOREPLACE_TYPE_H
 #define AUTOREPLACE_TYPE_H
 
+/*
+ * [ESTUDO - REGRAS DE SUBSTITUICAO AUTOMATICA (AUTOREPLACE) E COMPATIBILIDADE DE SAVEGAME]
+ * `EngineRenew` e uma struct enxuta de dados (POD-like) que descreve uma regra
+ * "trocar modelo `from` pelo modelo `to` quando o veiculo entrar no deposito".
+ *
+ * Repare na heranca simples `struct OldEngineRenew : EngineRenew`: em versoes
+ * antigas do OpenTTD, a regra guardava tambem o `group_id` dentro dela (hoje
+ * cada `Group` tem sua propria lista). Manter `OldEngineRenew` herdando de
+ * `EngineRenew` permite carregar savegames antigos sem duplicar campos nem
+ * poluir a struct usada durante o jogo atual!
+ */
 #include "engine_type.h"
 #include "group_type.h"
 

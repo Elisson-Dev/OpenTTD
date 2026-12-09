@@ -30,6 +30,20 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - HIERARQUIA DE JANELAS E INTERCEPTACAO DE EVENTOS]
+ * Este arquivo implementa as telas de fim de jogo (EndGameWindow) e tabela de recordes,
+ * aplicando heranca orientada a objetos sobre a classe base `Window` do motor de GUI.
+ * Conceitos de C++17 e arquitetura em destaque:
+ * 1) Heranca para reuso: `EndGameHighScoreBaseWindow` concentra o redimensionamento em tela
+ *    cheia, desenho do fundo fatiado em 10 sprites e tratamento de cliques/teclado, enquanto
+ *    subclasses como `EndGameWindow` especializam apenas o conteudo e o fluxo de fechamento.
+ * 2) Polimorfismo seguro: `override` faz o compilador validar a assinatura dos metodos virtuais
+ *    (`OnClick`, `OnKeyPress`, `OnPaint`, `Close`), e `[[maybe_unused]]` (C++17) documenta
+ *    parametros obrigatorios pela interface base que nao sao usados na subclasse.
+ * 3) Arquitetura de comandos e entrada: a pausa no modo singleplayer passa por
+ *    `Command<Commands::Pause>::Post` (mantendo o padrao Command), e `OnKeyPress` retorna
+ *    `EventState::Handled` para bloquear atalhos de fundo, liberando apenas a tecla de sair.
+ */
 struct EndGameHighScoreBaseWindow : Window {
 	SpriteID background_img{};
 	int8_t rank = 0;

@@ -7,6 +7,24 @@
 
 /** @file linkgraph.h Declaration of link graph classes used for cargo distribution. */
 
+/*
+ * [ESTUDO - ESTRUTURA DE DADOS: Representação de Grafo em C++ (`LinkGraph`)]
+ * Cada instância de `LinkGraph` representa um **componente conexo** (um grupo
+ * de estações ligadas entre si) para UM único tipo de carga (ex: a rede de
+ * Passageiros da ilha oeste é um `LinkGraph`; a rede de Carvão é outro).
+ *
+ * Como guardar um grafo na memória? Existem 2 formas clássicas:
+ * 1. Matriz de Adjacência (`V x V`): rápida para consultar, mas desperdiça muita
+ *    memória quando existem centenas de estações e poucas ligações diretas;
+ * 2. Lista de Adjacência: cada nó guarda apenas as arestas que saem dele.
+ *
+ * O OpenTTD usa uma versão super otimizada da Lista de Adjacência: cada
+ * `BaseNode` guarda um `std::vector<BaseEdge> edges` mantido sempre **ordenado**
+ * por `dest_node`. Isso junta o melhor de dois mundos:
+ * - Memória contígua (excelente para o cache da CPU);
+ * - Busca rápida em O(log d) via busca binária (`std::binary_search` e `std::lower_bound`).
+ */
+
 #ifndef LINKGRAPH_H
 #define LINKGRAPH_H
 
@@ -26,6 +44,16 @@ using LinkGraphPool = Pool<LinkGraph, LinkGraphID, 32>;
 /** The actual pool with link graphs. */
 extern LinkGraphPool _link_graph_pool;
 
+/*
+ * [ESTUDO - C++: Classes Aninhadas (`LinkGraph::BaseEdge` e `BaseNode`)]
+ * Em C++, você pode declarar uma `struct` dentro de uma `class`. Aqui,
+ * `BaseEdge` e `BaseNode` vivem dentro de `LinkGraph` porque só fazem sentido
+ * como partes dele (de fora da classe, escreve-se `LinkGraph::BaseEdge`).
+ *
+ * Observe também que `LinkGraph` herda de `LinkGraphPool::PoolItem<...>`
+ * (padrão Pool da Etapa 1): todos os grafos ativos do jogo ficam armazenados
+ * no pool global `_link_graph_pool`.
+ */
 /**
  * A connected component of a link graph. Contains a complete set of stations
  * connected by links as nodes and edges. Each component also holds a copy of
@@ -63,6 +91,20 @@ public:
 		void Restrict() { this->last_unrestricted_update = EconomyTime::INVALID_DATE; }
 		void Release() { this->last_restricted_update = EconomyTime::INVALID_DATE; }
 
+		/*
+		 * [ESTUDO - C++20: Operador Spaceship (`operator<=>`) e Comparação Heterogênea]
+		 * Em C++ antigo, para ordenar e pesquisar um `BaseEdge`, era preciso escrever
+		 * 6 operadores separados (`<`, `<=`, `>`, `>=`, `==`, `!=`).
+		 * Com o operador de comparação de 3 vias `<=>` ("spaceship", C++20), um único
+		 * método gera automaticamente todas as comparações relacionais!
+		 *
+		 * Repare ainda nas 3 sobrecargas abaixo:
+		 * 1. `BaseEdge <=> BaseEdge` (para ordenar o vetor);
+		 * 2. `BaseEdge <=> NodeID` e 3. `friend NodeID <=> BaseEdge`:
+		 * permitem que `std::binary_search(edges.begin(), edges.end(), dest)`
+		 * procure diretamente por um `NodeID` sem precisar construir um `BaseEdge`
+		 * temporário! O `noexcept` informa ao compilador que nunca lança exceções.
+		 */
 		/**
 		 * Comparison operator based on \c dest_node.
 		 * @param rhs The right hand side of the comparison.
@@ -143,6 +185,18 @@ public:
 		void UpdateEdge(NodeID to, uint capacity, uint usage, uint32_t time, EdgeUpdateModes modes);
 		void RemoveEdge(NodeID to);
 
+		/*
+		 * [ESTUDO - C++: Busca Binária na STL e Sobrecarga `const` vs não-`const`]
+		 * Como `this->edges` é mantido ordenado por `dest_node`:
+		 * - `std::binary_search` responde em tempo O(log n) se a aresta existe;
+		 * - `std::lower_bound` retorna um iterador apontando para a posição exata
+		 *   da aresta procurada.
+		 *
+		 * Por que `operator[]` e `GetEdge` aparecem DUPLICADOS (um normal e outro
+		 * com `const` no final)? Em C++, objetos somente-leitura (`const BaseNode &`)
+		 * só podem chamar métodos marcados como `const` (que devolvem `const BaseEdge &`,
+		 * impedindo alterações acidentais). Objetos mutáveis chamam a versão sem `const`.
+		 */
 		/**
 		 * Check if an edge to a destination is present.
 		 * @param dest Wanted edge destination.
@@ -209,6 +263,18 @@ public:
 	LinkGraph(LinkGraphID index, CargoType cargo = INVALID_CARGO) :
 		LinkGraphPool::PoolItem<&_link_graph_pool>(index), cargo(cargo), last_compression(TimerGameEconomy::date) {}
 
+	/*
+	 * [ESTUDO - ENGENHARIA DE SOFTWARE: Decisões de Projeto e `Compress()`]
+	 * - `Compress()`: como `supply` e `capacity` vão acumulando ao longo dos meses,
+	 *   periodicamente (a cada `COMPRESSION_INTERVAL = 256` dias) o grafo divide
+	 *   esses valores acumulados pela metade. Isso evita estouro de inteiros
+	 *   (*overflow*) e faz com que o tráfego recente pese mais que o antigo!
+	 * - `Merge(LinkGraph *other)`: quando você constrói uma linha ligando duas
+	 *   redes antes isoladas, os dois grafos são fundidos em um só.
+	 * - Leia o comentário original logo abaixo: os autores documentam POR QUE
+	 *   decidiram NÃO implementar a divisão (*splitting*) de grafos — um ótimo
+	 *   exemplo real de análise de custo-benefício (performance vs complexidade).
+	 */
 	void Init(uint size);
 	void ShiftDates(TimerGameEconomy::Date interval);
 	void Compress();
@@ -267,6 +333,14 @@ public:
 	NodeID AddNode(const Station *st);
 	void RemoveNode(NodeID id);
 
+/*
+ * [ESTUDO - C++: Encapsulamento `protected` e Acesso Seletivo com `friend`]
+ * Os campos internos (`cargo`, `last_compression`, `nodes`) ficam em `protected`
+ * para que o restante do jogo não corrompa o grafo diretamente.
+ * As declarações `friend` abrem uma "porta controlada" apenas para quem precisa
+ * inspecionar esses campos internamente: o sistema de Save/Load e a classe
+ * `LinkGraphJob` (que faz a cópia do grafo para processar em outra thread).
+ */
 protected:
 	friend SaveLoadTable GetLinkGraphDesc();
 	friend SaveLoadTable GetLinkGraphJobDesc();

@@ -7,6 +7,19 @@
 
 /** @file map_sl.cpp Code handling saving and loading of map. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO: COMO O MAPA É SALVO EM CHUNKS POR COLUNA]
+ * Lembra dos arrays `TileBase` e `TileExtended` que estudamos em `src/map_func.h` (Etapa 1)?
+ * Aqui vemos como eles vão para o arquivo `.sav` em 11 chunks diferentes:
+ * - `"MAPS"`: salva `dim_x` e `dim_y`. Ao carregar, chama `Map::Allocate(_map_dim_x, _map_dim_y)`!
+ * - `"MAPT"`, `"MAPH"`, `"MAPO"`, `"MAP2"`, `"M3LO"`, `"M3HI"`, `"MAP5"`, `"MAPE"`, `"MAP7"`, `"MAP8"`:
+ *   salva CADA CAMPO (`type`, `height`, `m1`..`m8`) em um chunk separado!
+ *
+ * Por que separar por coluna (todos os `height` juntos, todos os `m1` juntos) em vez de salvar tile por tile?
+ * Porque agrupar bytes parecidos (ex.: milhares de zeros de mar em `height`, milhares de tiles vazios em `m7`)
+ * aumenta drasticamente a taxa de compressão do zlib/LZMA, deixando os saves muito menores!
+ */
+
 #include "../stdafx.h"
 
 #include "saveload.h"
@@ -27,6 +40,12 @@ static const SaveLoad _map_desc[] = {
 	SaveLoad::Variable<VarFileType::U32>("dim_y", SLE_GLOBAL_ADDRESS(_map_dim_y), SaveLoadVersion::MultipleRoadStops),
 };
 
+/*
+ * [ESTUDO - `Load` vs `LoadCheck` NO CHUNK `"MAPS"`]
+ * Repare que `MAPSChunkHandler` implementa `LoadCheck()`: quando o jogador abre a janela "Carregar Jogo"
+ * e clica em um arquivo `.sav` apenas para ver a prévia (tamanho do mapa, data, NewGRFs), o OpenTTD roda
+ * `LoadCheck()` em vez de `Load()` — lendo apenas os metadados sem destruir a partida atual!
+ */
 struct MAPSChunkHandler : ChunkHandler {
 	MAPSChunkHandler() : ChunkHandler("MAPS", ChunkType::Table) {}
 
@@ -148,6 +167,14 @@ struct MAPOChunkHandler : ChunkHandler {
 	}
 };
 
+/*
+ * [ESTUDO - CONVERSÃO AUTOMÁTICA DE TAMANHO ENTRE VERSÕES (`MAP2` E `MAPE`)]
+ * Dois exemplos reais de retrocompatibilidade de 20 anos de OpenTTD:
+ * 1. Em `MAP2ChunkHandler::Load()`: antes da versão `BigMap` (mapas > 256x256), `m2` tinha apenas 1 byte (`U8`).
+ *    Passando `VarType{VarFileType::U8, VarMemType::U16}`, o motor lê 1 byte do arquivo e preenche 2 bytes na RAM!
+ * 2. Em `MAPEChunkHandler::Load()` (mais abaixo): antes de `BridgeWormhole`, `m6` tinha apenas 2 bits por tile,
+ *    então 4 tiles eram empacotados em cada byte e desempacotados com `GB(b, 0, 2)`..`GB(b, 6, 2)`!
+ */
 struct MAP2ChunkHandler : ChunkHandler {
 	MAP2ChunkHandler() : ChunkHandler("MAP2", ChunkType::Riff) {}
 

@@ -12,6 +12,18 @@
 
 #include "core/pool_type.hpp"
 
+/* [ESTUDO - TIPAGEM FORTE (STRONG TYPING) COM POOLID E TAG STRUCT]
+ * Este cabecalho leve define os tipos basicos do subsistema de placas sem expor a
+ * definicao completa de `struct Sign` (apenas forward declaration).
+ *
+ * Conceitos de C++ moderno em destaque:
+ * - Type alias com `using` + Phantom/Tag Type (`struct SignIDTag`): `PoolID` encapsula
+ *   um `uint16_t` com capacidade maxima (`64000`) e sentinela invalido (`0xFFFF`).
+ *   A tag `SignIDTag` cria um tipo distinto em tempo de compilacao, impedindo que um
+ *   `SignID` seja passado por engano onde se espera `TownID` ou `VehicleID` — sem
+ *   nenhum custo extra de memoria ou CPU (zero-cost abstraction).
+ */
+
 /** The type of the IDs of signs. */
 using SignID = PoolID<uint16_t, struct SignIDTag, 64000, 0xFFFF>;
 

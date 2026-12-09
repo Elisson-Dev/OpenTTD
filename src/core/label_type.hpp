@@ -10,6 +10,15 @@
 #ifndef LABEL_TYPE_HPP
 #define LABEL_TYPE_HPP
 
+/* [ESTUDO - TAGS DE 4 BYTES, HERANCA DE STD::ARRAY E RANGES C++20]
+ * Muitos formatos binarios e NewGRFs no OpenTTD identificam recursos (cargas, tipos de
+ * trilho, industrias) por etiquetas de 4 bytes (estilo FourCC, como "PASS" ou "RAIL").
+ * - BaseLabel herda de std::array<uint8_t, 4>, obtendo armazenamento contiguo de tamanho
+ *   fixo na pilha (sem alocacao dinamica), iteradores e metodo size() gratuitamente.
+ * - constexpr: permite avaliar Empty() e construir rotulos em tempo de compilacao.
+ * - std::ranges::all_of (C++20) com funcao lambda [](uint8_t b) { return b == 0; }:
+ *   verifica de forma expressiva e segura se todos os 4 bytes do rotulo sao zero.
+ */
 /** Base for a four character label/tag/id. */
 struct BaseLabel : std::array<uint8_t, 4> {
 	/**
@@ -30,6 +39,17 @@ struct BaseLabel : std::array<uint8_t, 4> {
 	std::string AsString() const;
 };
 
+/* [ESTUDO - PHANTOM TYPES, REFERENCIA A ARRAY FIXO E OPERADOR SPACESHIP]
+ * Label<Tag> aplica o idioma de tipos fortes conhecido como Phantom Type (tipo fantasma):
+ * o parametro de template Tag nunca e armazenado na memoria, mas faz com que Label<TagA>
+ * e Label<TagB> sejam tipos completamente incompativeis para o compilador, impedindo que
+ * um identificador de uma categoria seja passado por engano no lugar de outro.
+ * - const char (&label)[5] e const uint8_t (&label)[4]: referencias a arrays de tamanho
+ *   exato (evitando o decaimento automatico de array para ponteiro). No caso de literal de
+ *   string de 4 letras, o 5o caractere e o terminador nulo '\0', por isso o tamanho 5.
+ * - operator<=> (C++20, operador "spaceship" com std::strong_ordering e = default): gera
+ *   automaticamente todas as comparacoes (==, !=, <, <=, >, >=) de forma lexicografica.
+ */
 /**
  * A four character label/tag/id.
  * @tparam Tag Type to distinguish labels/tags/ids of different types.

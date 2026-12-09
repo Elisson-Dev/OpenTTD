@@ -14,6 +14,18 @@
 #include "group_type.h"
 #include "gfx_type.h"
 
+/* [ESTUDO - FRONTEIRA DE GUI E INVALIDACAO DE JANELAS DE EMPRESA]
+ * Este header define a fachada publica de interface grafica para o dominio de empresas:
+ * abertura de janelas (`ShowCompany`, `ShowCompanyFinances`, `ShowCompanyLiveryWindow`),
+ * auxiliares graficos (`DrawCompanyIcon`) e ganchos de ciclo de vida de UI.
+ *
+ * Arquiteturalmente, funcoes como `InvalidateCompanyWindows`, `CloseCompanyWindows` e
+ * `DirtyCompanyInfrastructureWindows` formam a ponte de notificacao (estilo Observer)
+ * chamada pela camada de simulacao quando uma empresa muda de estado ou vai a falencia.
+ * Repare no uso de IDs fortemente tipados passados por valor (`CompanyID`, `GroupID`),
+ * mantendo baixo acoplamento e evitando ponteiros soltos entre simulacao e GUI.
+ */
+
 ExtendedTextColour GetDrawStringCompanyColour(CompanyID company);
 void DrawCompanyIcon(CompanyID c, int x, int y);
 

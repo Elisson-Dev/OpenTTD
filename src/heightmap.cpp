@@ -27,6 +27,22 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - CARREGAMENTO DE MAPAS DE ALTURA, PONTO FIXO E SEGURANCA DE MEMORIA]
+ * Converte imagens PNG e BMP em relevo jogavel do OpenTTD, demonstrando
+ * praticas solidas de C++ para processamento de arquivos externos:
+ * - Validacao defensiva de limites: IsValidHeightmapDimension e o static_assert
+ *   sobre MAX_HEIGHTMAP_SIZE_PIXELS protegem contra estouro de inteiro e
+ *   alocacao excessiva de memoria ao abrir imagens malformadas ou gigantes.
+ * - Aritmetica de ponto fixo (RGBToGreyscale): calcula luminancia NTSC usando
+ *   inteiros escalados por 65536 (16 bits) em vez de double, ganhando velocidade
+ *   e determinismo entre plataformas.
+ * - Compilacao condicional (#ifdef WITH_PNG): permite compilar o motor com ou
+ *   sem a biblioteca libpng sem quebrar a API publica.
+ * - C++ moderno na fronteira de E/S: std::span<uint8_t> fornece acesso seguro
+ *   ao buffer de pixels sem posse, std::string_view evita copias do nome de
+ *   arquivo e FioFOpenFile retorna um wrapper opcional verificado com has_value().
+ */
+
 /**
  * Maximum number of pixels for one dimension of a heightmap image.
  * Do not allow images for which the longest side is twice the maximum number of

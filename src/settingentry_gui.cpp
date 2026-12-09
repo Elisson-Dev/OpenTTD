@@ -21,6 +21,22 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - PADRAO TEMPLATE METHOD E RENDERIZACAO DE ARVORE DE CONFIGURACOES]
+ * Implementa a navegacao, filtragem e desenho linha a linha da arvore de
+ * configuracoes exibida na janela de opcoes do OpenTTD.
+ * Padroes e conceitos de C++ em destaque:
+ * - Template Method em BaseSettingEntry::Draw(): a classe base controla o
+ *   recorte da barra de rolagem (first_row..max_row), calcula a indentacao
+ *   RTL/LTR e desenha as linhas de hierarquia usando a mascara de bits
+ *   "parent_last", delegando o desenho especifico do valor ao gancho virtual
+ *   puro "this->DrawSetting(...)".
+ * - Invariante de mascara de bits em SetButtons(): "assert((new_val &
+ *   SEF_BUTTONS_MASK) == new_val)" impede que flags de botoes pressionados
+ *   sobrescrevam outros bits de estado da entrada.
+ * - Introspeccao generica de configuracoes: ResolveObject() e sd->Read(object)
+ *   leem valores dinamicamente para filtrar opcoes alteradas frente ao padrao.
+ */
+
 
 /* == BaseSettingEntry methods == */
 

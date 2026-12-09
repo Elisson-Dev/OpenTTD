@@ -13,6 +13,20 @@
 #include "script_list.hpp"
 #include "script_vehicle.hpp"
 
+/* [ESTUDO - FAMILIA DE CONSULTAS POR HERANCA E CONTRATOS DE CONSTRUTOR]
+ * Declara sete especializacoes de ScriptList que modelam consultas especificas
+ * sobre veiculos (frota geral, por estacao, waypoint, deposito, ordens
+ * compartilhadas, grupo e grupo padrao).
+ * - Especializacao por construtor: cada subclasse reutiliza inteiramente o
+ *   armazenamento, ordenacao e valuators de ScriptList, variando apenas o
+ *   criterio de populacao no construtor — um padrao limpo para consultas de
+ *   dominio na API de scripts.
+ * - Duas estrategias de binding C++/Squirrel: classes com parametros opcionais
+ *   ou variadicos (ScriptVehicleList e ScriptVehicleList_Station) usam
+ *   #ifdef DOXYGEN_API para documentar sobrecargas e recebem HSQUIRRELVM no C++;
+ *   ja subclasses de assinatura fixa (como _Waypoint, _Depot e _Group) usam
+ *   tipos fortes (StationID, TileIndex, GroupID) convertidos automaticamente.
+ */
 /**
  * Creates a list of vehicles of which you are the owner.
  * @api ai game

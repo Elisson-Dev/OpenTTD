@@ -10,6 +10,17 @@
 #ifndef TRANSPARENCY_GUI_H
 #define TRANSPARENCY_GUI_H
 
+/* [ESTUDO - CABECALHO MINIMALISTA DE INTERFACE GUI]
+ * Cabecalho enxuto que expoe apenas o ponto de entrada publico ShowTransparencyToolbar(),
+ * ocultando completamente a classe TransparenciesWindow, seus widgets e variaveis
+ * internas no arquivo transparency_gui.cpp.
+ * Em arquitetura C++, essa separacao reduz o acoplamento entre modulos (como a barra
+ * principal e atalhos de teclado) e acelera a compilacao incremental: alteracoes no
+ * layout ou nos eventos da janela de transparencia nao exigem recompilar quem so
+ * precisa abrir a janela. Tambem usa include guards classicos (#ifndef/#define/#endif)
+ * para prevenir inclusoes duplicadas na mesma unidade de traducao.
+ */
+
 void ShowTransparencyToolbar();
 
 #endif /* TRANSPARENCY_GUI_H */

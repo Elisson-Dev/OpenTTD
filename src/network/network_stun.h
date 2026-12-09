@@ -12,6 +12,18 @@
 
 #include "core/tcp_stun.h"
 
+/* [ESTUDO - CLIENTE STUN, HERANÇA POLIMÓRFICA E FÁBRICA ESTÁTICA]
+ * Declara `ClientNetworkStunSocketHandler`, especialização do protocolo STUN de baixo nível
+ * (`NetworkStunSocketHandler`) para o lado cliente durante a travessia de NAT.
+ * - Inicializadores padrão de membro: `family = AF_UNSPEC`, `sent_result = false` e
+ *   `connecter{}` asseguram estado válido desde a construção sem repetir código nos construtores.
+ * - Posse compartilhada vs. exclusiva: usa `std::shared_ptr<TCPConnecter>` para coordenar
+ *   o ciclo de vida da tentativa assíncrona de conexão com o gerenciador de sockets, enquanto
+ *   o método fábrica estático `Stun()` devolve `std::unique_ptr` ao chamador (posse única).
+ * - Polimorfismo seguro: `CloseConnection()` e o destrutor usam `override`, garantindo que o
+ *   compilador verifique a assinatura virtual e que a limpeza polimórfica ocorra corretamente.
+ */
+
 /** Class for handling the client side of the STUN connection. */
 class ClientNetworkStunSocketHandler : public NetworkStunSocketHandler {
 private:

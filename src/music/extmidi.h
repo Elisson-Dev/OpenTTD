@@ -12,6 +12,19 @@
 
 #include "music_driver.hpp"
 
+/* [ESTUDO - ENCAPSULAMENTO DE SUBPROCESSO E FALLBACK DE PRIORIDADE BAIXA]
+ * Papel arquitetural: declara o driver de musica externo (`MusicDriver_ExtMidi`)
+ * e sua fabrica (`FMusicDriver_ExtMidi`) com prioridade 3, atuando como opcao
+ * de fallback em sistemas POSIX quando drivers integrados nao estao disponiveis.
+ * - Encapsulamento em `private:`: agrupa o comando tokenizado (`command_tokens`),
+ *   o caminho da proxima faixa (`song`), o identificador de processo POSIX
+ *   (`pid_t pid`) e os metodos internos de controle `DoPlay()` e `DoStop()`.
+ * - Inicializacao uniforme (C++11): `{}` e `= 0` na declaracao dos atributos
+ *   asseguram estado inicial valido sem precisar escrever um construtor manual.
+ * - Polimorfismo moderno: `override` em toda a interface `MusicDriver` e
+ *   instanciacao com `std::make_unique` na fabrica.
+ */
+
 class MusicDriver_ExtMidi : public MusicDriver {
 private:
 	std::vector<std::string> command_tokens{};

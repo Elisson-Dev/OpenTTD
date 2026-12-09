@@ -39,6 +39,21 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - ALGORITMOS STL/C++20 RANGES, PROJECOES E NUCLEO DE COMANDOS FERROVIARIOS]
+ * Arquivo central do subsistema ferroviario no OpenTTD: gerencia a tabela global
+ * de RailTypeInfo (suporte a NewGRFs), construcao/remocao de trilhos, sinais,
+ * depositos, conversao de bitolas e renderizacao dos tiles ferroviarios.
+ * - C++20 Ranges com projecao: AllocateRailType() usa std::ranges::find com o
+ *   ponteiro para membro &RailTypeInfo::label para encontrar o primeiro slot
+ *   livre de forma declarativa, sem loops manuais propensos a erro.
+ * - Seguranca em tempo de compilacao: static_assert(std::size(...) <= ...) valida
+ *   limites dos arrays; EnumIndexArray indexa sprites de sinais diretamente por
+ *   enum class (SignalVariant e SignalType) sem conversoes inseguras para int.
+ * - Algoritmos genericos e ordenacao extensivel: usa std::copy, std::fill e
+ *   std::sort, reservando espacos na ordem (rt << 4 | 7) para NewGRFs inserirem
+ *   tipos customizados entre os originais.
+ */
+
 /** Helper type for lists/vectors of trains */
 typedef std::vector<Train *> TrainList;
 

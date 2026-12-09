@@ -25,6 +25,18 @@
 
 #include "../safeguards.h"
 
+/*
+ * [ESTUDO - REUSO DO COMPILADOR STRGEN EM TEMPO DE EXECUCAO PARA GAME SCRIPTS]
+ * Diferente dos textos nativos do OpenTTD (compilados no build), Game Scripts
+ * carregam suas proprias traducoes dinamicamente ao iniciar a partida. Em vez
+ * de reescrever o parser de idiomas, este modulo reutiliza a infraestrutura do
+ * strgen por meio de adaptadores polimorficos: StringListReader (herda de
+ * StringReader) entrega linhas em memoria via std::optional<std::string>,
+ * TranslationWriter (LanguageWriter) coleta strings codificadas e
+ * StringNameWriter (HeaderWriter) registra os IDs simbolicos. Erros fatais do
+ * parser sao convertidos em excecao C++ (std::exception) para abortar apenas a
+ * carga daquela traducao sem derrubar o jogo inteiro.
+ */
 void CDECL StrgenWarningI(const std::string &msg)
 {
 	Debug(Facility::Script, Severity::Critical, "{}:{}: warning: {}", _strgen.file, _strgen.cur_line, msg);

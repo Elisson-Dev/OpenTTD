@@ -10,6 +10,19 @@
 #ifndef STATUSBAR_GUI_H
 #define STATUSBAR_GUI_H
 
+/* [ESTUDO - CONTRATO DE INVALIDAÇÃO DA BARRA DE STATUS]
+ * Este cabeçalho expõe a interface pública mínima da barra de status inferior,
+ * aplicando o princípio de baixo acoplamento: módulos como saveload e sistema de
+ * notícias não precisam conhecer a classe `StatusBarWindow` nem incluir seus
+ * widgets internos para atualizar a tela.
+ * Recursos de C++ e arquitetura em destaque:
+ * 1. `enum StatusBarInvalidate : uint8_t`: fixa o tamanho subjacente em 1 byte e
+ *    define os códigos de evento (`SBI_*`) passados a `InvalidateWindowData` para
+ *    sinalizar início/fim de salvamento, início do ticker ou remoção de notícia.
+ * 2. Sentinela `SBI_END`: convenção usada no OpenTTD para delimitar o intervalo
+ *    válido de valores do enumerador em verificações e asserções.
+ */
+
 /** What of the statusbar must be invalidated? */
 enum StatusBarInvalidate : uint8_t {
 	SBI_SAVELOAD_START,  ///< started saving

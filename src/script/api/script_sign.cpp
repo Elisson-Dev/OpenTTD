@@ -20,6 +20,18 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - RAII PARA OBJETOS DA VM, VALIDACAO UTF-8 E CALLBACK DE COMANDO]
+ * ScriptSign gerencia placas no mapa (uteis para depuracao de AIs e comunicacao de
+ * GameScripts). Tres padroes de C++ e arquitetura do OpenTTD merecem atencao aqui:
+ * 1) ScriptObjectRef counter(name) aplica RAII: garante a liberacao segura do ponteiro
+ *    Text * mesmo quando uma macro EnforcePrecondition retorna antecipadamente.
+ * 2) SetName() e BuildSign() validam texto codificado e limite em caracteres UTF-8
+ *    (::Utf8StringLength), usando EnforcePreconditionCustomError para erros especificos.
+ * 3) RemoveSign() reutiliza Commands::RenameSign com string vazia "" (convencao do
+ *    nucleo), enquanto BuildSign() passa &ScriptInstance::DoCommandReturnSignID como
+ *    callback para recuperar o SignID criado (ou SignID::Begin() em ScriptTestMode).
+ */
+
 /* static */ bool ScriptSign::IsValidSign(SignID sign_id)
 {
 	EnforceDeityOrCompanyModeValid(false);

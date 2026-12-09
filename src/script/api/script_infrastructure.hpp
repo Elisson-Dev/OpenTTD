@@ -13,6 +13,21 @@
 #include "script_road.hpp"
 #include "script_rail.hpp"
 
+/* [ESTUDO - FACHADA DE LEITURA PARA INFRAESTRUTURA DA EMPRESA]
+ * ScriptInfrastructure herda de ScriptObject e atua como uma fachada
+ * (Facade) composta exclusivamente por metodos estaticos de leitura,
+ * sem estado proprio de instancia, seguindo o padrao das APIs Squirrel
+ * do OpenTTD (tag Doxygen @api ai game -> disponivel para IA e GameScript).
+ * - Enum aninhado: ScriptInfrastructure::Infrastructure agrupa as grandes
+ *   categorias de infraestrutura para consultas agregadas ou por categoria.
+ * - Tipos de ponte: SQInteger representa inteiros vindos da VM Squirrel e
+ *   Money encapsula valores monetarios com seguranca de tipo (strong type),
+ *   prevenindo misturas acidentais entre quantidades de pecas e dinheiro.
+ * - Separacao interface/implementacao: este header depende apenas de tipos
+ *   de script (script_road.hpp, script_rail.hpp), isolando o codigo cliente
+ *   dos headers internos do motor economico (company_base.h, rail.h, etc.).
+ */
+
 /**
  * Class that handles all company infrastructure related functions.
  * @api ai game

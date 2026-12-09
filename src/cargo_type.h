@@ -13,6 +13,19 @@
 #include "core/label_type.hpp"
 #include "core/enum_type.hpp"
 
+/* [ESTUDO - TIPAGEM FORTE, BITSETS E RANGES PARA CARGAS]
+ * Este header demonstra varios recursos de C++ moderno aplicados a seguranca de tipos:
+ * - `CargoLabel = Label<struct CargoLabelTag>` usa uma tag de tipo (phantom type) para
+ *   representar rotulos de 4 caracteres (ex.: "PASS", "COAL") sem confundi-los com
+ *   outros rotulos ou inteiros comuns, definidos como `static constexpr` em compilacao.
+ * - `enum CargoType : uint8_t {}` cria um identificador compacto de 1 byte distinto de
+ *   `uint8_t`, suportando ate `NUM_CARGO{64}` tipos de carga por partida.
+ * - `CargoTypes = EnumBitSet<CargoType, uint64_t>` empacota um conjunto de ate 64 cargas
+ *   em um unico inteiro de 64 bits com operacoes bitwise tipadas.
+ * - `CargoArray` herda de `std::array<uint, NUM_CARGO>` e usa `std::reduce` (C++17)
+ *   e `std::ranges::count_if` com lambda (C++20) para sumarizar quantidades sem alocacao dinamica.
+ */
+
 /** Globally unique label of a cargo type. */
 using CargoLabel = Label<struct CargoLabelTag>;
 

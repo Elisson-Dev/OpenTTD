@@ -13,6 +13,23 @@
 #include "script_object.hpp"
 #include "script_companymode.hpp"
 
+/* [ESTUDO - MACROS DE PRÉ-CONDIÇÃO, CÓDIGOS DE ERRO E METADADOS DO GERADOR]
+ * Este cabeçalho concentra a infraestrutura de tratamento de erros da API Squirrel:
+ * - Macros de guarda (EnforcePrecondition*, EnforceCompanyModeValid*, EnforceDeity*):
+ *   implementam retorno antecipado (early return) padronizado, gravando o erro
+ *   em ScriptObject::SetLastError() antes de sair da função (com variantes _Void
+ *   para construtores e funções sem valor de retorno).
+ * - Esquema de bits para códigos de erro: ERR_CAT_BIT_SIZE = 8 reserva 8 bits
+ *   (256 códigos) por categoria via deslocamento (ERR_CAT_* << 8), permitindo
+ *   extrair a categoria em O(1) com deslocamento à direita.
+ * - Geração automática de bindings: os comentários "[STR_ERROR_...]" ao lado dos
+ *   valores de ErrorMessages são lidos pelo gerador de API do OpenTTD para criar
+ *   automaticamente as chamadas RegisterErrorMap() que ligam StringIDs internos
+ *   aos erros da API.
+ * - Aliases modernos (using) com std::map e std::string_view (C++17) para os
+ *   mapas estáticos de tradução, enquanto @api -all oculta helpers internos.
+ */
+
 /**
  * Helper to write precondition enforcers for the script API in an abbreviated manner.
  * @param returnval The value to return on failure.

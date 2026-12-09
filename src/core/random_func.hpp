@@ -7,9 +7,27 @@
 
 /** @file random_func.hpp Pseudo random number generator. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO: ALEATORIEDADE DETERMINÍSTICA EM JOGOS]
+ * Em um jogo multiplayer como o OpenTTD, "aleatório" NÃO pode ser imprevisível entre jogadores:
+ * se o servidor sortear que um trem quebrou ou que uma mina aumentou a produção, TODOS os
+ * clientes conectados precisam sortear exatamente o mesmo número!
+ *
+ * Por isso o OpenTTD NÃO usa `std::rand()` (que varia entre Windows, Linux e macOS), mas sim
+ * seu próprio PRNG (Gerador de Números Pseudoaleatórios) 100% determinístico dividido em DOIS:
+ * - `_random` (`Random()`): exclusivo para a SIMULAÇÃO do jogo. Chamar isso na UI causa desync!
+ * - `_interactive_random` (`InteractiveRandom()`): seguro para efeitos locais/UI/menu.
+ */
 #ifndef RANDOM_FUNC_HPP
 #define RANDOM_FUNC_HPP
 
+/*
+ * [ESTUDO - ESCALANDO NÚMEROS SEM USAR DIVISÃO (%)]
+ * Em vez de `value % limit` (que usa divisão inteira lenta e pode ter viés nos bits baixos),
+ * multiplicamos `value` (32 bits) por `limit` em 64 bits (`uint64_t`) e deslocamos 32 bits à direita (`>> 32`).
+ * Matematicamente, isso calcula `floor((value / 2^32) * limit)`, mapeando `[0, 2^32 - 1]` para `[0, limit - 1]`
+ * de forma ultrarrápida e usando os bits mais altos do gerador!
+ */
 /**
  * Scale a uint32_t number to be within the range [0,\a limit).
  * @param value The value to scale.
@@ -68,6 +86,14 @@ inline void RestoreRandomSeeds(const SavedRandomSeeds &storage)
 	_interactive_random = storage.interactive_random;
 }
 
+/*
+ * [ESTUDO - std::source_location (C++20) NO LUGAR DE __FILE__ / __LINE__]
+ * Repare no parâmetro padrão `const std::source_location location = std::source_location::current()`.
+ * Esse recurso do C++20 captura automaticamente o arquivo e a linha de QUEM chamou `Random()` sem
+ * precisar usar macros `#define`! Em builds com `RANDOM_DEBUG`, o OpenTTD grava um log de toda chamada
+ * a `Random()` com arquivo+linha para descobrir exatamente onde dois jogadores divergiram (desync).
+ * `[[maybe_unused]]` avisa o compilador para não reclamar que `location` não é usado quando `RANDOM_DEBUG` está desligado.
+ */
 void SetRandomSeed(uint32_t seed);
 #ifdef RANDOM_DEBUG
 	uint32_t Random(const std::source_location location = std::source_location::current());
@@ -108,6 +134,15 @@ inline uint32_t InteractiveRandomRange(uint32_t limit)
 	return _interactive_random.Next(limit);
 }
 
+/*
+ * [ESTUDO - PROBABILIDADE COM ARITMÉTICA INTEIRA (SEM float/double)]
+ * Em jogos determinísticos, evitamos `float` e `double` sempre que possível, porque diferenças sutis
+ * de arredondamento entre CPUs podem quebrar o multiplayer.
+ * `Chance16I(a, b, r)` testa uma probabilidade `a / b` (ex.: `Chance16(1, 10)` = 10% de chance)
+ * usando apenas os 16 bits inferiores de `r` (`(uint16_t)r`) e deslocamento `>> 16` (divisão por 65536).
+ * Já `Chance16R(..., uint32_t &r)` recebe `r` por REFERÊNCIA (`&`) para devolver o número sorteado
+ * ao chamador — permitindo reaproveitar os 16 bits superiores de `r` sem gastar outra chamada a `Random()`.
+ */
 /**
  * Checks if a given randomize-number is below a given probability.
  *

@@ -12,6 +12,19 @@
 
 #include "fileio_type.h"
 
+/* [ESTUDO - CONTRATO DE CARREGAMENTO DE HEIGHTMAPS E STRING_VIEW]
+ * Expoe a API publica para ler dimensoes e carregar mapas de altura (PNG/BMP),
+ * alem de utilitarios de geracao de terreno (FlatEmptyWorld e FixSlopes).
+ * Pontos didaticos de C++ e arquitetura neste cabecalho:
+ * - enum HeightmapRotation : uint8_t: define tamanho explicito de 1 byte e
+ *   ilustra um contrato entre codigo e dados externos (a ordem dos valores
+ *   precisa coincidir com as strings de interface em lang/english.txt).
+ * - std::string_view (C++17) em GetHeightmapDimensions e LoadHeightmap: aceita
+ *   tanto const char* quanto std::string sem alocar copias temporarias.
+ * - Separacao de responsabilidades: oculta completamente libpng, decodificacao
+ *   BMP e limites de seguranca dentro de heightmap.cpp.
+ */
+
 /**
  * Order of these enums has to be the same as in lang/english.txt
  * Otherwise you will get inconsistent behaviour.

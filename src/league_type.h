@@ -12,6 +12,17 @@
 
 #include "core/pool_type.hpp"
 
+/* [ESTUDO - REFERENCIA DISCRIMINADA (TAGGED LINK) E POOLID COM TAMANHOS DISTINTOS]
+ * Define os tipos basicos das tabelas de liga sem expor a estrutura completa das entidades.
+ * Conceitos de C++ modernos em destaque:
+ * 1) Referencia discriminada (`struct Link`): combina um marcador `enum class LinkType : uint8_t`
+ *    com um identificador generico `uint32_t LinkTargetID`, permitindo apontar para um tile,
+ *    industria, cidade, empresa ou pagina de historia em apenas 8 bytes, inicializado com
+ *    inicializacao uniforme (`type{type}, target{target}`) e valores padrao nos membros.
+ * 2) Dimensionamento consciente de `PoolID`: `LeagueTableID` usa `uint8_t` (ate 255 tabelas),
+ *    enquanto `LeagueTableElementID` usa `uint16_t` (ate 64000 linhas), cada um com sua propria
+ *    Phantom Tag (`LeagueTableIDTag` / `LeagueTableElementIDTag`) e forward declaration.
+ */
 /** Types of the possible link targets. */
 enum class LinkType : uint8_t {
 	None = 0, ///< No link

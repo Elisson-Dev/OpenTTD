@@ -7,6 +7,18 @@
 
 /** @file game_instance.hpp The GameInstance tracks games. */
 
+/*
+ * [ESTUDO - REUSO VIA TEMPLATE METHOD: `GameInstance` vs `AIInstance`]
+ * Assim como `AIInstance` (`src/ai/ai_instance.hpp`, Etapa 11), `GameInstance`
+ * tem apenas 36 linhas porque toda a infraestrutura pesada (VM Squirrel,
+ * suspensão cooperativa, Save/Load, eventos) é herdada de `ScriptInstance`!
+ *
+ * Repare na linha `void LoadDummyScript() override {}`: um corpo vazio!
+ * Diferente de uma IA (que carrega um script "dummy" se nenhuma IA estiver
+ * instalada), rodar uma partida sem GameScript é o caso padrão — então o gancho
+ * virtual puro da base é satisfeito como uma operação vazia (*no-op*).
+ */
+
 #ifndef GAME_INSTANCE_HPP
 #define GAME_INSTANCE_HPP
 

@@ -15,6 +15,23 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - PRIMITIVAS DE FRAMEBUFFER INDEXADO 8BPP (PALETA DE 256 CORES)]
+ * Este arquivo implementa as operações comuns a todos os blitters 8bpp, onde cada pixel no
+ * framebuffer ocupa exatamente 1 byte (`uint8_t`) representando um índice na paleta global.
+ *
+ * Recursos de C++ e conceitos de gráficos clássicos em destaque:
+ * 1. Recoloração por tabela de consulta (LUT) em `DrawColourMappingRect`: em vez de fazer
+ *    aritmética RGB pixel a pixel, remapeia cada índice com `ctab[pixel]` usando uma tabela
+ *    de 256 bytes carregada via `GetNonSprite(pal, SpriteType::Recolour) + 1`.
+ * 2. `std::byte` + `std::fill_n` (C++17) em `DrawRect`: preenche cada linha horizontal do
+ *    retângulo com o índice de cor em 1 byte, deixando o compilador otimizar para `memset`.
+ * 3. Lambda inline em `DrawLine` e cópia segura em `ScrollBuffer`: reutiliza `DrawLineGeneric`
+ *    e `Blitter::MovePixels`, invertendo o passo (`-_screen.pitch`) quando `scroll_y > 0`
+ *    para não corromper regiões sobrepostas durante a rolagem do viewport.
+ * 4. Animação de paleta em O(1) (`UsePaletteAnimation() -> VideoBackend`): em 8bpp, animar
+ *    água/luzes não exige tocar no framebuffer; basta o driver de vídeo atualizar a paleta.
+ */
+
 void Blitter_8bppBase::DrawColourMappingRect(void *dst, int width, int height, PaletteID pal)
 {
 	const uint8_t *ctab = GetNonSprite(pal, SpriteType::Recolour) + 1;

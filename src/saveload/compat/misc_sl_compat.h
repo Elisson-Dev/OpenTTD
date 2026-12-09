@@ -12,6 +12,17 @@
 
 #include "../saveload.h"
 
+/*
+ * [ESTUDO - ESTADO GLOBAL DE SIMULACAO, PRNG DETERMINISTICO E CAMERA]
+ * `_date_sl_compat` descreve o chunk de tempo global (`DATE`), incluindo relogio (`date`,
+ * `date_fract`, `tick_counter`), contadores de loops periodicos e o estado do gerador
+ * pseudoaleatorio (`random_state[0]` e `random_state[1]`), crucial para que jogos salvos e
+ * clientes multiplayer evoluam de forma 100% deterministica.
+ * - Os `SLC_NULL` em faixas adjacentes (ex.: 1 byte ate `LargerTownCounter` e 4 bytes ate
+ *   `CompanyServiceIntervals`) documentam contadores legados que cresceram de tamanho antes de
+ *   serem removidos. Ao final do arquivo, `_view_sl_compat` guarda apenas o estado de camera
+ *   (`x`, `y`, `zoom`), desacoplado da logica de simulacao.
+ */
 /** Original field order for _date_desc. */
 const SaveLoadCompat _date_sl_compat[] = {
 	SLC_VAR("date"),
@@ -34,6 +45,15 @@ const SaveLoadCompat _date_sl_compat[] = {
 	SLC_NULL(4, SaveLoadVersion::LargerTownIterator, SaveLoadVersion::CompanyServiceIntervals),
 };
 
+/*
+ * [ESTUDO - LEITURA RAPIDA DE PRE-VISUALIZACAO (`LoadCheck`) COM `SLC_NULL`]
+ * Observe o contraste entre `_date_sl_compat` e `_date_check_sl_compat`: ambos leem o MESMO
+ * chunk binario, mas `_date_check_sl_compat` e usado na tela de selecao de savegames para
+ * extrair apenas `"date"` sem sobrescrever o estado do jogo atual!
+ * - Todos os demais campos sao substituidos por `SLC_NULL` com o tamanho exato em bytes de
+ *   cada versao (ex.: `cur_tileloop_tile` ocupava 2 bytes antes de `MultipleRoadStops` e
+ *   4 bytes depois). Isso permite pular o restante do fluxo binario com precisao cirurgica.
+ */
 /** Original field order for _date_check_desc. */
 const SaveLoadCompat _date_check_sl_compat[] = {
 	SLC_VAR("date"),

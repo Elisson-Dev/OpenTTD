@@ -22,6 +22,20 @@
 
 struct TileInfo;
 
+/* [ESTUDO - TIPAGEM FORTE, STD::ARRAY, STD::OPTIONAL E ESPECIFICACAO DE PARADAS]
+ * Este cabecalho modela paradas rodoviarias e waypoints NewGRF em C++ moderno:
+ * - Usa strong IDs (RoadStopClassID via PoolID), constantes static constexpr
+ *   para classes padrao (ROADSTOP_CLASS_DFLT / WAYP) e bitsets fortemente tipados
+ *   via EnumBitSet (RoadStopDrawModes, RoadStopSpecFlags).
+ * - RoadStopSpec armazena 6 configuracoes de ponte em std::array<BridgeableTileInfo, 6>
+ *   (uma para cada orientacao de RoadStopView, com tamanho fixo sem alocacao no heap)
+ *   e usa CargoGRFFileProps para suportar sprites dependentes de carga.
+ * - RoadStopResolverObject combina SpecializedResolverObject<StationRandomTriggers>
+ *   com escopo Parent preguicoso (std::optional<TownScopeResolver>).
+ * - Funcoes faliveis como GetRoadStopLayout() e AllocateSpecToRoadStop() retornam
+ *   std::optional para sinalizar ausencia de valor sem recorrer a codigos magicos.
+ */
+
 /** The maximum amount of roadstops a single GRF is allowed to add */
 static const int NUM_ROADSTOPS_PER_GRF = UINT16_MAX - 1;
 

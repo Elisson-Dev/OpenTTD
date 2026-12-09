@@ -7,6 +7,19 @@
 
 /** @file enum_type.hpp Type (helpers) for enums. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO: SUPERPODERES PARA enum class]
+ * O `enum class` do C++ moderno é muito seguro (não vira `int` por acidente), mas por padrão
+ * não permite fazer `++e`, percorrer em um `for`, usar como conjunto de flags (bits) nem usar
+ * diretamente como índice de um `std::array`.
+ *
+ * Este arquivo resolve todas essas limitações mantendo 100% de segurança de tipos:
+ * 1. `to_underlying(e)`: extrai o inteiro subjacente de forma limpa.
+ * 2. Traits (`is_enum_incrementable`, `is_enum_sequential`) + operadores seguros (`++`, `+`, `-`).
+ * 3. `EnumRange<Tenum>`: permite `for (auto dir : EnumRange(DiagDirection::End))`.
+ * 4. `EnumBitSet<Tenum, Tstorage>`: guarda múltiplos valores de enum em 1 inteiro (flags de bits).
+ * 5. `EnumIndexArray<T, Index, N>`: um `std::array` que SÓ aceita ser indexado pelo `enum class` correto!
+ */
 #ifndef ENUM_TYPE_HPP
 #define ENUM_TYPE_HPP
 
@@ -23,6 +36,16 @@ constexpr std::underlying_type_t<enum_type> to_underlying(enum_type e) { return 
 /** Implementation of std::is_scoped_enum_v (from C++23) */
 template <class T> constexpr bool is_scoped_enum_v = std::conjunction_v<std::is_enum<T>, std::negation<std::is_convertible<T, int>>>;
 
+/*
+ * [ESTUDO - TYPE TRAITS E SFINAE (std::enable_if_t)]
+ * Como habilitar `++e` apenas para ALGUNS enums (onde faz sentido avançar para o próximo item) e não para todos?
+ * - `is_enum_incrementable<T>` é um **type trait** (característica de tipo): por padrão `value = false`.
+ * - Quando um enum usa a macro `DECLARE_INCREMENT_DECREMENT_OPERATORS(MeuEnum)`, ela especializa a struct
+ *   com `value = true`.
+ * - `std::enable_if_t<condição, bool> = true`: técnica chamada **SFINAE** ("Substitution Failure Is Not An Error").
+ *   Se `is_enum_incrementable_v<enum_type>` for `false`, o compilador simplesmente desabilita o `operator++`
+ *   para aquele enum sem gerar erro em outros lugares!
+ */
 /** Trait to enable prefix/postfix incrementing operators. */
 template <typename enum_type>
 struct is_enum_incrementable {
@@ -201,6 +224,15 @@ template <typename T, class = typename std::enable_if_t<std::is_enum_v<T>>>
 	}
 }
 
+/*
+ * [ESTUDO - PERCORRENDO UM ENUM COM RANGE-BASED FOR (EnumRange)]
+ * Em C++, não dá para escrever `for (auto x : DiagDirection)` diretamente.
+ * `EnumRange` implementa `begin()` e `end()` com um `Iterator` interno, permitindo escrever:
+ *   `for (DiagDirection d : EnumRange(DiagDirection::End))` (de 0 até End-1)
+ *   ou `for (auto x : EnumRange(Inicio, Fim))` (intervalo semiaberto `[Inicio, Fim)`).
+ * Repare no construtor delegador `EnumRange(Tenum last) : EnumRange({}, last) {}`: um construtor
+ * chama o outro passando `{}` (valor zero do enum) como primeiro elemento!
+ */
 /**
  * Iterate a range of enum values.
  * @tparam Tenum The enum type.
@@ -283,6 +315,15 @@ public:
 	constexpr Iterator end() const { return Iterator(last); }
 };
 
+/*
+ * [ESTUDO - CONJUNTO DE FLAGS EM BITS (EnumBitSet) E std::initializer_list]
+ * `EnumBitSet` é a base de `PauseModes`, `DisplayOptions`, `PoolTypes`, `DoCommandFlags` e `CommandFlags`!
+ * - Em vez de criar 8 variáveis `bool` separadas, cada valor do enum liga/desliga 1 bit em `Tstorage`
+ *   (ex.: `uint8_t` guarda até 8 flags em 1 byte; `uint16_t` guarda até 16 flags em 2 bytes).
+ * - `EnumBitSetMask`: calcula em tempo de compilação uma máscara contendo apenas os bits válidos até `Tend_value`.
+ * - `EnumBitSet(std::initializer_list<const Tenum> values)`: permite construir escrevendo chaves,
+ *   como `{PoolType::Normal, PoolType::Data}` ou `cmd_flags.Any({CommandFlag::Spectator, CommandFlag::Server})`!
+ */
 /** Helper template structure to get the mask for an EnumBitSet from the end enum value. */
 template <typename Tstorage, typename Tenum, Tenum Tend_value>
 struct EnumBitSetMask {
@@ -349,6 +390,14 @@ public:
 	static constexpr size_t DecayValueType(const BaseClass::ValueType &value) { return to_underlying(value); }
 };
 
+/*
+ * [ESTUDO - ARRAYS INDEXADOS POR enum class COM SEGURANÇA TOTAL (EnumIndexArray)]
+ * Se tivermos `std::array<int, 4> tabela;` e indexarmos com `tabela[to_underlying(dir)]`, o código fica
+ * verboso e ainda aceita `tabela[2]` ou outro enum qualquer por engano.
+ * `EnumClassIndexContainer` herda do container (ex: `std::array`), marca `at(size_t)` e `operator[](size_t)`
+ * como `= delete` (proibidos!) e fornece novas versões que aceitam SOMENTE `const Index &pos`!
+ * Assim podemos escrever `_command_table[cmd]` ou `_tileoffs_by_dir[dir]` de forma curta e 100% segura.
+ */
 /**
  * A sort-of mixin that implements 'at(pos)' and 'operator[](pos)' only for a specific enum class.
  * This to prevent having to call 'to_underlying()' for many container accesses, whilst preventing accidental use of the wrong index type.

@@ -14,6 +14,20 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - RAII PARA ALTERNANCIA DE MODO ASSINCRONO NA VM SQUIRREL]
+ * `ScriptAsyncMode` implementa o idioma RAII (Resource Acquisition Is Initialization)
+ * para alterar temporariamente o modo de execucao de `DoCommand` (assincrono "fire-and-forget"
+ * vs. sincrono normal) dentro de scripts Squirrel.
+ * - Interacao direta com a pilha C da VM (`HSQUIRRELVM`): o construtor inspeciona
+ *   `sq_gettop(vm)` e extrai o booleano com `sq_getbool(vm, 2, &sqasync)`, lancando erro
+ *   via `sq_throwerror` se os argumentos forem invalidos.
+ * - Ponteiros para funcao (Strategy leve): salva o ponteiro anterior (`last_mode`,
+ *   `last_instance`) e instala `&ScriptAsyncMode::AsyncModeProc` ou `NonAsyncModeProc`.
+ * - Invariante de pilha (LIFO): `FinalRelease()` verifica se este objeto ainda e o modo
+ *   ativo mais recente, prevenindo destruicao fora de ordem (erro fatal se o script
+ *   estiver vivo); o destrutor `~ScriptAsyncMode()` restaura automaticamente o estado anterior.
+ */
+
 bool ScriptAsyncMode::AsyncModeProc()
 {
 	/* In async mode we only return 'true', telling the DoCommand it

@@ -17,6 +17,19 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - CONSULTA A ESPECIFICACOES DE CARGA, BITSETS E ECONOMIA]
+ * `ScriptCargo` traduz metadados de cargas (nativas ou definidas por NewGRF via
+ * `::CargoSpec`) para scripts Squirrel, protegendo cada consulta com `IsValidCargo()`.
+ * - Inicializacao uniforme (C++11) e strings localizadas: `CargoTypes{cargo_type}` monta
+ *   uma mascara de bits com um unico tipo de carga para formatacao via `::GetString()`,
+ *   enquanto `GetCargoLabel()` expoe o rotulo FourCC de 4 bytes via `label.AsString()`.
+ * - Conversao segura de enums: `to_underlying(cargo_class)` extrai o inteiro subjacente
+ *   para construir o bitset fortemente tipado `::CargoClasses` em `HasCargoClass()`.
+ * - Integracao com subsistemas do motor: consulta renda em `::GetTransportedGoodsIncome()`
+ *   (com `Clamp` para evitar overflow de inteiros de 64 bits da VM), politica Cargodist em
+ *   `_settings_game.linkgraph` e peso unitario em `CargoSpec::WeightOfNUnits()`.
+ */
+
 /* static */ bool ScriptCargo::IsValidCargo(CargoType cargo_type)
 {
 	return (cargo_type < NUM_CARGO && ::CargoSpec::Get(cargo_type)->IsValid());

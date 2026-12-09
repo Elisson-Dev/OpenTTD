@@ -10,6 +10,18 @@
 #ifndef DEPOT_MAP_H
 #define DEPOT_MAP_H
 
+/*
+ * [ESTUDO - UNIFICACAO DE 4 MODAIS DE DEPOSITO E EXCECAO DE HANGARES]
+ * No OpenTTD, depositos de trem, estrada e navio possuem objetos no `DepotPool`
+ * (com `DepotID` gravado em `t.m2()`), mas hangares de aviao sao na verdade
+ * tiles de aeroporto (`TileType::Station`) e NAO tem entrada no `DepotPool`!
+ *
+ * Para esconder essa diferenca do sistema de ordens e pathfinding:
+ * - `GetDepotIndex(t)` exige via `assert` que nao seja hangar.
+ * - `GetDepotDestinationIndex(t)` abstrai os dois casos, retornando
+ *   `StationID` para hangares e `DepotID` para os demais (ambos conversiveis
+ *   para `DestinationID`).
+ */
 #include "order_type.h"
 #include "station_map.h"
 

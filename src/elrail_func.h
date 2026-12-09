@@ -14,6 +14,22 @@
 #include "tile_cmd.h"
 #include "transparency.h"
 
+/* [ESTUDO - FUNÇÕES INLINE EM CABEÇALHOS E FACHADA DE ELRAIL]
+ * Este cabeçalho expõe a interface pública do subsistema de ferrovias
+ * eletrificadas, escondendo toda a complexidade geométrica de postes e fios
+ * (PCP/PPP) que fica encapsulada em `elrail.cpp`.
+ *
+ * - `inline` em funções de cabeçalho (`HasRailCatenary`, `HasRailCatenaryDrawn`):
+ *   em C++, `inline` relaxa a ODR (One Definition Rule), permitindo que várias
+ *   unidades de tradução incluam a definição sem erro de ligação duplicada, e
+ *   favorece a expansão direta no loop crítico de renderização de ladrilhos.
+ * - Avaliação em curto-circuito (`&&`): `HasRailCatenaryDrawn` combina flag de
+ *   tipo de trilho (`RailTypeFlag::Catenary` via `.Test()`), estado visual de
+ *   transparência e a configuração global `_settings_game.vehicle.disable_elrails`.
+ * - Desacoplamento: declarações `DrawRailCatenary*` recebem `const TileInfo *`
+ *   (somente leitura) para o renderer do mapa e túneis/pontes invocarem o desenho.
+ */
+
 /**
  * Test if a rail type has catenary.
  * @param rt Rail type to test.

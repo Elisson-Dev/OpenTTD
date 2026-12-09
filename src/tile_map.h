@@ -7,6 +7,15 @@
 
 /** @file tile_map.h Map writing/reading functions for tiles. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO]
+ * Enquanto `map_func.h` fornece acesso bruto aos bytes do mapa (`type`, `height`, `m1`..`m8`),
+ * este arquivo fornece funções legíveis e seguras (getters/setters) para interpretar esses bytes:
+ * altura, tipo do tile, dono (`Owner`), zona tropical, inclinação (`Slope`) e hash visual.
+ *
+ * Repare como quase todas as funções começam com `assert(...)` verificando pré-condições (`@pre`)!
+ * Isso documenta e testa automaticamente regras como "casas e indústrias não possuem dono".
+ */
 #ifndef TILE_MAP_H
 #define TILE_MAP_H
 
@@ -86,6 +95,19 @@ inline uint TilePixelHeightOutsideMap(int x, int y)
 	return TileHeightOutsideMap(x, y) * TILE_HEIGHT;
 }
 
+/*
+ * [ESTUDO - EMPACOTAMENTO DE BITS (BIT-PACKING): GB() E SB()]
+ * Para economizar memória, vários campos pequenos dividem o MESMO byte no mapa.
+ * Por exemplo, o byte `tile.type()` (8 bits: 7 6 5 4 3 2 1 0) armazena:
+ * - Bits 4..7 (4 bits): o `TileType` (tipo do tile)
+ * - Bits 2..3 (2 bits): existência de ponte sobre o tile
+ * - Bits 0..1 (2 bits): a `TropicZone` (normal, deserto ou floresta)
+ *
+ * Para ler e gravar fatias de bits sem errar nas máscaras manuais, o OpenTTD usa duas funções auxiliares:
+ * - `GB(valor, inicio, qtd_bits)`: "Get Bits" — extrai `qtd_bits` começando na posição `inicio`.
+ * - `SB(destino, inicio, qtd_bits, novo)`: "Set Bits" — grava `novo` nesses bits sem alterar os demais.
+ * - `to_underlying(type)`: converte um `enum class` para seu valor numérico inteiro (ex: `uint8_t`).
+ */
 /**
  * Get the tiletype of a given tile.
  *
@@ -163,6 +185,13 @@ inline bool IsValidTile(Tile tile)
 	return tile < Map::Size() && !IsTileType(tile, TileType::Void);
 }
 
+/*
+ * [ESTUDO - CAMPOS MULTIUSO (m1..m8)]
+ * No OpenTTD, os bytes `m1`..`m8` de cada tile mudam de significado dependendo do `TileType`!
+ * Aqui, para tiles que podem ter dono (estradas, trilhos, estações, terreno limpo), os 5 bits
+ * inferiores (bits 0..4) de `tile.m1()` armazenam o `Owner` (até 2^5 = 32 valores possíveis).
+ * Já `tile.m7()` é usado para o quadro atual de animação em casas, objetos, indústrias e estações.
+ */
 /**
  * Returns the owner of a tile
  *
@@ -265,6 +294,15 @@ inline void SetAnimationFrame(Tile t, uint8_t frame)
 	t.m7() = frame;
 }
 
+/*
+ * [ESTUDO - RETORNANDO MÚLTIPLOS VALORES (std::tuple) E PONTEIRO DE SAÍDA OPCIONAL]
+ * - `std::tuple<Slope, int>`: permite que uma função retorne DOIS valores de tipos diferentes de uma só vez
+ *   (a inclinação do tile e sua altura mínima Z).
+ *   Podemos extrair um campo pelo tipo (`std::get<Slope>(...)`) ou desempacotar tudo com `auto [s, h] = ...`.
+ * - `bool IsTileFlat(TileIndex tile, int *h = nullptr)`: estilo clássico de parâmetro de saída opcional.
+ *   Se o chamador quiser apenas saber se é plano, chama `IsTileFlat(t)` (`h` será `nullptr`).
+ *   Se também quiser receber a altura, passa o endereço de uma variável: `int altura; IsTileFlat(t, &altura);`.
+ */
 std::tuple<Slope, int> GetTileSlopeZ(TileIndex tile);
 int GetTileZ(TileIndex tile);
 int GetTileMaxZ(TileIndex tile);
@@ -314,6 +352,13 @@ inline int GetTileMaxPixelZ(TileIndex tile)
 	return GetTileMaxZ(tile) * TILE_HEIGHT;
 }
 
+/*
+ * [ESTUDO - HASH DETERMINÍSTICO COM XOR (^=)]
+ * Em vez de gastar memória guardando variações aleatórias de aparência para cada tile do mapa,
+ * `TileHash` mistura os bits das coordenadas `(x, y)` usando deslocamento (`>>`) e XOR bit-a-bit (`^=`).
+ * Para a mesma coordenada `(x, y)`, o resultado é sempre idêntico (determinístico), mas varia
+ * de forma pseudoaleatória pelo mapa.
+ */
 /**
  * Calculate a hash value from a tile position
  *

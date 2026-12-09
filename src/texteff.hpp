@@ -14,6 +14,16 @@
 #include "gfx_type.h"
 #include "strings_type.h"
 
+/* [ESTUDO - INTERFACE DE EFEITOS VISUAIS DE TEXTO E HANDLES TIPADOS]
+ * Define o contrato publico do sistema de efeitos de texto do viewport: o modo
+ * de comportamento (enum class TextEffectMode: Rising para textos ascendentes
+ * temporarios ou Static para indicadores persistentes), o identificador compacto
+ * TextEffectID (uint16_t) e o valor sentinela INVALID_TE_ID. As funcoes de ciclo
+ * de vida (Add/Update/Remove/Draw) recebem EncodedString && por referencia rvalue
+ * para evitar alocacoes redundantes, enquanto funcoes de fachada como
+ * ShowCostOrIncomeAnimation e ShowFillingPercent encapsulam a criacao de efeitos
+ * comuns da simulacao economica e de transporte.
+ */
 /**
  * Text effect modes.
  */

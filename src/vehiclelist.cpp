@@ -16,6 +16,22 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - CONSTRUCAO DE LISTAS DE VEICULOS, LAMBDAS, BIT-PACKING E FALLTHROUGH]
+ * Implementa a geracao de listas filtradas de veiculos usadas por janelas de frota,
+ * depositos, estacoes, grupos e comandos em massa (GenerateVehicleSortList e
+ * BuildDepotVehicleList), alem da codificacao de identificadores de janela.
+ * Recursos de C++17+ e tecnicas de baixo nivel em destaque:
+ * - Bit-packing em VehicleListIdentifier::ToWindowNumber(): empacota company (4 bits),
+ *   vtype (2 bits), type (3 bits) e index (20 bits) em um unico WindowNumber de 32 bits
+ *   com deslocamentos (<<) e OR bitwise (|), validado em compilacao por static_assert
+ *   e em debug por assert.
+ * - Programacao funcional com lambdas ([&vli], [&list]) passadas a FindVehiclesWithOrder
+ *   para separar o algoritmo de varredura de ordens dos predicados especificos de
+ *   estacao ou deposito.
+ * - Atributo [[fallthrough]] (C++17) documenta explicitamente a queda intencional de
+ *   VehicleListType::Group (quando ALL_GROUP) para VehicleListType::Company no switch.
+ */
+
 /**
  * Pack a VehicleListIdentifier in 32 bits so it can be used as unique WindowNumber.
  * @return The window number.

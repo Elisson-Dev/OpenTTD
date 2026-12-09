@@ -13,6 +13,17 @@
 #include "../../tile_type.h"
 #include "../../track_type.h"
 
+/* [ESTUDO - DESACOPLAMENTO E INVALIDACAO DE CACHE POR FACHADA]
+ * Este cabecalho minimalista funciona como uma fronteira (header firewall)
+ * entre o nucleo do jogo e o subsistema interno de cache do YAPF.
+ * - Qualquer modulo que altera trilhos ou sinais (construcao, demolicao)
+ *   inclui apenas este `.h` leve e chama `YapfNotifyTrackLayoutChange()`,
+ *   sem depender dos templates pesados de `yapf_costcache.hpp`.
+ * - Esse padrao reduz dependencias transitivas de compilacao e isola a
+ *   estrategia interna de invalidacao de segmentos em cache (contador global)
+ *   dos chamadores externos.
+ */
+
 /**
  * Use this function to notify YAPF that track layout (or signal configuration) has change.
  * @param tile  the tile that is changed

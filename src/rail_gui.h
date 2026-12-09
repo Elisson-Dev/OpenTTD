@@ -13,6 +13,19 @@
 #include "rail_type.h"
 #include "dropdown_type.h"
 
+/* [ESTUDO - DECLARACAO ANTECIPADA, PARAMETROS PADRAO E ENUMS COM TIPO SUBJACENTE]
+ * Cabecalho publico da GUI ferroviaria, expondo funcoes de abertura/reinicializacao
+ * de janelas e listas suspensas de tipos de trilhos para outros modulos.
+ * - Forward declaration: usar "struct Window *" evita incluir window_gui.h inteiro,
+ *   reduzindo dependencias de cabecalhos e tempo de compilacao.
+ * - Parametros padrao e compatibilidade de assinatura: GetRailTypeDropDownList usa
+ *   argumentos default para chamadas concisas; ResetSignalVariant(int32_t = 0)
+ *   aceita um parametro nao nomeado para casar com callbacks do sistema de settings.
+ * - Enums com tipo base explicito (: uint8_t): SignalGUISettings e
+ *   SignalCycleSettings garantem tamanho compacto (1 byte) para serializacao em
+ *   configuracoes do cliente.
+ */
+
 struct Window *ShowBuildRailToolbar(RailType railtype);
 void ReinitGuiAfterToggleElrail(bool disable);
 void ResetSignalVariant(int32_t = 0);

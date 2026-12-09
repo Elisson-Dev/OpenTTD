@@ -16,6 +16,20 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - PLUG-IN DE FEATURE NEWGRF POR ESPECIALIZACAO EXPLICITA DE TEMPLATE]
+ * Por ser compacto, este arquivo ilustra claramente a arquitetura modular de
+ * Action 0x00 do OpenTTD: cada recurso (feature) vive em seu proprio .cpp e se
+ * registra no despachante central (newgrf_act0.cpp) por meio de especializacoes
+ * explicitas de template no final do arquivo:
+ *   template <> GrfChangeInfoHandler<GrfSpecFeature::Badges>::Reserve(...)
+ *   template <> GrfChangeInfoHandler<GrfSpecFeature::Badges>::Activation(...)
+ * Em BadgeChangeInfo(), ha um mapeamento de IDs locais do GRF para IDs globais
+ * do jogo (_cur_gps.grffile->badge_map): a propriedade 0x08 le o rotulo como
+ * std::string_view (buf.ReadString()) e obtem/cria o Badge global via
+ * GetOrCreateBadge(label).index; ja a propriedade 0x09 exige que a tag exista
+ * no mapa (verificando it == std::end(...)) antes de aplicar BadgeFlags.
+ */
+
 static ChangeInfoResult BadgeChangeInfo(uint first, uint last, int prop, ByteReader &buf)
 {
 	ChangeInfoResult ret = ChangeInfoResult::Success;

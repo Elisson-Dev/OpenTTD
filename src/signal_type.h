@@ -7,6 +7,24 @@
 
 /** @file signal_type.h Types and classes related to signals. */
 
+/*
+ * [ESTUDO - DOMÍNIO FERROVIÁRIO & DESIGN DE TIPOS: Sinais de Bloco vs Caminho]
+ * Sinais evitam que trens colidam nos trilhos. Repare como o OpenTTD separa
+ * claramente **aparência**, **comportamento** e **estado** em 3 `enum class`
+ * independentes (Princípio da Responsabilidade Única):
+ * 1. `SignalVariant`: apenas o visual (luz elétrica moderna ou semáforo antigo);
+ * 2. `SignalType`: a regra de controle de tráfego:
+ *    - `Block` / `Entry` / `Exit` / `Combo`: sinais de **bloco** clássicos (só
+ *      1 trem pode entrar na seção inteira entre sinais);
+ *    - `Path` / `PathOneWay`: sinais de **caminho (PBS)** (vários trens podem
+ *      cruzar o mesmo entroncamento ao mesmo tempo desde que suas rotas não se
+ *      cruzem — veja `src/pbs.h`!).
+ * 3. `SignalState`: `Red` ou `Green`. Leia a dica excelente no comentário
+ *    original: mesmo havendo só 2 estados hoje, usar `enum class` em vez de
+ *    `bool` deixa o código autoexplicativo (`SignalState::Red` vs `false`) e
+ *    pronto para novos estados no futuro!
+ */
+
 #ifndef SIGNAL_TYPE_H
 #define SIGNAL_TYPE_H
 

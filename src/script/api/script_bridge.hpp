@@ -13,6 +13,19 @@
 #include "script_vehicle.hpp"
 #include "../../bridge_type.h"
 
+/* [ESTUDO - HIERARQUIA DE ERROS COM BIT-SHIFT E METODOS INTERNOS (@api -all)]
+ * `ScriptBridge` declara a interface de consulta e construcao de pontes para scripts.
+ * - Codificacao hierarquica de erros em `enum ErrorMessages`: `ERR_BRIDGE_BASE` usa
+ *   deslocamento de bits (`ScriptError::ERR_CAT_BRIDGE << ScriptError::ERR_CAT_BIT_SIZE`)
+ *   para reservar uma faixa exclusiva de codigos sem colidir com outras categorias de erro.
+ * - Comentarios `[STR_ERROR_...]` ao lado dos enumeradores nao sao meramente informativos:
+ *   o script de geracao de codigo da API os le para mapear automaticamente strings de erro
+ *   internas do OpenTTD para os codigos de `ScriptBridge::ErrorMessages`.
+ * - Ocultacao na fronteira da API: `_BuildBridgeRoad1()` e `_BuildBridgeRoad2()` sao
+ *   `public` em C++ para serem chamados pelas funcoes de callback estaticas do `.cpp`, mas
+ *   marcados com `@api -all` para que o exportador Squirrel nao os exponha aos scripts.
+ */
+
 /**
  * Class that handles all bridge related functions.
  * @api ai game

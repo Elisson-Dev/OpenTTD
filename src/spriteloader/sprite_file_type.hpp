@@ -12,6 +12,22 @@
 
 #include "../random_access_file_type.h"
 
+/* [ESTUDO - ARQUIVO DE SPRITES E CLASSE NAO-COPIAVEL]
+ * SpriteFile estende RandomAccessFile por heranca publica ("is-a") para
+ * encapsular metadados especificos de arquivos GRF de graficos:
+ * - palette_remap: indica se o arquivo usa paleta Windows que precisa ser
+ *   remapeada para a paleta DOS interna do OpenTTD.
+ * - container_version: versao do formato de conteiner GRF (v1 ou v2),
+ *   detectada automaticamente na construcao.
+ * - content_begin: deslocamento em bytes onde comecam os dados reais apos o
+ *   cabecalho do conteiner.
+ *
+ * Em C++11+, marcar o construtor de copia e o operador de atribuicao como
+ * "= delete" impede copias acidentais de um recurso de arquivo aberto, pois
+ * dois objetos compartilhando o mesmo descritor causariam conflitos de leitura.
+ * Os metodos marcados com "const" prometem ao compilador que nao alteram o
+ * estado interno do objeto.
+ */
 /**
  * RandomAccessFile with some extra information specific for sprite files.
  * It automatically detects and stores the container version upload opening the file.

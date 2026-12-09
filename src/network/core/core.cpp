@@ -13,6 +13,17 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - INICIALIZAÇÃO DE REDE MULTIPLATAFORMA E COMPILAÇÃO CONDICIONAL]
+ * Isola o ciclo de vida inicial e final da pilha de sockets do sistema operacional
+ * (`NetworkCoreInitialize()` e `NetworkCoreShutdown()`) atrás de uma API portável.
+ * - Compilação condicional (`#ifdef _WIN32` / `#if defined(_WIN32)`): no Windows, a biblioteca
+ *   Winsock exige explicitamente `WSAStartup(MAKEWORD(2, 0), &wsa)` antes de criar qualquer
+ *   socket e `WSACleanup()` ao encerrar; em sistemas POSIX (Linux, macOS, BSD) a pilha já está
+ *   pronta, tornando as funções praticamente sem custo (no-op).
+ * - Arquitetura: encapsular peculiaridades de SO em `src/network/core/` mantém o código de
+ *   alto nível livre de diretivas `#ifdef` espalhadas pela base.
+ */
+
 
 /**
  * Initializes the network core (as that is needed for some platforms

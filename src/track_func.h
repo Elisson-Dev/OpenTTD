@@ -7,6 +7,18 @@
 
 /** @file track_func.h Different conversion functions from one kind of track to another. */
 
+/* [ESTUDO - CONVERSÕES INLINE DE TRILHOS, BITMASKS E STD::OPTIONAL]
+ * No OpenTTD, um único tile pode conter múltiplos segmentos de trilho (Track) e
+ * sentidos de percurso (Trackdir), combinados em máscaras de bits (TrackBits e
+ * TrackdirBits). Este cabeçalho fornece conversões inline de custo zero usadas
+ * intensivamente pelo pathfinder (YAPF) e pela física de veículos:
+ * - Conversões seguras: AxisToTrack usa to_underlying() + static_cast, enquanto
+ *   CornerToTrackBits consulta tabelas pré-computadas (CornerIndexArray<TrackBits>).
+ * - Extração de bits com std::optional: GetNthSetBit(0).value() / .value_or(...)
+ *   alimentam RemoveFirstTrack() e RemoveFirstTrackdir(), permitindo iterar sobre
+ *   todos os trilhos ativos de um tile em loops while sem alocações.
+ */
+
 #ifndef TRACK_FUNC_H
 #define TRACK_FUNC_H
 

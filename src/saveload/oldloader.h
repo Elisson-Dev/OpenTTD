@@ -10,6 +10,22 @@
 #ifndef OLDLOADER_H
 #define OLDLOADER_H
 
+/* [ESTUDO - CARREGADOR BINÁRIO DECLARATIVO DE SAVEGAMES LEGADOS (TTO/TTD)]
+ * Este cabeçalho define a infraestrutura para ler savegames binários originais
+ * do Transport Tycoon (TTO), Transport Tycoon Deluxe (TTD) e TTDPatch.
+ * - `LoadgameState` encapsula o estado de leitura em buffer (`std::array`) e a
+ *   posse opcional do arquivo (`std::optional<FileHandle>`), decodificando RLE
+ *   byte a byte via `ReadByte` e montando inteiros little-endian (`ReadUint16`/`32`).
+ * - `OldChunkType` usa um `enum : uint32_t` tratado como bitmask (`DECLARE_ENUM_AS_BIT_SET`)
+ *   para empacotar em 32 bits: modo de operação, filtro TTD/TTO, tipo em memória
+ *   (`OC_VAR_*`) e tipo no disco (`OC_FILE_*`), permitindo conversões automáticas
+ *   (ex.: `OC_TILE` lê 16 bits do arquivo e grava em `uint32_t` na memória).
+ * - Padrão Data-Driven / Tabela de Descritores: `OldChunks` + macros `OCL_*` descrevem
+ *   o layout binário de structs. Note em `OCL_SVAR` o uso de uma lambda sem captura
+ *   convertida para ponteiro de função (`OffsetProc*`) com `std::addressof` e
+ *   `static_cast`, evitando `offsetof` em tipos C++ não-standard-layout.
+ */
+
 static const uint BUFFER_SIZE = 4096;
 static const uint OLD_MAP_SIZE = 256;
 

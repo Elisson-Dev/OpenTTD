@@ -10,6 +10,20 @@
 #ifndef WIDGETS_TERRAFORM_WIDGET_H
 #define WIDGETS_TERRAFORM_WIDGET_H
 
+/* [ESTUDO - ALIASING DE ENUMERADORES E INTERVALOS SEMI-ABERTOS]
+ * Define as barras de ferramentas de modelagem de terreno no jogo normal
+ * (`TerraformToolbarWidgets`) e no Editor de Cenarios (`EditorTerraformToolbarWidgets`).
+ * - Aliasing de enumeradores (zero overhead): atribuicoes como
+ *   `WID_ETT_DEMOLISH = WID_ETT_BUTTONS_START` e `WID_ETT_INCREASE_SIZE =
+ *   WID_ETT_BUTTONS_END` criam marcadores de limite que compartilham o mesmo
+ *   inteiro do widget adjacente, sem desperdicar IDs nem criar lacunas.
+ * - Intervalo semi-aberto `[START, END)`: facilita lacos `for` para iterar
+ *   apenas os botoes pressionaveis de ferramenta (ativacao/desativacao em
+ *   lote) mantendo o codigo resiliente a insercao de novas ferramentas.
+ * - Seletores contextuais: `WID_TT_SHOW_PLACE_OBJECT` e
+ *   `WID_ETT_SHOW_PLACE_DESERT` ocultam botoes indisponiveis no modo/clima.
+ */
+
 /** Widgets of the #TerraformToolbarWindow class. */
 enum TerraformToolbarWidgets : WidgetID {
 	WID_TT_SHOW_PLACE_OBJECT,                 ///< Should the place object button be shown?

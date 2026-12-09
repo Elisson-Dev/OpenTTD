@@ -7,6 +7,15 @@
 
 /** @file tilearea_type.h Type for storing the 'area' of something uses on the map. */
 
+/*
+ * [ESTUDO - C++ POLIMORFISMO ESTÁTICO DE ITERADORES: `OrthoDiagonalTileArea`]
+ * Quando o jogador segura Ctrl ao nivelar terreno (`CmdLevelLand`, Etapa 22) ou
+ * demolir, a seleção muda de retângulo ortogonal para diagonal!
+ * `OrthoDiagonalTileArea` encapsula `OrthogonalTileArea` e `DiagonalTileArea`
+ * atrás de um único tipo iterável (`for (TileIndex t : CreateOrthoDiagonalArea(...))`),
+ * permitindo escrever o laço de gameplay UMA única vez para ambos os modos!
+ */
+
 #ifndef TILEAREA_TYPE_H
 #define TILEAREA_TYPE_H
 

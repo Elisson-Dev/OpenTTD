@@ -12,6 +12,20 @@
 
 #include "../script/script_scanner.hpp"
 
+/* [ESTUDO - TEMPLATE METHOD, FORWARD DECLARATIONS E STRING_VIEW EM SCANNERS]
+ * Este cabeçalho declara `AIScannerInfo` e `AIScannerLibrary`, especializações da
+ * classe base `ScriptScanner` responsáveis por catalogar IAs e bibliotecas de IA.
+ * - Padrão Template Method (`override` em membros `protected`): a classe base conduz
+ *   a varredura de diretórios e delega às subclasses apenas detalhes específicos como
+ *   nome do arquivo (`info.nut`/`library.nut`), `Subdirectory` e `RegisterAPI`.
+ * - `std::string_view` (C++17): `GetFileName()` e `GetScannerName()` retornam visões
+ *   imutáveis sobre literais sem alocar `std::string` na heap.
+ * - Redução de acoplamento e posse com `std::unique_ptr`: usa declarações antecipadas
+ *   (`class AIInfo`, `class Squirrel`, `class AILibrary`) evitando `#include` extras;
+ *   `SetDummyAI(std::unique_ptr<class AIInfo> &&)` sinaliza transferência explícita
+ *   de propriedade (move semantics) para o membro privado `info_dummy`.
+ */
+
 /** AI instantiation of a ScriptScanner. */
 class AIScannerInfo : public ScriptScanner {
 public:

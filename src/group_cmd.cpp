@@ -25,6 +25,21 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - GRUPOS HIERARQUICOS DE VEICULOS, CACHE DE ESTATISTICAS E POOL]
+ * Gerencia o ciclo de vida, a hierarquia (pai/filhos) e as estatisticas em
+ * cache dos grupos de veiculos das empresas. Conceitos em destaque:
+ * - Object Pool (GroupPool e INSTANTIATE_POOL_METHODS): centraliza a alocacao
+ *   de Group com IDs tipados e iteracao segura (Group::Iterate()).
+ * - Cache incremental (GroupStatistics): mantem contagens por grupo, por tipo
+ *   (ALL_GROUP / DEFAULT_GROUP) e por modelo de veiculo (num_engines, consultado
+ *   via find() e std::end()), atualizadas em O(1) via delta (+1/-1) em
+ *   CountVehicle e reconstruidas integralmente em UpdateAfterLoad (EnumRange).
+ * - Programacao defensiva em UpdateGroupChildren: recupera hierarquias com
+ *   parent invalido sem derrubar o jogo, registrando aviso via Debug().
+ * - Comandos deterministicos: todas as mutacoes passam por funcoes Cmd*
+ *   sincronizaveis em multiplayer.
+ */
+
 GroupPool _group_pool("Group");
 INSTANTIATE_POOL_METHODS(Group)
 

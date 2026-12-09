@@ -14,6 +14,18 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - REUTILIZAÇÃO DE CHUNK HANDLERS PARA NEWGRF]
+ * Este arquivo demonstra como o subsistema de saveload evita duplicação de código
+ * ao salvar e carregar mapeamentos de IDs de NewGRFs de aeroportos (APID) e tiles
+ * de aeroporto (ATID).
+ * - Herança especializada: APIDChunkHandler e ATIDChunkHandler herdam de
+ *   NewGRFMappingChunkHandler, precisando apenas informar o código de 4 caracteres
+ *   do chunk e a referência ao gerenciador correspondente (_airport_mngr / _airporttile_mngr).
+ * - Encapsulamento e registro: as instâncias concretas (ATID, APID) são static const
+ *   (visíveis apenas nesta unidade de tradução) e expostas ao motor central somente por
+ *   meio da tabela imutável extern const ChunkHandlerTable _airport_chunk_handlers.
+ */
+
 struct APIDChunkHandler : NewGRFMappingChunkHandler {
 	APIDChunkHandler() : NewGRFMappingChunkHandler("APID", _airport_mngr) {}
 };

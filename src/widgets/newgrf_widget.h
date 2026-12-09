@@ -13,6 +13,23 @@
 #include "../newgrf_config.h"
 #include "../textfile_type.h"
 
+/* [ESTUDO - CONTRATOS DE CONFIGURACAO DE NEWGRF, SELETORES E SENTINELA]
+ * Este cabeçalho agrupa quatro contratos do gerenciador de NewGRFs:
+ * `NewGRFParametersWidgets` (edição de parâmetros), `NewGRFStateWidgets`
+ * (listas de ativos/disponíveis e presets), `SavePresetWidgets` e
+ * `ScanProgressWidgets` (varredura de arquivos em disco).
+ *
+ * Três técnicas reais de C++ e arquitetura de GUI merecem atenção:
+ * 1. Sentinela negativo (`WID_NP_SETTING_DROPDOWN = -1`): identifica um
+ *    dropdown criado dinamicamente fora da árvore estática de widgets.
+ * 2. Faixa em tempo de compilação com `to_underlying(TextfileType::ContentEnd)`:
+ *    reserva slots contíguos a partir de `WID_NS_NEWGRF_TEXTFILE` para abrir
+ *    README, changelog e licença sem números mágicos.
+ * 3. Polimorfismo de layout via `#NWID_SELECTION` (`WID_NP_SHOW_NUMPAR`,
+ *    `WID_NP_SHOW_DESCRIPTION`, `WID_NS_SHOW_REMOVE/EDIT/APPLY`), permitindo
+ *    reaproveitar a mesma janela em modo edição e em modo somente-leitura.
+ */
+
 /** Widgets of the #NewGRFParametersWindow class. */
 enum NewGRFParametersWidgets : WidgetID {
 	WID_NP_CAPTION,          ///< Caption of the window.

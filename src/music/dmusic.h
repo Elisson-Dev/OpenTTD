@@ -12,6 +12,17 @@
 
 #include "music_driver.hpp"
 
+/* [ESTUDO - DESTRUTOR VIRTUAL OVERRIDE E ISOLAMENTO DE HEADERS DIRECTX]
+ * Papel arquitetural: declara o driver MIDI DirectMusic (`MusicDriver_DMusic`)
+ * e sua fabrica (`FMusicDriver_DMusic`) com prioridade 10, tornando-o a escolha
+ * preferencial para reproducao MIDI no Windows.
+ * - `~MusicDriver_DMusic() override`: sobrescreve o destrutor virtual da classe
+ *   base `Driver`/`MusicDriver` para garantir encerramento seguro da thread de
+ *   playback e liberacao de recursos COM na destruicao polimorfica (RAII).
+ * - Encapsulamento de plataforma: nenhum cabecalho `<dmusicc.h>` ou `<windows.h>`
+ *   vaza por este header; toda a integracao COM fica isolada em `dmusic.cpp`.
+ */
+
 /** Music player making use of DirectX. */
 class MusicDriver_DMusic : public MusicDriver {
 public:

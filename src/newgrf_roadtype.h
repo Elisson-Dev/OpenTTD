@@ -14,6 +14,17 @@
 #include "newgrf_commons.h"
 #include "newgrf_spritegroup.h"
 
+/* [ESTUDO - SIMETRIA ARQUITETURAL E API DE TIPOS RODOVIARIOS NEWGRF]
+ * Este cabecalho espelha o desenho de newgrf_railtype.h para estradas e bondes:
+ * - RoadTypeScopeResolver guarda TileIndex, TileContext (normal, metade superior
+ *   ou sobre ponte) e const RoadTypeInfo*, expondo apenas o escopo Self.
+ * - RoadTypeResolverObject especializa ResolverObject com despacho minimo em
+ *   GetScope(), sobrescrevendo GetFeature() e GetDebugID() para depuracao/inspecao.
+ * - Alem da busca de sprites (GetCustomRoadSprite) e traducao bidirecional de
+ *   labels (GetRoadTypeTranslation / GetReverseRoadTypeTranslation), expoe
+ *   GetTrackTypes() compartilhado pela variavel 0x45 de estradas, bondes e trilhos.
+ */
+
 /** Resolver for the railtype scope. */
 struct RoadTypeScopeResolver : public ScopeResolver {
 	TileIndex tile;      ///< Tracktile. For track on a bridge this is the southern bridgehead.

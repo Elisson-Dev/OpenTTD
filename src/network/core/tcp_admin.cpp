@@ -14,6 +14,19 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - DISPATCH POLIMORFICO E VALIDACAO DE ABI COM STATIC_ASSERT]
+ * Arquitetura: Implementa o roteador de pacotes do protocolo Admin Port
+ * (usado por bots e paineis externos de administracao de servidores OpenTTD).
+ * Padroes de projeto e C++ moderno:
+ * - static_assert com to_underlying() valida em tempo de compilacao que os valores
+ *   numericos de AdminCompanyRemoveReason permanecem identicos aos de CompanyRemoveReason,
+ *   prevenindo quebras silenciosas de compatibilidade na rede.
+ * - Padrao Template Method + Dispatch Virtual: ReceivePackets() drena a fila TCP e
+ *   chama HandlePacket(), cujo switch despacha cada PacketAdminType para um metodo
+ *   virtual Receive*. Por seguranca (fail-closed), todos os metodos base chamam
+ *   ReceiveInvalidPacket(), obrigando subclasses a sobrescrever apenas o permitido.
+ */
+
 /* Make sure that these enums match. */
 static_assert(to_underlying(CompanyRemoveReason::Manual)    == to_underlying(AdminCompanyRemoveReason::Manual));
 static_assert(to_underlying(CompanyRemoveReason::Autoclean) == to_underlying(AdminCompanyRemoveReason::Autoclean));

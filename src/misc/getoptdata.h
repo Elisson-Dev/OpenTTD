@@ -10,6 +10,18 @@
 #ifndef GETOPTDATA_H
 #define GETOPTDATA_H
 
+/* [ESTUDO - PARSER PORTAVEL DE LINHA DE COMANDO COM STD::SPAN E STD::STRING_VIEW]
+ * Em vez de depender da funcao getopt() do POSIX (inexistente nativamente no Windows),
+ * o OpenTTD implementa seu proprio analisador de argumentos de linha de comando (como
+ * -g, -d, --help), garantindo comportamento identico em todos os sistemas operacionais.
+ * - enum OptionDataType : uint8_t: especifica explicitamente o tipo inteiro subjacente
+ *   (1 byte) em vez do int padrao, tornando a tabela estatica de opcoes mais compacta.
+ * - Inicializadores padrao de membros (shortname = '\0', longname{}): permitem instanciar
+ *   OptionData com inicializacao agregada omitindo campos opcionais.
+ * - using OptionSpan / ArgumentSpan com std::span (C++20) e std::string_view (C++17):
+ *   percorrem os argumentos recebidos de main() e a tabela de opcoes sem realizar nenhuma
+ *   alocacao dinamica de std::string durante a inicializacao do programa.
+ */
 /** Flags of an option. */
 enum OptionDataType : uint8_t {
 	ODF_NO_VALUE,       ///< A plain option (no value attached to it).

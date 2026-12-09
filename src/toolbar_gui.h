@@ -7,6 +7,17 @@
 
 /** @file toolbar_gui.h Stuff related to the (main) toolbar. */
 
+/* [ESTUDO - INTERFACE DA BARRA PRINCIPAL, HOTKEYS E VARIÁVEIS EXTERN]
+ * Este cabeçalho expõe apenas o mínimo necessário para outros subsistemas interagirem
+ * com a barra de ferramentas principal, mantendo detalhes de widgets encapsulados no .cpp.
+ * - MainToolbarHotkeys (com tipo base explícito int32_t) define os identificadores
+ *   estáveis de atalhos de teclado globais mapeados pelo sistema de hotkeys.
+ * - Funções de depuração visual (ToggleBoundingBoxes, ToggleDirtyBlocks,
+ *   ToggleWidgetOutlines) permitem inspecionar renderização e layout em tempo real.
+ * - Declarações extern (_toolbar_width e _last_built_*type) compartilham estado de
+ *   UI entre unidades de tradução sem violar a One Definition Rule (ODR).
+ */
+
 #ifndef TOOLBAR_GUI_H
 #define TOOLBAR_GUI_H
 

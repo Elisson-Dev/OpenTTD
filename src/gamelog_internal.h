@@ -14,6 +14,22 @@
 #include "openttd.h"
 #include "landscape_type.h"
 
+/* [ESTUDO - HIERARQUIA POLIMÓRFICA, CLASSE ABSTRATA E HERANÇA MÚLTIPLA]
+ * Este cabeçalho interno (compartilhado apenas entre `gamelog.cpp` e
+ * `saveload/gamelog_sl.cpp`) define a estrutura real por trás do PIMPL de
+ * `Gamelog`.
+ *
+ * - Classe base abstrata (`LoggedChange`): declara `virtual ~LoggedChange() = default;`
+ *   (obrigatório para destruir subclasses sem comportamento indefinido via
+ *   ponteiro base) e o método virtual puro `FormatTo(...) = 0`, obrigando cada
+ *   tipo de evento a implementar sua própria formatação com `override`.
+ * - Herança múltipla de dados (`LoggedChangeGRFAdd : LoggedChange, GRFIdentifier`):
+ *   reaproveita os campos de identificação de NewGRF diretamente no registro de
+ *   log sem duplicar atributos.
+ * - Dois construtores por subclasse: um construtor padrão usado ao desserializar
+ *   savegames e outro parametrizado para registrar novos eventos em tempo real.
+ */
+
 /**
  * Information about the presence of a Grf at a certain point during gamelog history
  * Note about missing Grfs:

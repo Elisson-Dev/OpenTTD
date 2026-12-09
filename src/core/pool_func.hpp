@@ -7,6 +7,17 @@
 
 /** @file pool_func.hpp Some methods of Pool are placed here in order to reduce compilation time and binary size. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO]
+ * Em C++, métodos de classes template normalmente precisam ficar em arquivos de cabeçalho (`.hpp`).
+ * Porém, se colocarmos implementações grandes dentro de `pool_type.hpp` (que é incluído em quase
+ * todo o projeto), o compilador teria que compilar esse código centenas de vezes!
+ *
+ * Solução arquitetural do OpenTTD:
+ * - `pool_type.hpp` fica leve e é incluído em todo lugar.
+ * - `pool_func.hpp` (este arquivo) só é incluído no `.cpp` dono de cada pool, onde a macro
+ *   `INSTANTIATE_POOL_METHODS(Nome)` no final força o compilador a gerar o código binário UMA única vez.
+ */
 #ifndef POOL_FUNC_HPP
 #define POOL_FUNC_HPP
 
@@ -17,6 +28,13 @@
 
 #include "../saveload/saveload_error.hpp" // SlErrorCorruptFmt
 
+/*
+ * [ESTUDO - MACRO AUXILIAR PARA EVITAR REPETIÇÃO]
+ * A barra invertida `\` no final de cada linha permite criar uma macro de múltiplas linhas.
+ * Assim evitamos repetir `template <class Titem, ...> requires ...` em cada método abaixo.
+ * Repare no `#undef DEFINE_POOL_METHOD` perto do fim do arquivo: boa prática para não poluir
+ * o resto do código com macros internas.
+ */
 /**
  * Helper for defining the method's signature.
  * @param type The return type of the method.
@@ -26,6 +44,15 @@
 	requires std::is_base_of_v<PoolIDBase, Tindex> \
 	type Pool<Titem, Tindex, Tgrowth_step, Tpool_type, Tcache>
 
+/*
+ * [ESTUDO - CRESCIMENTO SOB DEMANDA E MANIPULAÇÃO DE BITMAP]
+ * O pool cresce em blocos de `Tgrowth_step` (`Align(index + 1, Tgrowth_step)`) até o teto `MAX_SIZE`.
+ * Os `if` abaixo cuidam dos bits "sobrando" na última palavra do `used_bitmap` quando o tamanho
+ * do pool não é múltiplo de 64 (em CPUs 64-bit):
+ * - `~static_cast<BitmapStorage>(0)` gera uma palavra com TODOS os bits iguais a `1` (`0xFFFFFFFFFFFFFFFF`).
+ * - Deslocando com `<<` e aplicando `&=` / `|=`, garantimos que bits além de `new_size` fiquem marcados
+ *   como "ocupados" (`1`) para que `FindFirstFree()` nunca tente alocar um índice fora dos limites!
+ */
 /**
  * Resizes the pool so 'index' can be addressed
  * @param index index we will allocate later
@@ -52,6 +79,14 @@ DEFINE_POOL_METHOD(inline void)::ResizeFor(size_t index)
 	}
 }
 
+/*
+ * [ESTUDO - BUSCA RÁPIDA DE SLOT LIVRE COM INVERSÃO DE BITS (~)]
+ * No `used_bitmap`, bit `1` = ocupado e bit `0` = livre.
+ * - `BitmapStorage available = ~(*it);` inverte TODOS os 64 bits de uma vez! Agora bit `1` = LIVRE!
+ * - Se `available == 0`, todos os 64 slots daquela palavra estão ocupados — pulamos 64 itens em 1 ciclo!
+ * - Caso contrário, `FindFirstBit(available)` encontra instantaneamente a posição do primeiro bit `1`.
+ * - Se não achou nenhum livre até o final, redimensiona o pool (`ResizeFor`) se ainda não chegou em `MAX_SIZE`.
+ */
 /**
  * Searches for first free index
  * @return first free index, NO_FREE_ITEM on failure
@@ -76,6 +111,15 @@ DEFINE_POOL_METHOD(inline size_t)::FindFirstFree()
 	return NO_FREE_ITEM;
 }
 
+/*
+ * [ESTUDO - REUSO DE CACHE (Tcache) E reinterpret_cast]
+ * - Se `Tcache` estiver ativo e houver um bloco na lista `alloc_cache`, pegamos o primeiro nó da lista
+ *   (como um `pop` em uma pilha — tempo O(1), sem chamar o alocador do sistema!).
+ * - Caso contrário, pedimos `size` bytes brutos ao `this->allocator.allocate(size)`.
+ * - `reinterpret_cast<Titem *>(...)`: conversão de baixo nível que reinterpreta um ponteiro bruto
+ *   (ex: `uint8_t *` ou `AllocCache *`) como ponteiro para `Titem *`. Só deve ser usado em código
+ *   de infraestrutura de memória onde garantimos o tamanho e o alinhamento corretos!
+ */
 /**
  * Makes given index valid
  * @param size size of item
@@ -149,6 +193,15 @@ DEFINE_POOL_METHOD(AllocationResult<Tindex>)::GetNew(size_t size, size_t index)
 	return this->AllocateItem(size, index);
 }
 
+/*
+ * [ESTUDO - LIBERAÇÃO NO POOL E DESTRUIÇÃO COMPLETA (FreeItem / CleanPool)]
+ * - Em `FreeItem`: se `Tcache` estiver ativo, devolve o endereço à cabeça da lista `alloc_cache`
+ *   (operação `push` em O(1)); senão devolve ao alocador. Marca `data[index] = nullptr`, atualiza
+ *   `first_free` para o menor índice livre conhecido e zera o bit no `used_bitmap` com `ClrBit`.
+ * - Em `CleanPool`: percorre todos os slots chamando `delete this->Get(i);`. Em C++, executar `delete`
+ *   em um ponteiro nulo (`nullptr`) é 100% seguro e simplesmente não faz nada!
+ *   Por fim, `.clear()` + `.shrink_to_fit()` esvazia os vetores e devolve a memória ao sistema operacional.
+ */
 /**
  * Deallocates memory used by this index and marks item as free
  * @param size the size of the freed object
@@ -202,6 +255,13 @@ DEFINE_POOL_METHOD(void)::CleanPool()
 
 #undef DEFINE_POOL_METHOD
 
+/*
+ * [ESTUDO - INSTANCIAÇÃO EXPLÍCITA DE TEMPLATE E OPERADOR ## EM MACROS]
+ * - O operador `##` dentro de uma macro concatena tokens: se passarmos `Vehicle`, `name ## Pool` vira `VehiclePool`.
+ * - `template void VehiclePool::CleanPool();` (sem `<>`) é uma **instanciação explícita**: ordena que o
+ *   compilador gere o código de máquina daquele método template neste arquivo `.cpp`, para que todos os
+ *   outros arquivos do projeto possam ligá-lo (link) sem precisar recompilar o template inteiro.
+ */
 /**
  * Force instantiation of pool methods so we don't get linker errors.
  * Only methods accessed from methods defined in pool.hpp need to be

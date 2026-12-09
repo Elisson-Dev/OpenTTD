@@ -13,6 +13,19 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - FILA FIFO DE EVENTOS E TRANSFERÊNCIA DE POSSE COM RELEASE()]
+ * ScriptEventController encapsula a fila FIFO de eventos armazenada por instância
+ * de script (ScriptObject::GetEventQueue()), seguindo o padrão Produtor-Consumidor:
+ * o motor do jogo produz eventos assíncronos (InsertEvent) e o script os consome
+ * sob demanda em seu próprio loop (IsEventWaiting / GetNextEvent).
+ *
+ * Detalhe crucial de gerenciamento de memória em GetNextEvent():
+ * - queue.front().release() desvincula o ponteiro bruto ScriptEvent* do wrapper
+ *   de contagem de referência antes de queue.pop(), transferindo explicitamente
+ *   a posse do objeto para a camada de binding da VM Squirrel sem destruí-lo ao
+ *   removê-lo da fila.
+ */
+
 /* static */ bool ScriptEventController::IsEventWaiting()
 {
 	return !ScriptObject::GetEventQueue().empty();

@@ -18,6 +18,16 @@
 #include "../track_type.h"
 #include "../core/format.hpp"
 
+/* [ESTUDO - FORMATACAO DE ENUMS/BITSETS PARA DEPURACAO COM TEMPLATES E SPAN]
+ * Este cabecalho reune utilitarios usados para gerar logs e despejos (dumps) legiveis
+ * do estado interno do jogo (especialmente no pathfinder de trens/veiculos YAPF).
+ * - Templates ItemAt<E> e ComposeName<Tbitset>: convertem enums e mascaras de bits em
+ *   nomes textuais com verificacao de limites segura sobre std::span<const std::string_view>.
+ * - Sobrecarga de funcoes: as versoes com 5 parametros tratam valores sentinela invalidos
+ *   (invalid_index / invalid_value) e delegam o caso normal para a versao mais simples.
+ * - to_underlying(idx): converte um enum fortemente tipado para seu inteiro subjacente
+ *   de forma explicita e segura antes de indexar o span de nomes.
+ */
 /**
  * Helper template function that returns item of array at given index
  * or unknown_name when index is out of bounds.
@@ -101,6 +111,20 @@ std::string ValueStr(TrackdirBits td_bits);
 std::string ValueStr(DiagDirection dd);
 std::string ValueStr(SignalType t);
 
+/* [ESTUDO - SERIALIZACAO DE GRAFO PARA DEBUG, DETECCAO DE CICLOS E ID POR TIPO SEM RTTI]
+ * DumpTarget transforma arvores e grafos de structs em texto indentado para diagnostico.
+ * - Deteccao de ciclos e instancias repetidas: KnownStructKey guarda (type_id, const void*)
+ *   e usa operator<=> = default (C++20) para servir de chave em std::map (known_names).
+ *   Se um ponteiro ja foi visitado, imprime apenas o nome ja conhecido em vez de entrar
+ *   em recursao infinita. std::stack<std::string> rastreia o caminho de aninhamento atual.
+ * - WriteValue(..., const auto &value): "abbreviated function template" (C++20) que aceita
+ *   qualquer tipo formatavel pelo fmt/format_append.
+ * - static const size_t type_id = this->NewTypeId(); dentro de WriteStructT<S>: cada
+ *   instanciamento do template para um tipo S diferente cria sua propria variavel estatica,
+ *   gerando um identificador unico por tipo em tempo de execucao sem precisar de RTTI.
+ * - if (auto known_as = ...; known_as.has_value()): "if com inicializador" (C++17)
+ *   combinado com std::optional para limitar o escopo da variavel auxiliar ao bloco if.
+ */
 /** Class that represents the dump-into-string target. */
 struct DumpTarget {
 	/** Used as a key into map of known object instances. */

@@ -12,6 +12,21 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - BUSCA ESPACIAL EM TUNEIS SEM ARMAZENAMENTO DE TILES INTERMEDIARIOS]
+ * No OpenTTD, um tunel NAO ocupa dados proprios nos tiles intermediarios abaixo da
+ * montanha: apenas os dois portais (entradas) existem como TileType::TunnelBridge no
+ * mapa. Este arquivo implementa os algoritmos de varredura linear que derivam toda a
+ * geometria subterranea sob demanda:
+ * - GetOtherTunnelEnd: parte de um portal, avanca passo a passo somando o deslocamento
+ *   direcional (TileOffsByDiagDir) ate encontrar o portal oposto na mesma altitude z
+ *   com direcao invertida (ReverseDiagDir).
+ * - IsTunnelInWayDir e IsTunnelInWay: verificam se escavar ou terraformar um tile na
+ *   altura z interceptaria um tunel existente, escolhendo a direcao mais curta ate a
+ *   borda do mapa (Map::MaxX() / 2 e Map::MaxY() / 2) para reduzir iteracoes.
+ * Arquiteturalmente, e um tradeoff classico entre memoria (economia no array de tiles)
+ * e CPU (busca linear limitada ao comprimento da montanha).
+ */
+
 
 /**
  * Gets the other end of the tunnel. Where a vehicle would reappear when it

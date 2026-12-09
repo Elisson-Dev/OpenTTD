@@ -7,6 +7,13 @@
 
 /** @file town.h Base of the town class. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO]
+ * Define a entidade `Town` (no `TownPool`), suas estatísticas cacheadas (`TownCache`), o sistema
+ * de reputação da prefeitura por empresa (`ratings`) e dois padrões/algoritmos muito didáticos:
+ * 1. Vetores mantidos ordenados com busca binária C++20 (`std::ranges::lower_bound` com projeção).
+ * 2. Algoritmo de janela deslizante em bitmap de 32 bits (`MakeDefaultName<T>`) sem alocar memória!
+ */
 #ifndef TOWN_H
 #define TOWN_H
 
@@ -136,6 +143,15 @@ struct Town : TownPool::PoolItem<&_town_pool> {
 
 	EncodedString text{}; ///< General text with additional information.
 
+	/*
+	 * [ESTUDO - BUSCA BINÁRIA EM VETOR ORDENADO COM PROJEÇÃO DO C++20 (`std::ranges::lower_bound`)]
+	 * Em vez de um `std::map` (que aloca cada nó separadamente na heap) ou um array fixo de 64 cargas
+	 * quase todo vazio, `this->supplied` é um `std::vector` mantido SEMPRE ordenado por `cargo`:
+	 * - `std::ranges::lower_bound(vetor, chave, std::less{}, &SuppliedCargo::cargo)`:
+	 *   faz busca binária em O(log N) usando a **projeção** `&SuppliedCargo::cargo` (C++20!) para
+	 *   extrair o campo `.cargo` de cada elemento sem precisar escrever uma lambda de comparação!
+	 * - Se não existir ainda, `emplace(it, cargo)` insere exatamente na posição ordenada `it`.
+	 */
 	inline SuppliedCargo &GetOrCreateCargoSupplied(CargoType cargo)
 	{
 		assert(IsValidCargoType(cargo));
@@ -326,6 +342,17 @@ CargoArray GetAcceptedCargoOfHouse(const HouseSpec *hs);
 
 uint8_t GetTownActionCost(TownAction action);
 
+/*
+ * [ESTUDO - ALGORITMO DE JANELA DESLIZANTE EM BITMAP DE 32 BITS (`MakeDefaultName<T>`)]
+ * Problema: ao construir um novo depósito/waypoint perto de uma cidade, queremos o MENOR número
+ * livre (ex.: se existem #1 e #3, o novo deve ser #2) SEM alocar vetores ou `std::set` na heap!
+ * Solução super engenhosa abaixo:
+ * - `uint32_t used` representa uma janela de 32 números consecutivos a partir de `next` (`[next .. next+31]`).
+ * - Cada vez que achamos um objeto com número `i = town_cn - next < 32`, ligamos o bit `SetBit(used, i)`.
+ * - Se o bit `0` (`next`) ficar ocupado, deslizamos a janela para a direita (`used >>= 1; next++;`)
+ *   até o bit `0` voltar a ser `0` (livre)!
+ * Resultado: encontra o menor número livre em O(N) na maioria dos casos usando apenas 4 bytes na stack!
+ */
 /**
  * Set the default name for a depot/waypoint
  * @tparam T The type/class to make a default name for

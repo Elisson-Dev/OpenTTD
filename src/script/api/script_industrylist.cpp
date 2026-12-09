@@ -13,6 +13,19 @@
 
 #include "../../safeguards.h"
 
+/*
+ * [ESTUDO - SOBRECARGA DE TEMPLATES E PREDICADOS LAMBDA EM LISTAS DE SCRIPT]
+ * Este arquivo implementa tres colecoes de industrias (`ScriptIndustryList`,
+ * `ScriptIndustryList_CargoAccepting` e `ScriptIndustryList_CargoProducing`).
+ * Conceitos de C++ e arquitetura demonstrados:
+ * 1) Sobrecarga do template `ScriptList::FillList<Industry>`: a primeira versao
+ *    recebe `HSQUIRRELVM vm` para aplicar filtros definidos pelo proprio script;
+ *    as outras duas recebem um predicado C++ executado diretamente em codigo nativo.
+ * 2) Lambdas por valor (`[cargo_type](const Industry *i)`): oferecem filtragem
+ *    rapida sem criar functors manuais, evitando cruzar a fronteira C++/Squirrel
+ *    para cada industria do mapa.
+ */
+
 ScriptIndustryList::ScriptIndustryList(HSQUIRRELVM vm)
 {
 	ScriptList::FillList<Industry>(vm, this);

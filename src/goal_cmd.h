@@ -13,6 +13,21 @@
 #include "command_type.h"
 #include "goal_type.h"
 
+/* [ESTUDO - DECLARACAO DE COMANDOS E TRAITS EM TEMPO DE COMPILACAO]
+ * Este cabecalho declara os comandos que manipulam metas (Goal) e perguntas
+ * interativas (GoalQuestion) enviados por GameScripts ou respondidos por
+ * jogadores. Arquiteturalmente, combina dois mecanismos importantes:
+ * - Contrato tipado de comandos: cada funcao Cmd* recebe DoCommandFlags e
+ *   parametros fortemente tipados (CompanyID, GoalID, EncodedString),
+ *   retornando CommandCost ou std::tuple<CommandCost, GoalID>.
+ * - Macro DEF_CMD_TRAIT (metaprogramacao baseada em traits): associa cada
+ *   identificador Commands::* a sua funcao tratadora, categoria (CommandType)
+ *   e permissoes (CommandFlag::Deity restringe o comando a scripts/servidor;
+ *   CommandFlag::StrCtrl permite codigos de controle em strings). Isso permite
+ *   que o despachante de rede serialize, valide e roteie comandos sem codigo
+ *   repetitivo manual.
+ */
+
 std::tuple<CommandCost, GoalID> CmdCreateGoal(DoCommandFlags flags, CompanyID company, GoalType type, GoalTypeID dest, const EncodedString &text);
 CommandCost CmdRemoveGoal(DoCommandFlags flags, GoalID goal);
 CommandCost CmdSetGoalDestination(DoCommandFlags flags, GoalID goal, GoalType type, GoalTypeID dest);

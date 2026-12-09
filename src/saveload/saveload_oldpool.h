@@ -10,6 +10,21 @@
 #ifndef SAVELOAD_OLDPOOL_H
 #define SAVELOAD_OLDPOOL_H
 
+/* [ESTUDO - ADAPTADOR GENÉRICO DE POOLS LEGADOS (LISTA ENCADEADA -> VETOR)]
+ * Versões antigas do OpenTTD armazenavam entidades (como ordens e regras de
+ * autoreplace) em pools globais ligados como listas encadeadas por índices.
+ * Hoje essas estruturas vivem em vetores contíguos (`std::vector`), melhores para
+ * localidade de cache; esta classe template faz a ponte durante o carregamento:
+ * - `template <typename T> class OldSaveLoadPool`: armazena `Item` com índice
+ *   1-based (`0` equivale a `nullptr`) em um `std::vector<Item>` redimensionado
+ *   sob demanda (`Allocate`) e liberado de vez com `clear()` + `shrink_to_fit()`.
+ * - Programação genérica de alta ordem: `TransformItems` recebe um callable
+ *   arbitrário (`template <typename Taction>`) sem overhead de `std::function`,
+ *   percorrendo a lista encadeada por `Get(item->next)` até alcançar `nullptr`.
+ * - `TransformToVector` usa uma lambda genérica (`const auto &item`) para converter
+ *   a cadeia legada em `std::vector<T>`, retornando por valor (RVO/NRVO).
+ */
+
 /**
  * Helper class to handle conversion of linked-list style pools to plain vectors.
  * @tparam T type of each item.

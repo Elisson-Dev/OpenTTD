@@ -26,6 +26,22 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - CONFIGURACAO DE NEWGRFS, COPIA PROFUNDA E std::optional (C++17)]
+ * Este arquivo implementa o ciclo de vida de configuracoes de pacotes NewGRF (GRFConfig):
+ * descoberta em disco, calculo de hash MD5, parametros Action 14, selecao de paleta e
+ * listas globais (_all_grfs, _grfconfig, _grfconfig_newgame, _grfconfig_static).
+ *
+ * Conceitos de C++ modernos em destaque:
+ * 1. Construtor de copia explicito (GRFConfig::GRFConfig(const GRFConfig &)): realiza copia
+ *    profunda de todos os campos e limpa propositalmente a flag GRFConfigFlag::Copy, pois
+ *    a nova instancia representa uma configuracao independente (ex.: ao editar na GUI).
+ * 2. std::optional<std::string> (C++17) em GetDescription() e GetURL(): expressa de forma
+ *    explicita no sistema de tipos que uma descricao ou URL pode estar ausente (std::nullopt),
+ *    eliminando valores sentinela ambiguos como strings vazias ou ponteiros nulos.
+ * 3. std::span<const uint32_t> em SetParams(): aceita qualquer sequencia contigua de inteiros
+ *    (std::vector, std::array, array C) sem acoplar a assinatura a um container especifico.
+ */
+
 /**
  * Create a new GRFConfig that is a deep copy of an existing config.
  * @param config The GRFConfig object to make a copy of.

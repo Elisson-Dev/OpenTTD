@@ -14,6 +14,24 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - CRTP, INSTANCIACAO EXPLICITA DE TEMPLATES E FISICA DETERMINISTICA]
+ * Implementa a fisica e o cache compartilhados por veiculos terrestres
+ * (trens e veiculos rodoviarios) atraves da classe template GroundVehicle<T, Type>.
+ * Conceitos avancados de C++ e engenharia de desempenho presentes aqui:
+ * - CRTP (Curiously Recurring Template Pattern): ao converter this via T::From(this),
+ *   metodos como GetPower() e GetWeight() sao resolvidos em tempo de compilacao
+ *   (polimorfismo estatico), eliminando o custo de chamadas virtuais no laco de
+ *   aceleracao executado a cada tick.
+ * - Instanciacao explicita no final do .cpp (template struct GroundVehicle<Train, ...>
+ *   e RoadVehicle): permite manter o corpo dos metodos template no arquivo .cpp
+ *   em vez do cabecalho, reduzindo drasticamente o tempo de compilacao.
+ * - Aritmetica inteira de 64 bits (int64_t) e cache (gcache): evita overflow em
+ *   calculos de potencia/arrasto/esforco trator e garante determinismo exato em
+ *   rede entre arquiteturas (sem ponto flutuante).
+ * - Invariantes de compilacao: static_assert com to_underlying() verifica o
+ *   alinhamento entre enums TransportType e VehicleType.
+ */
+
 /**
  * Recalculates the cached total power of a vehicle. Should be called when the consist is changed.
  */

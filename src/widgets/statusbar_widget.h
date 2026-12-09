@@ -10,6 +10,18 @@
 #ifndef WIDGETS_STATUSBAR_WIDGET_H
 #define WIDGETS_STATUSBAR_WIDGET_H
 
+/* [ESTUDO - BARRA DE STATUS PERSISTENTE EM TRES REGIOES]
+ * Define o contrato enxuto da StatusBarWindow, a janela sempre visivel na
+ * borda inferior da tela que resume o estado global da partida.
+ * - Particionamento em tres slots (`WidgetID`): separa informacoes de alta
+ *   frequencia de atualizacao em regioes independentes — data a esquerda
+ *   (`WID_S_LEFT`), painel central multiplexado (`WID_S_MIDDLE`) e saldo
+ *   bancario a direita (`WID_S_RIGHT`).
+ * - Redesenho seletivo (invalidation): ter IDs distintos permite invalidar e
+ *   repintar apenas o trecho alterado (ex.: saldo ao cobrar manutencao ou
+ *   ticker de noticias no centro) sem redesenhar toda a barra.
+ */
+
 /** Widgets of the #StatusBarWindow class. */
 enum StatusbarWidgets : WidgetID {
 	WID_S_LEFT,   ///< Left part of the statusbar; date is shown there.

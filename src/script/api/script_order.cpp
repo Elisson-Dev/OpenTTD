@@ -23,6 +23,17 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - ADAPTACAO DE ORDENS DE VEICULOS E C++20 RANGES]
+ * A API de scripts oculta ordens implicitas (OT_IMPLICIT) geradas automaticamente
+ * pelo OpenTTD, expondo apenas ordens manuais. Por isso, este arquivo contem funcoes
+ * auxiliares com ligacao interna (static) que traduzem indices entre a visao do script
+ * e a lista real de ordens do veiculo. Em ResolveOrder() e ScriptOrderPositionToRealOrderPosition(),
+ * o codigo usa C++20 Ranges (<ranges>): std::views::filter cria uma visao preguicosa
+ * (lazy view) sem alocar memoria, std::ranges::next avanca com seguranca ate o limite
+ * final e it.base() recupera o iterador subjacente para calcular o indice real com
+ * std::distance(). Ja ORDER_CURRENT trata o caso especial de ordens avulsas de deposito.
+ */
+
 /**
  * Gets the order type given a tile
  * @param t the tile to get the order from

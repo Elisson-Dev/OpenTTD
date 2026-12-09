@@ -7,6 +7,23 @@
 
 /** @file fontcache.h Functions to read fonts from files and cache them. */
 
+/*
+ * [ESTUDO - TIPOGRAFIA MULTIPLATAFORMA: `FontCache`, Cadeia de Fallback e `std::any`]
+ * O OpenTTD suporta tanto a fonte pixelada clássica (sprites GRF) quanto fontes
+ * vetoriais TrueType do sistema operacional (FreeType no Linux, Win32, CoreText
+ * no macOS) para exibir mais de 60 alfabetos diferentes.
+ *
+ * Padrões de C++17 e arquitetura em destaque neste arquivo:
+ * 1. **Chain of Responsibility (`std::unique_ptr<FontCache> parent`)**: quando
+ *    uma fonte TrueType não possui um ícone especial do jogo (como símbolos de
+ *    trem/avião), ela delega automaticamente ao seu `parent` (fonte bitmap)!
+ * 2. **`std::any` (C++17)**: `os_handle` guarda um handle nativo do SO (que tem
+ *    tipo totalmente diferente no Windows, macOS e Linux) com segurança de tipos
+ *    em tempo de execução — muito mais seguro que um `void *` solto!
+ * 3. **Auto-Registro RAII (`FontCacheFactory`)**: cada backend de fonte se
+ *    registra no `ProviderManager` no construtor e se desregistra no destrutor!
+ */
+
 #ifndef FONTCACHE_H
 #define FONTCACHE_H
 

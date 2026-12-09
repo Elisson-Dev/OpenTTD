@@ -46,6 +46,21 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - COMANDOS DE VEICULOS, STD::TUPLE E DETERMINISMO MULTIPLAYER]
+ * Implementa os comandos centrais de gerenciamento de frota: compra (CmdBuildVehicle),
+ * venda, reconfiguracao de carga (refit), envio a deposito, clonagem, renomeacao e
+ * operacoes em massa sobre listas de veiculos.
+ * Padroes de C++ moderno e engenharia de simulacao em destaque:
+ * - Retorno multiplo via std::tuple<CommandCost, VehicleID, uint, uint16_t, CargoArray>:
+ *   permite que CmdBuildVehicle devolva custo/erro junto com o ID recem-criado e as
+ *   capacidades de carga recalculadas apos refit, sem depender de parametros de saida.
+ * - Tabelas indexadas por enum (VehicleTypeIndexArray<const StringID>) eliminam switchs
+ *   repetitivos ao mapear cada VehicleType para sua mensagem de erro localizada.
+ * - Preservacao de sementes aleatorias (SavedRandomSeeds / SaveRandomSeeds) ao simular
+ *   compra/refit em modo de teste (sem DoCommandFlag::Execute), evitando desincronizacao
+ *   (desync) entre clientes multiplayer.
+ */
+
 /**
  * @name Tables used to find the right error message for a certain vehicle type.
  * @see vehicle_func.h

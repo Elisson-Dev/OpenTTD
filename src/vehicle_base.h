@@ -7,6 +7,17 @@
 
 /** @file vehicle_base.h Base class for all vehicles. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO: ORIENTAÇÃO A OBJETOS E ESTRUTURAS INTRUSIVAS]
+ * Este arquivo define a classe base `Vehicle` (da qual herdam `Train`, `RoadVehicle`, `Ship`,
+ * `Aircraft`, `EffectVehicle` e `DisasterVehicle`) e o adaptador CRTP `SpecializedVehicle<T, Type>`.
+ *
+ * Destaques para quem está estudando C++:
+ * 1. Lista duplamente encadeada intrusiva (`next`/`previous`/`first`/`last`) conectando locomotivas e vagões.
+ * 2. Palavras-chave `mutable` (cache dentro de métodos `const`) e `union` (memória compartilhada).
+ * 3. Polimorfismo clássico com métodos `virtual` (`Tick`, `OnNewEconomyDay`, `GetImage`, `Crash`).
+ * 4. Downcast seguro sem `dynamic_cast` (`T::From(v)`) e desvirtualização explícita (`T::GetImage`).
+ */
 #ifndef VEHICLE_BASE_H
 #define VEHICLE_BASE_H
 
@@ -194,6 +205,20 @@ struct ClosestDepot {
 		location(location), destination(destination), reverse(reverse), found(true) {}
 };
 
+/*
+ * [ESTUDO - LISTA DUPLAMENTE ENCADEADA INTRUSIVA E PONTEIRO PARA PONTEIRO (Vehicle **)]
+ * Como o OpenTTD representa um trem com 1 locomotiva e 6 vagões (ou um ônibus articulado)?
+ * Cada peça é um objeto `Vehicle` separado no `_vehicle_pool`, ligado ao próximo e ao anterior por
+ * ponteiros diretos (`next`, `previous`, `first`, `last`) — isso se chama **lista encadeada intrusiva**,
+ * pois os ponteiros vivem dentro do próprio objeto sem precisar alocar nós extras como um `std::list`!
+ *
+ * O mesmo padrão é usado para:
+ * - Veículos que compartilham a mesma lista de ordens (`next_shared`, `previous_shared`).
+ * - Tabelas hash espaciais de viewport e tile (`hash_viewport_next/prev`, `hash_tile_next/prev`).
+ *   Repare no tipo `Vehicle **` (ponteiro para ponteiro!): ele aponta para o campo `next` do nó anterior
+ *   (ou para a cabeça do bucket da hash), permitindo remover o veículo da lista em O(1) sem precisar
+ *   de um `if` especial para o primeiro elemento!
+ */
 /** %Vehicle data structure. */
 struct Vehicle : VehiclePool::PoolItem<&_vehicle_pool>, BaseVehicle, BaseConsist {
 private:
@@ -231,6 +256,11 @@ public:
 
 	CargoPayment *cargo_payment = nullptr; ///< The cargo payment we're currently in
 
+	/* [ESTUDO - PALAVRA-CHAVE mutable]
+	 * Em C++, um método marcado como `const` não pode alterar atributos do objeto.
+	 * Marcar um campo de CACHE visual como `mutable` (`coord` e, mais abaixo, `sprite_cache`)
+	 * libera esse campo específico para ser atualizado dentro de métodos `const`, já que recalcular
+	 * um cache gráfico não muda o estado lógico da simulação do veículo! */
 	mutable Rect coord{}; ///< NOSAVE: Graphical bounding box of the vehicle, i.e. what to redraw on moves.
 
 	Vehicle *hash_viewport_next = nullptr; ///< NOSAVE: Next vehicle in the visual location hash.
@@ -304,6 +334,12 @@ public:
 	uint8_t subtype = 0; ///< subtype (Filled with values from #AircraftSubType/#DisasterSubType/#EffectVehicleType/#GroundVehicleSubtypeFlags)
 	Order current_order{}; ///< The current order (+ status, like: loading)
 
+	/*
+	 * [ESTUDO - PALAVRA-CHAVE union]
+	 * Em uma `union`, todos os membros ocupam o MESMO endereço de memória (o tamanho da union é o
+	 * do maior membro — aqui 8 bytes em CPUs 64-bit). Apenas UM membro é válido por vez: durante o
+	 * jogo usamos o ponteiro `orders`; `old_orders` só serve temporariamente ao converter saves antigos!
+	 */
 	union {
 		OrderList *orders = nullptr; ///< Pointer to the order list for this vehicle
 		uint32_t old_orders; ///< Only used during conversion of old save games
@@ -565,6 +601,15 @@ public:
 		return this->IsChainInDepot();
 	}
 
+	/*
+	 * [ESTUDO - POLIMORFISMO COM MÉTODOS virtual]
+	 * Os métodos `virtual` abaixo (`Tick()`, `OnNewCalendarDay()`, `OnNewEconomyDay()`, `Crash()`,
+	 * `GetImage()`, `GetRunningCost()`, etc.) definem a interface comum de TODOS os veículos.
+	 * Cada subclasse (`Train`, `RoadVehicle`, `Ship`, `Aircraft`, `EffectVehicle`) sobrescreve esses
+	 * métodos com `override` para implementar sua própria física e comportamento.
+	 * Assim, `CallVehicleTicks()` percorre o pool de veículos e apenas chama `v->Tick()` sem precisar
+	 * de um `switch (v->type)` gigante!
+	 */
 	/**
 	 * Calls the tick handler of the vehicle
 	 * @return is this vehicle still valid?
@@ -650,6 +695,12 @@ public:
 	 */
 	inline Vehicle *Last() const { return this->last; }
 
+	/*
+	 * [ESTUDO - SOBRECARGA POR const (Move E Orders)]
+	 * Em C++, dois métodos podem ter o MESMO nome e os mesmos parâmetros, diferindo apenas pelo `const`
+	 * no final! Se quem chama tem um `Vehicle *` comum, recebe `Vehicle *` modificável; se tem um
+	 * `const Vehicle *`, o compilador escolhe automaticamente a versão `const` (somente leitura).
+	 */
 	/**
 	 * Get the vehicle at offset \a n of this vehicle chain.
 	 * @param n Offset from the current vehicle.
@@ -1043,6 +1094,20 @@ public:
 	uint32_t GetDisplayMinPowerToWeight() const;
 };
 
+/*
+ * [ESTUDO - CRTP, DOWNCAST SEGURO (From) E DESVIRTUALIZAÇÃO PARA PERFORMANCE]
+ * `SpecializedVehicle<T, Type>` é uma camada intermediária entre `Vehicle` e as classes concretas
+ * (ex.: `struct Train : public SpecializedVehicle<Train, VehicleType::Train>`).
+ * Três grandes lições de C++ aqui:
+ * 1. Tipagem conveniente: sobrescreve `First()`, `Next()`, `Previous()`, `Iterate()` para devolver
+ *    `Train *` em vez de `Vehicle *`, evitando casts repetitivos no código inteiro.
+ * 2. Downcast seguro sem `dynamic_cast`: em `T::From(Vehicle *v)`, em vez de usar `dynamic_cast`
+ *    (que consulta metadados RTTI em tempo de execução e é mais lento), checamos `assert(v->type == Type)`
+ *    em Debug e fazemos `static_cast<T *>(v)` com custo ZERO em produção!
+ * 3. Desvirtualização em `UpdateViewport`: escrever `static_cast<T *>(this)->T::GetImage(...)`
+ *    (com `T::` explícito) avisa o compilador para chamar a função diretamente sem consultar a vtable,
+ *    gerando ~3% de ganho de velocidade em mapas cheios de veículos!
+ */
 /**
  * Class defining several overloaded accessors so we don't
  * have to cast vehicle types that often

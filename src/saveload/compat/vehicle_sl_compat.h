@@ -12,6 +12,20 @@
 
 #include "../saveload.h"
 
+/*
+ * [ESTUDO - TABELAS DECLARATIVAS DE COMPATIBILIDADE DE SAVEGAMES]
+ * Antes da introducao de cabecalhos autodescritivos (table headers) nos chunks
+ * de savegame, a ordem fisica dos campos gravados em disco era fixa.
+ * Este header declara tabelas `const SaveLoadCompat[]` que preservam a ordem
+ * historica dos campos comuns (`_vehicle_common_sl_compat`) e especificos de
+ * cada tipo de veiculo (trem, rodoviario, navio, aeronave, efeito e desastre).
+ * Conceitos de C++ e arquitetura:
+ * 1) Programacao orientada a dados (Data-Driven Design): os descritores `SLC_VAR`
+ *    mapeiam nomes logicos para a sequencia binaria legada sem codigo imperativo.
+ * 2) Evolucao de esquema com `SLC_NULL(bytes, versao_min, versao_max)`: pula
+ *    campos obsoletos apenas na faixa de versoes em que existiram no arquivo.
+ */
+
 /** Original field order for SlVehicleCommon. */
 const SaveLoadCompat _vehicle_common_sl_compat[] = {
 	SLC_VAR("subtype"),

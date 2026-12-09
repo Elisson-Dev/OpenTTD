@@ -18,6 +18,20 @@
 
 std::optional<std::string> GetTextfile(TextfileType type, Subdirectory dir, std::string_view filename);
 
+/* [ESTUDO - HERANCA MULTIPLA, OVERRIDE, [[MAYBE_UNUSED]] E CONSTRUTOR PROTECTED]
+ * TextfileWindow exibe arquivos de texto e Markdown (README, changelog, licenca)
+ * dentro da interface do jogo e ilustra varios recursos de C++ moderno:
+ *
+ * 1. Heranca multipla: herda de Window (janela da GUI) e de
+ *    BaseStringMissingGlyphSearcher (interface para detectar caracteres sem
+ *    glifo na fonte atual). Em "struct", a heranca padrao e publica.
+ * 2. Seguranca polimorfica: todos os callbacks de janela usam "override" para
+ *    que o compilador verifique se a assinatura bate com a classe base; o
+ *    atributo C++17 "[[maybe_unused]]" silencia avisos em parametros nao usados.
+ * 3. Construtor protected: impede instanciar TextfileWindow diretamente,
+ *    forcando subclasses especificas (como NewGRF ou BaseSet) a configura-la
+ *    por meio do padrao de inicializacao em duas etapas (ConstructWindow).
+ */
 /** Window for displaying a textfile */
 struct TextfileWindow : public Window, BaseStringMissingGlyphSearcher {
 	TextfileType file_type{}; ///< Type of textfile to view.
@@ -108,6 +122,13 @@ private:
 	int max_width = 0; ///< Maximum length of unwrapped text line.
 	size_t num_lines = 0; ///< Number of lines of text, taking account of wrapping.
 
+	/* [ESTUDO - ALIASES DE ITERADORES E REFLOW INCREMENTAL ASSINCRONO]
+	 * Arquivos de texto grandes podem demorar para calcular quebra de linha
+	 * (word-wrap). Para nao travar a interface, TextfileWindow usa "using" para
+	 * definir LineIterator e ReflowIterator (AlternatingIterator), que expande o
+	 * calculo alternadamente para cima e para baixo a partir da regiao visivel
+	 * (visible_first..visible_last) em pequenos passos a cada tick (ContinueReflow).
+	 */
 	using LineIterator = std::vector<Line>::iterator;
 	using ReflowIterator = AlternatingIterator<LineIterator>;
 

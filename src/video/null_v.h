@@ -10,6 +10,17 @@
 #ifndef VIDEO_NULL_H
 #define VIDEO_NULL_H
 
+/*
+ * [ESTUDO - PADRAO NULL OBJECT NO DRIVER DE VIDEO (`VideoDriver_Null`)]
+ * Como rodar o OpenTTD em testes automatizados, benchmarks de desempenho ou
+ * verificacao de desync sem placa de video nem janela grafica?
+ * Aplicando o padrao **Null Object**: `VideoDriver_Null` implementa a mesma
+ * interface `VideoDriver`, mas ignora desenhos (`MakeDirty` nao faz nada,
+ * `HasGUI()` retorna `false`) e avanca a simulacao na velocidade maxima da CPU
+ * por `ticks` ciclos!
+ * A fabrica `FVideoDriver_Null` registra o driver com prioridade `0` (so e
+ * escolhido se pedido explicitamente via `-v null`) e usa `std::make_unique`.
+ */
 #include "video_driver.hpp"
 
 /** The null video driver. */

@@ -13,6 +13,14 @@
 #include "../fileio_func.h"
 #include "../string_func.h"
 
+/* [ESTUDO - MAPA CASE-INSENSITIVE E HERANÇA DE FILESCANNER]
+ * O alias `ScriptInfoList` instancia `std::map` passando `CaseInsensitiveComparator` como
+ * terceiro parâmetro de template, fazendo com que a busca de scripts pelo nome ignore
+ * maiúsculas/minúsculas. Note também a declaração antecipada inline `class ScriptInfo *`,
+ * que evita incluir `script_info.hpp` neste header e reduz dependências de compilação.
+ * `ScriptScanner` herda de `FileScanner` e sobrescreve `AddFile(...) override` para reagir
+ * a cada arquivo `info.nut` encontrado no disco ou dentro de pacotes `.tar`.
+ */
 using ScriptInfoList = std::map<std::string, class ScriptInfo *, CaseInsensitiveComparator>; ///< Type for the list of scripts.
 
 /** Scanner to help finding scripts. */
@@ -91,6 +99,17 @@ public:
 	 */
 	void RescanDir();
 
+	/* [ESTUDO - POSSE ÚNICA COM UNIQUE_PTR E PADRÃO TEMPLATE METHOD]
+	 * Repare na separação entre posse de memória e índices de busca:
+	 * - `info_vector` (`std::vector<std::unique_ptr<ScriptInfo>>`) é o único dono dos objetos
+	 *   `ScriptInfo`; ao limpar o vetor, todos são destruídos automaticamente (RAII).
+	 * - `info_list` e `info_single_list` guardam apenas ponteiros observadores (`ScriptInfo *`)
+	 *   para os mesmos objetos, indexando todas as versões ou apenas a mais recente.
+	 * Em `RegisterScript(std::unique_ptr<class ScriptInfo> &&info)`, a referência rvalue (`&&`)
+	 * deixa explícita a transferência de posse. Já os métodos virtuais puros (`= 0`) abaixo
+	 * implementam o padrão Template Method, permitindo que subclasses (IA, GameScript, Library)
+	 * personalizem diretório, nome de arquivo e registro de API reutilizando a lógica de varredura.
+	 */
 protected:
 	std::unique_ptr<class Squirrel> engine; ///< The engine we're scanning with.
 	std::string main_script; ///< The full path of the script.

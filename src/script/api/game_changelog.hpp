@@ -7,6 +7,19 @@
 
 /** @file game_changelog.hpp Lists all changes / additions to the game script API. */
 
+/* [ESTUDO - HISTORICO VERSIONADO DA API DE GAME SCRIPTS (DOXYGEN)]
+ * Assim como `ai_changelog.hpp`, este cabecalho contem apenas comentarios
+ * Doxygen (`@page game_changelog`) que documentam adicoes, remocoes e mudancas
+ * da API de Game Scripts (NoGo / prefixo `GS*`).
+ *
+ * Diferenca arquitetural chave em relacao a API de IA: enquanto IAs sempre
+ * representam uma empresa competidora, Game Scripts operam em nivel global de
+ * cenario (modo Deity) e podem entrar em escopos de empresa (`GSCompanyMode`),
+ * manipular objetivos (`GSGoal`), tabelas de liga (`GSLeagueTable`) e paginas
+ * de historia (`GSStoryPage`). Manter seu changelog versionado garante suporte
+ * previsivel a scripts antigos via `GetAPIVersion()` e `compat_*.nut`.
+ */
+
 /**
  * @page game_changelog Lists all changes / additions to the API.
  *

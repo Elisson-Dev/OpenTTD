@@ -18,6 +18,19 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - MIGRAÇÃO DE STRINGS LEGADAS, UTF-8 E RAII COM `std::unique_ptr<T[]>`]
+ * Savegames antigos do TTO/TTD e do início do OpenTTD não guardavam nomes personalizados
+ * dentro de cada entidade, mas em uma tabela global fixa de 512x32 bytes (chunk `NAME`):
+ * - `std::unique_ptr<std::string[]> _old_name_array` demonstra o gerenciamento RAII de
+ *   um array dinâmico temporário (`std::make_unique<std::string[]>(NUM_OLD_STRINGS)` em
+ *   `InitializeOldNames()` e liberação determinística por `= nullptr` em `ResetOldNames()`).
+ * - `RemapOldStringID()` traduz IDs numéricos históricos para constantes atuais, enquanto
+ *   `CopyFromOldName()` converte texto pré-UTF-8 (ISO-8859-15) para UTF-8 via `StringBuilder`
+ *   e `char32_t`, usando `static_cast<uint8_t>(s)` para evitar promoção com sinal negativo.
+ * - `NAMEChunkHandler` (`ChunkType::ReadOnly`) valida limites de índice e tamanho e dispara
+ *   `SlErrorCorrupt(...)` se o arquivo estiver corrompido, protegendo contra escrita fora da faixa.
+ */
+
 static const int NUM_OLD_STRINGS = 512; ///< The number of custom strings stored in old savegames.
 static const size_t LEN_OLD_STRINGS = 32; ///< The number of characters per string.
 

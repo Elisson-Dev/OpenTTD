@@ -14,6 +14,23 @@
 #include "newgrf_config.h"
 #include "newgrf_type.h"
 
+/* [ESTUDO - IDIOMA PIMPL, ENUMS DE SERIALIZAÇÃO E ENCAPSULAMENTO COM friend]
+ * Este cabeçalho expõe a interface pública da classe `Gamelog`, mantendo a
+ * representação interna das entradas de log completamente oculta dos chamadores.
+ *
+ * - Idioma PIMPL (Pointer to Implementation): declarações antecipadas
+ *   (`struct GamelogInternalData;`) + `std::unique_ptr<GamelogInternalData> data`
+ *   evitam incluir `gamelog_internal.h` em todo o projeto, reduzindo acoplamento
+ *   e tempo de compilação; por isso o destrutor `~Gamelog()` é declarado aqui e
+ *   definido em `gamelog.cpp`.
+ * - `enum class ... : uint8_t` com `None = 0xFF`: garante tipos seguros de 1
+ *   byte cujo valor sentinela `0xFF` delimita listas no formato binário de
+ *   savegames.
+ * - `friend struct GLOGChunkHandler;`: concede acesso controlado aos membros
+ *   privados exclusivamente ao módulo de serialização (saveload), preservando
+ *   o encapsulamento para o resto da base de código.
+ */
+
 /** The actions we log. */
 enum class GamelogActionType : uint8_t {
 	Start, ///< Game created.

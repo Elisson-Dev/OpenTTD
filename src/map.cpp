@@ -7,6 +7,15 @@
 
 /** @file map.cpp Base functions related to the map and distances on them. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO]
+ * Implementação do gerenciamento de memória do mapa e das funções geométricas sobre tiles:
+ * - Alocação dos arrays do mapa (`Map::Allocate`)
+ * - Validação de bordas (`TileAdd`, `TileAddWrap`)
+ * - Tabelas de consulta rápida (lookup tables) de direções para deslocamentos `(dx, dy)`
+ * - Cálculos de distância (Manhattan, Euclidiana ao quadrado, Máxima/Chebyshev) e busca em espiral.
+ */
+
 #include "stdafx.h"
 #include "debug.h"
 #include "water_map.h"
@@ -15,6 +24,12 @@
 
 #include "safeguards.h"
 
+/*
+ * [ESTUDO - DEFINIÇÃO DOS ATRIBUTOS ESTÁTICOS DE Map E Tile]
+ * O comentário com `static` antes de cada variável abaixo é uma convenção do OpenTTD para lembrar
+ * o leitor de que essas variáveis foram declaradas como `static` dentro da classe/struct no `.h`
+ * (no `.cpp` a palavra-chave `static` não pode ser repetida na definição de membros de classe).
+ */
 /* static */ uint Map::log_x;     ///< 2^_map_log_x == _map_size_x
 /* static */ uint Map::log_y;     ///< 2^_map_log_y == _map_size_y
 /* static */ uint Map::size_x;    ///< Size of the map along the X
@@ -28,6 +43,16 @@
 /* static */ std::unique_ptr<Tile::TileExtended[]> Tile::extended_tiles; ///< Extended tiles of the map
 
 
+/*
+ * [ESTUDO - TESTE BIT-A-BIT DE POTÊNCIA DE 2 E std::make_unique<T[]>]
+ * 1. `(size_x & (size_x - 1)) != 0`: clássico algoritmo de manipulação de bits!
+ *    Um número inteiro positivo é potência de 2 se e somente se tiver EXATAMENTE UM bit `1` em binário.
+ *    Ex.: `64` = `01000000`, `63` = `00111111` -> `64 & 63 == 0` (é potência de 2).
+ *    Ex.: `65` = `01000001`, `64` = `01000000` -> `65 & 64 == 64 != 0` (NÃO é potência de 2).
+ * 2. `std::make_unique<Tile::TileBase[]>(Map::size)`: aloca na heap um novo array com `Map::size`
+ *    elementos zerados (inicialização por valor). Ao atribuir para `Tile::base_tiles`, o `unique_ptr`
+ *    automaticamente libera (`delete[]`) o array do mapa anterior, evitando vazamento de memória!
+ */
 /**
  * (Re)allocates a map with the given dimension
  * @param size_x the width of the map along the NE/SW edge
@@ -130,6 +155,13 @@ TileIndex TileAddWrap(TileIndex tile, int addx, int addy)
 	return TileXY(x, y);
 }
 
+/*
+ * [ESTUDO - TABELAS DE CONSULTA (LOOKUP TABLES)]
+ * Em vez de escrever vários `if`/`switch` toda vez que precisamos andar 1 tile em uma direção,
+ * armazenamos os deslocamentos `{dx, dy}` em arrays constantes indexados diretamente pelo enum da direção.
+ * Assim, achar o vizinho em qualquer direção é uma única leitura de memória em tempo constante O(1).
+ * Nota: o eixo X cresce para Sudoeste (SW) e o eixo Y cresce para Sudeste (SE) na projeção isométrica do jogo.
+ */
 /** 'Lookup table' for tile offsets given an Axis */
 extern const AxisIndexArray<TileIndexDiffC> _tileoffs_by_axis{{{
 	{1, 0}, // Axis::X
@@ -156,6 +188,16 @@ extern const DirectionIndexArray<TileIndexDiffC> _tileoffs_by_dir{{{
 	{ 0, -1}, // Direction::NW
 }}};
 
+/*
+ * [ESTUDO - MÉTRICAS DE DISTÂNCIA EM JOGOS DE GRADE (GRID)]
+ * Repare nas três métricas clássicas implementadas abaixo:
+ * 1. `DistanceManhattan` (|dx| + |dy|): distância andando apenas na horizontal/vertical (como ruas em quarteirões).
+ * 2. `DistanceSquare` (dx² + dy²): distância em linha reta AO QUADRADO! Em jogos evitamos calcular raiz
+ *    quadrada (`std::sqrt`) sempre que só queremos COMPARAR distâncias (se `d1 < d2`, então `d1² < d2²`),
+ *    pois multiplicação inteira é muito mais rápida e exata (sem imprecisão de ponto flutuante).
+ * 3. `DistanceMax` (max(|dx|, |dy|)): distância de Chebyshev — número de passos se puder andar na diagonal
+ *    (como o rei no xadrez).
+ */
 /**
  * Gets the Manhattan distance between the two given tiles.
  * The Manhattan distance is the sum of the delta of both the
@@ -253,6 +295,14 @@ uint DistanceFromEdgeDir(TileIndex tile, DiagDirection dir)
 	}
 }
 
+/*
+ * [ESTUDO - BUSCA EM ESPIRAL POR ANÉIS DE DISTÂNCIA MANHATTAN]
+ * Para achar a água (ou terra) mais próxima de `tile`, em vez de varrer o mapa inteiro (que seria O(N²)),
+ * expandimos anéis em formato de losango com distância Manhattan `dist = 1, 2, 3, ...`.
+ * O primeiro tile encontrado que satisfaz `HasTileWaterGround(t) == water` é garantidamente o mais próximo!
+ * - `0x7F` e `0x200` são literais em hexadecimal (base 16): `0x7F == 127`, `0x200 == 512`.
+ * - `IsInsideMM(val, min, max)` testa o intervalo semiaberto `min <= val < max` (inclui `min`, exclui `max`).
+ */
 /**
  * Finds the distance for the closest tile with water/land given a tile
  * @param tile  the tile to find the distance too

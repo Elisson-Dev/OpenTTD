@@ -13,6 +13,19 @@
 #include "water_map.h"
 #include "economy_func.h"
 
+/* [ESTUDO - INTERFACE DO SUBSISTEMA DE AGUA E ARITMETICA DETERMINISTICA]
+ * Concentra as declaracoes de inundacao, geracao de rios, canais, desenho de margens/estaleiros
+ * e calculo de manutencao de infraestrutura hidrica no OpenTTD.
+ * - Maquina de estados tipada: 'enum class FloodingBehaviour : uint8_t' distingue tiles que
+ *   inundam vizinhos ativamente (Active), apenas impedem secagem (Passive), secam sem fonte
+ *   constante (DryOut) ou sao inertes (None), ocupando apenas 1 byte.
+ * - Acoplamento reduzido: declara 'const struct TileInfo *ti' por forward declaration no parametro
+ *   sem precisar incluir todo o cabecalho de TileInfo.
+ * - Determinismo multiplayer: a funcao inline CanalMaintenanceCost calcula custos nao lineares
+ *   usando raiz quadrada inteira (IntSqrt) e deslocamento de bits (>> 6) em vez de float/double,
+ *   garantindo resultados identicos em todas as arquiteturas de CPU na rede.
+ */
+
 /**
  * Describes the behaviour of a tile during flooding.
  */

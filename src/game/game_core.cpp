@@ -22,6 +22,21 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - FACHADA DO GAMESCRIPT, OWNER_DEITY, RAII E EVENTOS COM REFCOUNT]
+ * A classe `Game` centraliza o ciclo de vida do único GameScript ativo no servidor:
+ * descoberta via `std::unique_ptr<GameScannerInfo/Library>`, execução (`GameLoop`),
+ * despacho de eventos (`NewEvent`), pausa e serialização (`Save`).
+ * - Contexto privilegiado (`OWNER_DEITY`): diferente das IAs (que agem como empresas),
+ *   o GameScript opera como "entidade divina" sobre o mundo; `AutoRestoreBackup` (RAII)
+ *   e `Backup<CompanyID>` alternam `_current_company` para `OWNER_DEITY` com segurança.
+ * - Gerenciamento de memória de eventos (`NewEvent`): `ScriptObjectRef counter(event)`
+ *   retém a contagem de referências do evento no escopo, garantindo liberação automática
+ *   mesmo nos retornos antecipados (ex.: cliente multiplayer ou GS inativo).
+ * - Recursos modernos: `std::nullopt` limpa configurações órfãs em `ResetConfig`, e
+ *   `std::back_insert_iterator<std::string>` permite preencher a lista do console sem
+ *   acoplar à estratégia de alocação da string.
+ */
+
 /* static */ uint Game::frame_counter = 0;
 /* static */ GameInfo *Game::info = nullptr;
 /* static */ std::unique_ptr<GameInstance> Game::instance = nullptr;

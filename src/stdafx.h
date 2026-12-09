@@ -10,6 +10,21 @@
 #ifndef STDAFX_H
 #define STDAFX_H
 
+/* [ESTUDO - CABEÇALHO PRÉ-COMPILADO (PCH) E PORTABILIDADE MULTIPLATAFORMA]
+ * `stdafx.h` é o primeiro cabeçalho incluído em todas as unidades `.cpp` do
+ * OpenTTD. Ele atua como Precompiled Header (PCH), concentrando a STL moderna
+ * (como `<bit>`, `<span>`, `<optional>`, `<variant>`, `<source_location>`) e
+ * literais `sv` (`string_view_literals`) para reduzir o tempo de compilação.
+ * Papel arquitetural e técnicas de portabilidade em C++:
+ * 1. Compilação condicional por SO/compilador (`_WIN32`, `_MSC_VER`, `__APPLE__`,
+ *    `__HAIKU__`, `__GNUC__`): neutraliza diferenças entre APIs, desativa macros
+ *    conflitantes do Windows (`NOMINMAX`, `WIN32_LEAN_AND_MEAN`) e ajusta
+ *    convenções de chamada (`CDECL`) e `EMPTY_BASES` (otimização EBO no MSVC).
+ * 2. Conversão de caminhos (`FS2OTTD` / `OTTD2FS`): abstrai a codificação UTF-8
+ *    interna do jogo versus UTF-16 (`std::wstring_view`) do Windows ou `iconv`.
+ * 3. `debug_inline`: força inlining de acessores quentes até em builds Debug.
+ */
+
 #if defined(_WIN32)
 	/* Minimum supported version is Windows 7. */
 #	define NTDDI_VERSION NTDDI_WIN7

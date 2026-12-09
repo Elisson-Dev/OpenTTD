@@ -15,6 +15,18 @@
 #include "industry_type.h"
 #include "industry.h"
 
+/* [ESTUDO - PADRAO COMMAND E METADADOS COM DEF_CMD_TRAIT]
+ * Este cabecalho declara os comandos que alteram o estado das industrias (construir, mudar
+ * flags, exclusividade de transporte, texto extra e nivel de producao).
+ * Conceitos de C++ e arquitetura em destaque:
+ * 1) Padrao Command deterministico: toda acao que modifica o mundo recebe `DoCommandFlags`
+ *    (permitindo modo teste/estimativa de custo vs execucao real) e retorna `CommandCost`,
+ *    sendo replicada de forma identica entre servidor e clientes no multiplayer.
+ * 2) Traits em tempo de compilacao (`DEF_CMD_TRAIT`): associa cada enumerador `Commands::*`
+ *    a sua funcao `Cmd*`, categoria (`CommandType`) e permissoes (`CommandFlag::Deity` para
+ *    GameScripts/editor, `CommandFlag::StrCtrl` para controle de strings), permitindo que o
+ *    dispatcher generico `Command<Cmd>::Post(...)` valide tipos e serialize argumentos.
+ */
 CommandCost CmdBuildIndustry(DoCommandFlags flags, TileIndex tile, IndustryType it, uint32_t first_layout, bool fund, uint32_t seed);
 CommandCost CmdIndustrySetFlags(DoCommandFlags flags, IndustryID ind_id, IndustryControlFlags ctlflags);
 CommandCost CmdIndustrySetExclusivity(DoCommandFlags flags, IndustryID ind_id, Owner company_id, bool consumer);

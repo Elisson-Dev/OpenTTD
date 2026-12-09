@@ -18,6 +18,20 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - CARREGAMENTO EM DUAS ETAPAS (STAGING BUFFER) E TIPAGEM FORTE]
+ * Este arquivo serializa dados dinâmicos dos modelos de veículos/motores (ENGN),
+ * nomes legados (ENGS) e o mapeamento de IDs NewGRF (EngineIDMapping).
+ * - Buffer temporário (staging): como ENGN é lido antes de os NewGRFs construírem o
+ *   pool definitivo Engine, os registros vão primeiro para _temp_engine, um
+ *   TypedIndexContainer<std::vector<Engine>, EngineID> que impede indexação acidental
+ *   com inteiros de outro domínio; emplace_back constrói os objetos in-place.
+ * - Transferência e liberação: após inicializar os NewGRFs, CopyTempEngineData() copia
+ *   os campos para o pool real e ResetTempEngineData() chama clear() + shrink_to_fit()
+ *   para liberar a capacidade alocada do vetor temporário.
+ * - Evolução de schema: datas e máscaras de bits alternam largura (U16->I32, U8->U16)
+ *   via faixas de SaveLoadVersion no descritor _engine_desc.
+ */
+
 static const SaveLoad _engine_desc[] = {
 	SaveLoad::Variable<VarFileType::U16>("intro_date", SLE_OBJECT_ADDRESS(Engine, intro_date), SaveLoadVersion::MinVersion, SaveLoadVersion::BigDates),
 	SaveLoad::Variable<VarFileType::I32>("intro_date", SLE_OBJECT_ADDRESS(Engine, intro_date), SaveLoadVersion::BigDates),

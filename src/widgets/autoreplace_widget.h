@@ -10,6 +10,17 @@
 #ifndef WIDGETS_AUTOREPLACE_WIDGET_H
 #define WIDGETS_AUTOREPLACE_WIDGET_H
 
+/* [ESTUDO - CONTRATO UNIFICADO DE WIDGETS PARA JANELA POLIMORFICA]
+ * ReplaceVehicleWidgets define o mapa simbolico de controles de #ReplaceVehicleWindow,
+ * uma unica classe de janela reutilizada para todos os tipos de veiculos (trens,
+ * rodoviarios, navios e aeronaves).
+ * Arquiteturalmente, o enum declara tanto widgets comuns (ordenacao, matrizes
+ * esquerda/direita, barras de rolagem e botoes de iniciar/parar substituicao)
+ * quanto controles condicionais especificos de trens (WID_RV_RAIL_*, WID_RV_TRAIN_*)
+ * e de veiculos rodoviarios (WID_RV_ROAD_TYPE_DROPDOWN). Em tempo de execucao,
+ * a arvore NWidget ativa apenas os ramos pertinentes ao tipo de veiculo atual.
+ */
+
 /** Widgets of the #ReplaceVehicleWindow class. */
 enum ReplaceVehicleWidgets : WidgetID {
 	WID_RV_CAPTION,                  ///< Caption of the window.

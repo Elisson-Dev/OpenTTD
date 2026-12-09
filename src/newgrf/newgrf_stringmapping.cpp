@@ -20,6 +20,24 @@
 
 #include "../safeguards.h"
 
+/*
+ * [ESTUDO - RESOLUÇÃO ADIADA DE STRINGS COM std::function, LAMBDAS E static_assert]
+ * Em um NewGRF, uma Action 0x00 pode referenciar um GRFStringID antes de a Action 0x04
+ * correspondente definir o texto. Este módulo resolve essa dependência em duas fases:
+ * registra pendências em _string_to_grf_mapping (AddStringForMapping) e executa todas ao
+ * final do carregamento (FinaliseStringMapping).
+ *
+ * Recursos de C++ moderno e engenharia aplicados aqui:
+ * - Type-erasure com std::function<void(StringID)> e semântica de movimento (&&func /
+ *   std::move(func) em emplace_back), permitindo que a sobrecarga para StringID *target
+ *   reutilize a mesma fila passando uma lambda capturando target por valor;
+ * - Verificação em tempo de compilação na macro TEXTID_TO_STRINGID (removida logo após com
+ *   #undef): static_assert garante que cada faixa legada do TTDPatch tenha exatamente o
+ *   mesmo tamanho da faixa de StringID do OpenTTD, prevenindo desalinhamentos silenciosos;
+ * - Mapeamento por faixa em MapGRFStringID() (0xD800..0xFFFF geral, 0xD000..0xD7FF callback
+ *   removendo o bit 0x400, e tradução de strings originais TTD).
+ */
+
 /**
  * Information for mapping static StringIDs.
  */

@@ -16,6 +16,20 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - ACTION 0 DE VIAS E BONDES: REUSO PARAMETRIZADO EM DUAS FASES]
+ * Este modulo unifica o tratamento da Action 0x00 para duas features distintas:
+ * GrfSpecFeature::RoadTypes (estradas) e GrfSpecFeature::TramTypes (bondes).
+ * - Parametrizacao por discriminador: em vez de duplicar toda a logica, as
+ *   funcoes RoadTypeReserveInfo() e RoadTypeChangeInfo() recebem RoadTramType rtt
+ *   e escolhem em tempo de execucao o mapa correto (tramtype_map ou roadtype_map),
+ *   sendo conectadas por quatro especializacoes de GrfChangeInfoHandler ao final.
+ * - Pipeline Reserve + Activation: Reserve() aloca novos tipos e rotulos
+ *   alternativos (0x08/0x1D) antecipadamente; Activation() valida compatibilidades
+ *   garantindo que estradas e bondes nao se misturem (GetRoadTramType == rtt).
+ * - Tipagem segura: usa std::size(), ReadLabel<RoadTypeLabel>(), RoadTypeFlags,
+ *   PixelColour e TimerGameCalendar::Date para isolar cada dominio de dado.
+ */
+
 /**
  * Define properties for roadtypes
  * @param first Local ID of the first roadtype.

@@ -18,6 +18,19 @@ static const uint8_t LIT_NONE    = 0; ///< Don't show the liveries at all
 static const uint8_t LIT_COMPANY = 1; ///< Show the liveries of your own company
 static const uint8_t LIT_ALL     = 2; ///< Show the liveries of all companies
 
+/* [ESTUDO - ENUMS ITERAVEIS, ENUMBITSET LIMITADO, TIPOS ANINHADOS E TO_UNDERLYING]
+ * Define o sistema de pinturas (liveries) das empresas, permitindo cores primarias e
+ * secundarias (2CC) personalizadas por categoria de veiculo (trem a vapor, onibus, aviao, etc.).
+ * Conceitos de C++17/23 e arquitetura em destaque:
+ * 1) `DECLARE_ENUM_AS_ADDABLE` + sentinelas `Begin`/`End`: habilita operadores aritmeticos
+ *    controlados sobre `enum class` (`LiveryScheme`, `LiveryClass`) para iterar sobre todos os
+ *    esquemas sem perder a seguranca de escopo de uma enumeracao fortemente tipada.
+ * 2) `EnumBitSet<LiveryScheme, uint32_t, LiveryScheme::End>`: bitset de 32 bits com limite
+ *    superior verificado em tempo de compilacao.
+ * 3) Escopo limpo e `to_underlying()`: `Livery::Flag` e `Livery::Flags` ficam aninhados na
+ *    struct `Livery`, e `GetRecolourOffset()` usa `to_underlying()` (padrao C++23) em vez de
+ *    casts em estilo C para calcular o deslocamento linear na paleta de 16x16 cores 2CC.
+ */
 /** List of different livery schemes. */
 enum class LiveryScheme : uint8_t {
 	Begin = 0, ///< Begin marker.

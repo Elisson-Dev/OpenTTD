@@ -10,6 +10,20 @@
 #ifndef WAYPOINT_BASE_H
 #define WAYPOINT_BASE_H
 
+/*
+ * [ESTUDO - REUSO DO POOL DE ESTACOES COM CRTP (`SpecializedStation<Waypoint, true>`)]
+ * Pontos de passagem (waypoints de trem/estrada e boias maritimas) compartilham
+ * o mesmo `StationPool` que as estacoes comuns, usando o booleano de template
+ * `true` para sinalizar ao CRTP `SpecializedStation` que se trata de um waypoint.
+ *
+ * Conceitos C++ destacados aqui:
+ * - `final` + `override`: garante que os metodos polimorficos herdados de
+ *   `BaseStation` realmente sobrescrevem metodos virtuais da base e permite ao
+ *   compilador otimizar chamadas virtuais.
+ * - Parametros sem nome em `GetPlatformLength(TileIndex, DiagDirection)`: indica
+ *   explicitamente ao compilador que os parametros nao sao usados (evitando
+ *   warnings de "unused parameter"), ja que um waypoint sempre tem tamanho 1.
+ */
 #include "base_station_base.h"
 
 /**

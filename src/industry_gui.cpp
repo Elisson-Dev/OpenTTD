@@ -58,6 +58,18 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - STD::BITSET, STD::SPAN (C++20) E INTEGRACAO GUI-NEWGRF]
+ * Este modulo implementa todas as janelas relacionadas a industrias: financiamento/construcao,
+ * visualizacao individual, diretorio ordenavel e cadeia produtiva de cargas.
+ * Conceitos de C++17/20 e arquitetura em destaque:
+ * 1) `std::bitset<NUM_INDUSTRYTYPES>`: armazena de forma ultracompacta (1 bit por tipo) quais
+ *    industrias estao filtradas, servindo de ponte leve entre a janela de cadeia produtiva e o
+ *    minimapa (`smallmap_gui`).
+ * 2) Enums fortes (`enum class CargoSuffixType`, `CargoSuffixDisplay`): eliminam numeros
+ *    magicos ao traduzir codigos brutos retornados por callbacks NewGRF (ex: Callback 37).
+ * 3) `std::span` (C++20) + `std::array`: em `GetCargoSuffix`, `std::span{regs100}.subspan(1)`
+ *    passa uma fatia nao-proprietaria (view) dos registradores NewGRF sem copiar memoria.
+ */
 bool _ignore_industry_restrictions;
 std::bitset<NUM_INDUSTRYTYPES> _displayed_industries; ///< Communication from the industry chain window to the smallmap window about what industries to display.
 

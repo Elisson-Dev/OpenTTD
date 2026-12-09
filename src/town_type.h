@@ -7,6 +7,12 @@
 
 /** @file town_type.h Types related to towns. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO]
+ * Define o identificador `TownID` (até 64.000 cidades no `TownPool`), as constantes de reputação
+ * da autoridade local (de -1000 a +1000), layouts de ruas (`TownLayout`) e o template reutilizável
+ * `TransportedCargoStat<Tstorage>` para comparar produção do mês atual vs mês passado.
+ */
 #ifndef TOWN_TYPE_H
 #define TOWN_TYPE_H
 

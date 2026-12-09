@@ -74,6 +74,21 @@
 
 #include "../safeguards.h"
 
+/*
+ * [ESTUDO - MOTOR CENTRAL DE SERIALIZACAO E COMPRESSAO (SAVELOAD)]
+ * Este arquivo orquestra toda a leitura e gravacao de savegames no OpenTTD,
+ * serializando chunks descritos por metadados de forma independente de endianness.
+ * Conceitos de C++17/20 e arquitetura em destaque:
+ * 1) Enumeracoes fortemente tipadas (`enum class ... : uint8_t`): `SaveLoadAction`
+ *    e `NeedLength` evitam conversoes implicitas e economizam memoria.
+ * 2) Buffering eficiente e RAII: `ReadBuffer` le em blocos de 128 KiB usando
+ *    `std::shared_ptr<LoadFilter>`, enquanto `MemoryDumper` acumula blocos via
+ *    `std::vector<std::unique_ptr<uint8_t[]>>` para gravar rapido em memoria
+ *    antes de comprimir em segundo plano (evitando travar a simulacao).
+ * 3) Compilacao condicional (`#ifdef WITH_LZO / WITH_ZLIB / WITH_LIBLZMA`):
+ *    habilita filtros de compressao intercambiaveis conforme as bibliotecas do sistema.
+ */
+
 extern const SaveLoadVersion SAVEGAME_VERSION{to_underlying(SaveLoadVersion::MaxVersion) - 1}; ///< Current savegame version of OpenTTD.
 
 SavegameType _savegame_type; ///< type of savegame we are loading

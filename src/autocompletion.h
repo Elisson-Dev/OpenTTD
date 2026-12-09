@@ -12,6 +12,21 @@
 
 #include "textbuf_type.h"
 
+/* [ESTUDO - PADRAO TEMPLATE METHOD, CLASSE ABSTRATA E STD::STRING_VIEW]
+ * AutoCompletion implementa o motor generico de autocompletar (usado no chat e
+ * no console do OpenTTD) seguindo o padrao de projeto Template Method:
+ *
+ * - A classe base controla o algoritmo de ciclo de sugestoes (AutoComplete e
+ *   Reset), enquanto delega dois passos especificos a subclasses por meio de
+ *   funcoes virtuais puras ("= 0"): GetSuggestions (como buscar candidatas) e
+ *   ApplySuggestion (como formatar e gravar a sugestao no Textbuf).
+ * - Por declarar funcoes virtuais puras, AutoCompletion e uma classe abstrata
+ *   (nao pode ser instanciada diretamente) e define um destrutor virtual
+ *   ("virtual ~AutoCompletion() = default") para garantir destruicao correta
+ *   via ponteiros para a classe base (polimorfismo).
+ * - prefix e query sao std::string_view (C++17): visoes leves e nao-proprietarias
+ *   que apontam para fatias dentro de initial_buf sem alocar memoria extra.
+ */
 class AutoCompletion {
 protected:
 	Textbuf *textbuf;

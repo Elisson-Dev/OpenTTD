@@ -17,6 +17,20 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - EVOLUÇÃO DE ESQUEMA POR VERSÃO EM CHUNKS TABULARES (CHUNK SIGN)]
+ * Este arquivo demonstra, em escala compacta, como o OpenTTD evolui o formato de
+ * uma entidade de pool (`Sign`) ao longo de décadas sem quebrar savegames antigos:
+ * - `_sign_desc` declara múltiplas entradas para o mesmo atributo em faixas disjuntas
+ *   de `SaveLoadVersion`: `name` evoluiu de `VarFileType::StringID` para `SaveLoad::String`
+ *   (com `StringValidationSetting::AllowControlCode`), `x`/`y` cresceram de `I16` para `I32`
+ *   (`BigMap`), `z` passou de `U8` para `I32`, e `owner`/`text_colour` foram adicionados.
+ * - `SIGNChunkHandler` (`ChunkType::Table`) usa `Sign::Iterate()` na gravação e
+ *   `SlCompatTableHeader` + `Sign::CreateAtIndex(SignID(index))` na leitura, preservando
+ *   os índices originais no pool de entidades.
+ * - Regras de negócio legadas (donos ausentes ou inválidos antes de certas versões, ou
+ *   placas de cenários migradas para `OWNER_DEITY`) são saneadas logo após `SlObject`.
+ */
+
 /** Description of a sign within the savegame. */
 static const SaveLoad _sign_desc[] = {
 	SaveLoad::Variable<VarFileType::StringID>("name", SLE_OBJECT_ADDRESS(Sign, name), SaveLoadVersion::MinVersion, SaveLoadVersion::ReplaceCustomNameArray),

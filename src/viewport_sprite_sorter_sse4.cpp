@@ -18,6 +18,18 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - INTRINSECOS SSE4.1, STATIC_ASSERT E CONTAINERS STL NA ORDENACAO 3D]
+ * Acelera a ordenacao topologica de sprites pais no viewport usando instrucoes vetoriais SSE4.1
+ * (smmintrin.h) ativadas por atributo de alvo GNU_TARGET("sse4.1") na funcao.
+ * - Alinhamento verificado em compilacao: em arquiteturas 64-bit, static_assert garante que o
+ *   tamanho de ParentSpriteToDraw seja multiplo de 16 bytes, habilitando _mm_load_si128 (alinhado)
+ *   em vez de _mm_loadu_si128 (nao alinhado).
+ * - Comparacao vetorial de caixas delimitadoras: _mm_cmplt_epi32 e _mm_testz_si128 testam X, Y e Z
+ *   em paralelo com uma mascara __m128i (ignorando o 4o inteiro), reduzindo desvios condicionais.
+ * - Estruturas de dados e C++ moderno: combina std::forward_list (ordenada por xmin+ymin, com
+ *   remocao O(1) via erase_after), std::stack para rastrear precedencias e lambda no std::sort.
+ */
+
 #ifdef POINTER_IS_64BIT
 	static_assert((sizeof(ParentSpriteToDraw) % 16) == 0);
 #	define LOAD_128 _mm_load_si128

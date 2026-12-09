@@ -7,6 +7,22 @@
 
 /** @file settings_type.h Types related to global configuration settings. */
 
+/*
+ * [ESTUDO - ARQUITETURA DE CONFIGURAÇÕES: Separação Jogo vs Cliente vs Novo Jogo]
+ * Um erro comum em jogos multiplayer é misturar preferências locais (volume de
+ * som, idioma, escala da interface) com regras da partida (preço de construção,
+ * física de trens, tamanho do mapa).
+ *
+ * O OpenTTD resolve isso dividindo as configurações em 3 globais (no final deste
+ * arquivo):
+ * - `_settings_client` (`ClientSettings`): só existe localmente (salvo no `openttd.cfg`,
+ *   NUNCA sincronizado na rede nem gravado no savegame);
+ * - `_settings_game` (`GameSettings`): regras da partida em andamento (sincronizado
+ *   em todos os clientes multiplayer e gravado no savegame!);
+ * - `_settings_newgame` (`GameSettings`): valores padrão usados ao criar uma
+ *   nova partida a partir do menu principal.
+ */
+
 #ifndef SETTINGS_TYPE_H
 #define SETTINGS_TYPE_H
 
@@ -709,6 +725,16 @@ struct CompanySettings {
 	VehicleDefaultSettings vehicle{}; ///< default settings for vehicles
 };
 
+/*
+ * [ESTUDO - C++ REGRA DOS 5 + COMPOSIÇÃO: `ScriptConfigSettings`, `GameSettings` e `GetGameSettings()`]
+ * 1. Em `ScriptConfigSettings`, como os campos usam `std::unique_ptr` (que não
+ *    pode ser copiado automaticamente), a struct declara construtor de cópia e
+ *    `operator=` customizados para fazer cópia profunda (*deep copy*) quando
+ *    `_settings_newgame` é copiado para `_settings_game`!
+ * 2. Logo abaixo, `GetGameSettings()` retorna uma referência (`GameSettings &`)
+ *    escolhendo automaticamente `_settings_newgame` no menu ou `_settings_game`
+ *    durante a partida — permitindo ler e alterar campos no lugar certo!
+ */
 /** Container for AI and Game script configuration. */
 struct ScriptConfigSettings
 {

@@ -18,6 +18,21 @@
 #include <unordered_map>
 #include <array>
 
+/* [ESTUDO - ARQUITETURA MODULAR DO STRGEN, LOOKUP HETEROGENEO E C++20]
+ * Este cabecalho define o modelo de dados e os contratos polimorficos
+ * compartilhados entre o executavel strgen e o leitor de textos de GameScripts:
+ * 1) Duplo indice em StringData: std::vector<std::shared_ptr<LangString>> da
+ *    acesso O(1) por indice, enquanto std::unordered_map com StringHash e
+ *    std::equal_to<> habilita busca heterogenea por std::string_view (C++20)
+ *    sem alocar std::string temporaria.
+ * 2) Interfaces abstratas (StringReader, HeaderWriter, LanguageWriter) com
+ *    metodos virtuais puros (= 0) e destrutor virtual = default aplicam os
+ *    padroes Template Method e Strategy, separando parsing da gravacao em disco.
+ * 3) Recursos C++20: operador spaceship padrao (operator<=> = default) em
+ *    CmdPair e macros variadicas com __VA_OPT__(,) e FMT_STRING para validar
+ *    formatos em tempo de compilacao.
+ */
+
 /** Container for the different cases of a string. */
 struct Case {
 	uint8_t caseidx;       ///< The index of the case.

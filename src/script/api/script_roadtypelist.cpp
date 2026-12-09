@@ -13,6 +13,15 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - FILTRAGEM POR BITSET TIPADO E ENUMRANGE EM ROADTYPES]
+ * Diferente de ScriptRailTypeList, este construtor recebe uma mascara rtts
+ * (estradas, bondes ou ambos) e a envolve no bitset fortemente tipado
+ * ::RoadTramTypes{rtts} para testar cada candidato com .Test(GetRoadTramType(rt)).
+ * O laco percorre todos os tipos via EnumRange(ROADTYPE_END), aplica duas guard
+ * clauses (categoria Road/Tram e disponibilidade ::HasRoadTypeAvail para owner) e
+ * registra os itens validos na lista base herdada de ScriptList.
+ */
+
 ScriptRoadTypeList::ScriptRoadTypeList(ScriptRoad::RoadTramTypes rtts)
 {
 	EnforceDeityOrCompanyModeValid_Void();

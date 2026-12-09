@@ -50,6 +50,22 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - GUI BASE DE VEICULOS, TEMPLATES DE ADAPTACAO E ORDENACAO POLIMORFICA]
+ * Implementa a infraestrutura visual compartilhada por todas as janelas de veiculos:
+ * listas de frota agrupaveis/ordenaveis (BaseVehicleListWindow), janela de detalhes,
+ * janela de refit e a janela individual de controle de cada veiculo.
+ * Tecnicas avancadas de C++ presentes neste arquivo:
+ * - Parametro de template nao-tipo de ponteiro para funcao:
+ *   template <BaseVehicleListWindow::VehicleIndividualSortFunction func>
+ *   VehicleIndividualToGroupSorterWrapper adapta em tempo de compilacao (sem indirecao
+ *   extra em runtime) qualquer comparador de veiculo individual para comparar grupos
+ *   de um elemento (GUIVehicleGroup), gerando uma tabela limpa de ponteiros de funcao.
+ * - Containers fortemente indexados por enum (EnumIndexArray e VehicleTypeIndexArray)
+ *   persistem preferencias de agrupamento (_grouping) e ordenacao (_sorting) por tipo.
+ * - std::span<const StringID> em GetVehicleSorterNames() retorna visoes imutaveis das
+ *   listas de nomes conforme o modo de tempo economico (calendario vs. wallclock).
+ */
+
 
 static EnumIndexArray<VehicleTypeIndexArray<BaseVehicleListWindow::GroupBy>, VehicleListType, VehicleListType::End> _grouping{};
 static std::array<Sorting, BaseVehicleListWindow::GB_END> _sorting{};

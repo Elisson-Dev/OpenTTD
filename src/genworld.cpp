@@ -43,6 +43,22 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - ORQUESTRAÇÃO DE GERAÇÃO DE MUNDO, RAII E static inline (C++17)]
+ * Este arquivo coordena o pipeline completo de criação de mapas (terreno,
+ * cidades, indústrias, objetos, árvores, empresas, veículos e aquecimento do
+ * loop de ladrilhos), suportando novo jogo, heightmaps e editor de cenários.
+ *
+ * - `static inline` em `struct GenWorldInfo` (C++17): declara e define membros
+ *   estáticos diretamente no corpo da struct, sem precisar repeti-los fora dela.
+ * - RAII com `Backup<CompanyID>`: altera `_current_company` para `OWNER_NONE`
+ *   durante a geração e garante restauração automática ao sair do escopo,
+ *   mesmo em retornos antecipados ou exceções.
+ * - Exceção de controle (`class AbortGenerateWorldSignal {}`) + `try`: permite
+ *   cancelar a geração em profundidade de forma limpa e passar pelo cleanup.
+ * - Determinismo: `_random.SetSeed(_settings_game.game_creation.generation_seed)`
+ *   assegura que a mesma semente gere mapas idênticos entre execuções.
+ */
+
 
 void GenerateClearTile();
 void GenerateIndustries();

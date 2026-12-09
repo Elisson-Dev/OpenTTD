@@ -14,6 +14,21 @@
 #include "script_list.hpp"
 #include "../../industry_type.h"
 
+/* [ESTUDO - LISTA SUSPENDIVEL DE TILES E ESPECIALIZACAO POR HERANCA]
+ * Este cabecalho declara ScriptTileList e suas subclasses especializadas para
+ * scripts Squirrel (IA e Game Scripts) manipularem conjuntos de tiles do mapa.
+ * - Heranca de ScriptList: herda ordenacao, filtragem e avaliacao por valuators,
+ *   especializando apenas a origem dos itens via construtores (padrao Template
+ *   Method / colecoes pre-populares para industrias e cobertura de estacoes).
+ * - Execucao suspendivel: o membro std::optional<OrthogonalTileArea::iterator>
+ *   salva o ponto de retomada de AddRectangle/RemoveRectangle caso a VM Squirrel
+ *   atinja o limite de opcodes no tick, evitando travar o loop principal do jogo.
+ * - Compilacao condicional (#ifdef DOXYGEN_API): expoe retorno void na
+ *   documentacao da API de script, enquanto o codigo C++ real retorna bool para
+ *   sinalizar a suspensao cooperativa a camada de binding da VM.
+ * - Polimorfismo (override): SaveObject e CloneObject garantem persistencia em
+ *   savegames e clonagem segura de listas gerenciadas pela maquina virtual.
+ */
 /**
  * Creates an empty list, in which you can add tiles.
  * @api ai game

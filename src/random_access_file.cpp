@@ -17,6 +17,20 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - LEITURA BINARIA COM BUFFER INTERNO, ENDIANNESS E ARQUIVOS EM TAR]
+ * Implementa RandomAccessFile, leitor binario de acesso aleatorio usado na carga
+ * de arquivos GRF/NewGRF e sprites, inclusive quando empacotados dentro de .tar.
+ * - Bufferizacao manual (amortizacao de I/O): ReadByte() preenche um bloco via
+ *   fread() apenas quando buffer == buffer_end, evitando chamadas de sistema a
+ *   cada byte; SkipBytes() avanca o ponteiro em memoria quando o salto cabe no
+ *   buffer, recorrendo a SeekTo() apenas se necessario.
+ * - Leitura independente de endianness: ReadWord() e ReadDword() reconstroem
+ *   inteiros little-endian via deslocamentos de bits (<< 8, << 16), evitando
+ *   ub/alinhamento inseguro de ponteiros em arquiteturas big-endian.
+ * - C++ moderno e seguranca: usa std::string_view na construcao, std::optional
+ *   para o handle do arquivo e std::copy_n em ReadBlock() ao drenar o buffer.
+ */
+
 /**
  * Create the RandomAccesFile.
  * @param filename Name of the file at the disk.

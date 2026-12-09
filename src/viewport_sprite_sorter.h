@@ -12,6 +12,18 @@
 
 #include "gfx_type.h"
 
+/* [ESTUDO - LAYOUT ORIENTADO A SIMD E DESPACHO DE ORDENADOR DE SPRITES]
+ * Define o tipo ParentSpriteToDraw e os ponteiros de funcao que selecionam em tempo de execucao
+ * qual algoritmo ordenara a profundidade (painter's algorithm) dos sprites no viewport.
+ * - Layout amigo de registradores XMM (128 bits): os campos xmin/ymin/zmin/x e xmax/ymax/zmax/y
+ *   sao agrupados em dois blocos contiguos de 16 bytes (4 x int32_t cada), permitindo carregar e
+ *   comparar as tres dimensoes da caixa delimitadora de uma vez via instrucoes SIMD.
+ * - Padrao Strategy com ponteiros de funcao: VpSorterChecker e VpSpriteSorter desacoplam a
+ *   deteccao de suporte de CPU (InitializeSpriteSorter) da implementacao concreta (SSE4.1 ou
+ *   versao escalar portavel), protegendo o codigo especifico de arquitetura com #ifdef WITH_SSE.
+ * - Lista encadeada por indice: 'first_child' referencia sprites filhos armazenados em outro vetor.
+ */
+
 /** Parent sprite that should be drawn */
 struct ParentSpriteToDraw {
 	/* Block of 16B loadable in xmm register */

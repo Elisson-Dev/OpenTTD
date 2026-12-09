@@ -17,6 +17,19 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - CONCORRENCIA POR SNAPSHOT, THREADS E PREVENCAO DE DATA RACE]
+ * `LinkGraphJob` executa os calculos pesados do CargoDist em segundo plano sem
+ * travar o loop principal nem quebrar o determinismo em partidas multiplayer:
+ * - Isolamento por copia (snapshot): o construtor copia `link_graph(orig)` e
+ *   `settings`, permitindo que a thread de trabalho opere livre de mutexes;
+ *   `join_date` fixa a data exata em que o resultado sera reintegrado.
+ * - `Path::invalid_path` e inicializado avidamente na carga do programa (nao
+ *   sob demanda) justamente para evitar data race entre threads do CargoDist.
+ * - `SpawnThread()` lanca uma thread via `StartNewThread` (com fallback
+ *   sincrono se threads falharem), e `JoinThread()` sincroniza com
+ *   `thread.joinable()` + `thread.join()`.
+ */
+
 /* Initialize the link-graph-job-pool */
 LinkGraphJobPool _link_graph_job_pool("LinkGraphJob");
 INSTANTIATE_POOL_METHODS(LinkGraphJob)
@@ -83,6 +96,18 @@ void LinkGraphJob::JoinThread()
 		this->thread.join();
 	}
 }
+
+/* [ESTUDO - RECONCILIACAO EM DESTRUTOR (RAII), SWAP E ERASE SEGURO EM MAP]
+ * O destrutor `~LinkGraphJob()` aplica o resultado da thread ao estado vivo do
+ * jogo apos `JoinThread()`:
+ * - Como estacoes e arestas podem ter sido removidas ou fundidas enquanto o
+ *   job rodava em paralelo, valida `CleaningPool()`, IDs de `LinkGraph` e
+ *   `Station::GetIfValid()` antes de mesclar os `FlowStatMap`s.
+ * - Usa `SwapShares()` (troca O(1) de ponteiros/tabelas) para transferir fluxos
+ *   sem copias custosas, e remove entradas obsoletas de `std::map` com
+ *   `geflows.erase(it++)` — idioma classico que avanca o iterador antes que a
+ *   remocao o invalide.
+ */
 
 /**
  * Join the link graph job and destroy it.

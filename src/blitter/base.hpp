@@ -7,6 +7,23 @@
 
 /** @file base.hpp Base for all blitters. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO: O QUE É UM BLITTER EM RENDERIZAÇÃO 2D?]
+ * "Blit" vem de "Bit-Block Transfer": a operação de copiar blocos de pixels (sprites, fontes,
+ * retângulos, linhas) para o buffer de vídeo da tela.
+ *
+ * O OpenTTD abstrai TODA escrita direta de pixels atrás desta interface polimórfica `Blitter`,
+ * permitindo escolher em tempo de execução entre vários renderizadores:
+ * - `8bpp-optimized`: 1 byte por pixel (índice numa paleta de 256 cores — clássico e levíssimo).
+ * - `32bpp-anim` / `32bpp-sse4`: 4 bytes por pixel (RGBA real + aceleração SIMD da CPU!).
+ * - `null`: não desenha nada (usado em servidores dedicados sem monitor!).
+ *
+ * Conceitos gráficos presentes aqui:
+ * - `BlitterMode::ColourRemap`: pinta o MESMO sprite de trem na cor de cada empresa sem duplicar imagens!
+ * - `pitch`: largura real (em pixels) de cada linha no buffer de vídeo (usado para pular para a linha de baixo: `y * pitch + x`).
+ * - `void *dst` / `void *video`: ponteiro genérico (sem tipo) porque cada blitter usa um tamanho de pixel diferente (`uint8_t` em 8bpp, `Colour` de 32 bits em 32bpp).
+ * - `PaletteAnimate`: truque clássico de animação (água brilhando, luzes piscando) trocando apenas cores da paleta!
+ */
 #ifndef BLITTER_BASE_HPP
 #define BLITTER_BASE_HPP
 

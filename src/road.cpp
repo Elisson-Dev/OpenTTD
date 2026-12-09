@@ -22,6 +22,20 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - CONECTIVIDADE DE TILES, STD::GET POR TIPO E REGRAS DE DISPONIBILIDADE]
+ * Concentra funcoes genericas de dominio rodoviario e de bondes (trams): calculo
+ * de indice, limpeza de conexoes de pistas e checagem de disponibilidade.
+ * - Extracao tipada de tupla (C++14/17): IsPossibleCrossing() usa
+ *   std::get<Slope>(GetFoundationSlope(tile)) para extrair o componente Slope
+ *   pelo tipo em vez de indice numerico, aumentando a legibilidade e seguranca.
+ * - Analise geometrica de vizinhanca: CleanUpRoadBits() itera pelas 4 direcoes
+ *   com EnumRange(DiagDirection::End), espelha bits (MirrorRoadBits) e remove
+ *   conexoes invalidas via org_rb.Flip(target_rb) conforme o tipo do tile vizinho.
+ * - Regras de proprietario: HasRoadTypeAvail() diferencia empresas humanas/IA
+ *   de cidades, editor e GameScript (OWNER_DEITY/OWNER_TOWN), onde tipos ocultos
+ *   podem ser permitidos se tiverem a flag RoadTypeFlag::TownBuild.
+ */
+
 /**
  * Get the RoadType for this RoadTypeInfo.
  * @return RoadType in static RoadTypeInfo definitions.

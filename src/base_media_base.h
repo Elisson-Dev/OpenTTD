@@ -10,6 +10,20 @@
 #ifndef BASE_MEDIA_BASE_H
 #define BASE_MEDIA_BASE_H
 
+/*
+ * [ESTUDO - PADRAO TYPE TRAITS (`BaseSetTraits`), LOOKUP TRANSPARENTE E HERANCA PRIVADA]
+ * Os pacotes base do jogo — graficos (OpenGFX), sons (OpenSFX) e musica
+ * (OpenMSX) — seguem exatamente o mesmo fluxo de descoberta, verificacao MD5 e
+ * selecao. Em vez de duplicar esse codigo tres vezes, o OpenTTD o generaliza
+ * com `BaseSet<T>` e `BaseMedia<Tbase_set>`:
+ * - `BaseSetTraits<T>` (Type Traits): cada tipo concreto especializa essa struct
+ *   para informar em tempo de compilacao `num_files`, `search_in_tars` e `set_type`.
+ * - `TranslatedStrings`: usa `StringHash` + `std::equal_to<>` (comparador
+ *   transparente) para buscar por `std::string_view` no `std::unordered_map`
+ *   sem alocar nenhuma `std::string` temporaria (veja `GetDescription`).
+ * - `::GetTextfile(...)`: os dois-pontos iniciais resolvem explicitamente a
+ *   funcao global `GetTextfile` em vez do metodo de mesmo nome da propria classe.
+ */
 #include "debug_type.h"
 #include "fileio_func.h"
 #include "string_type.h"
@@ -166,6 +180,13 @@ struct BaseSet {
 	static std::span<const std::string_view> GetFilenames();
 };
 
+/*
+ * [ESTUDO - HERANCA PRIVADA COMO REUSO DE IMPLEMENTACAO (`class BaseMedia : FileScanner`)]
+ * Como `class` em C++ tem heranca `private` por padrao, `BaseMedia` herda de
+ * `FileScanner` apenas internamente ("implemented-in-terms-of") para poder
+ * chamar `fs.Scan(...)` e sobrescrever `AddFile(...)`, sem expor `BaseMedia`
+ * como um `FileScanner` publico para o resto do programa.
+ */
 /**
  * Base for all base media (graphics, sounds)
  * @tparam Tbase_set the real set we're going to be

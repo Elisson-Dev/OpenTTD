@@ -42,6 +42,17 @@
 /* Table data for key mapping. */
 #include "cocoa_keys.h"
 
+/*
+ * [ESTUDO - PONTE OBJECTIVE-C++ (.mm), COCOA E CONVERSAO UTF-8/UTF-16/UTF-32]
+ * Este arquivo e compilado como Objective-C++ para conectar o nucleo C++ do
+ * OpenTTD ao framework Cocoa/AppKit do macOS (janelas, NSApplicationDelegate,
+ * HiDPI e Touch Bar). Ele combina tipos da STL (std::array, std::string_view,
+ * std::vector<char32_t>, std::unique_ptr) com objetos e sintaxe de mensagens do
+ * Objective-C (@interface, NSString, literais @"..." e [s characterAtIndex:i]).
+ * Destaque arquitetural: como o OpenTTD trabalha em UTF-8/UTF-32 e o Cocoa usa
+ * UTF-16 (unichar), funcoes como CountUtf16Units e NSStringToUTF32 traduzem
+ * indices e pares substitutos (surrogate pairs) para evitar corrupcao de texto.
+ */
 /** Structure to store information about single touch bar button. */
 struct TouchBarButton {
 	NSTouchBarItemIdentifier key; ///< Unique identifier for this button.

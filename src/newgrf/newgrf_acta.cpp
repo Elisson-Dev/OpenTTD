@@ -17,6 +17,22 @@
 
 #include "../safeguards.h"
 
+/*
+ * [ESTUDO - ACTION 0x0A (SUBSTITUIÇÃO DE SPRITES BASE) E VERIFICAÇÃO DE RESERVAS GRM]
+ * A Action 0x0A (SpriteReplace) substitui sprites originais do conjunto base (base set)
+ * diretamente por SpriteID. Para proteger a faixa reservada ao OpenTTD (>= SPR_OPENTTD_BASE),
+ * ela valida se o NewGRF reservou previamente o intervalo via GRM (GRF Resource Management).
+ *
+ * Recursos de C++ e arquitetura demonstrados neste arquivo:
+ * - Laço range-based (for (const auto &grm_sprite : _grm_sprites)) em IsGRMReservedSprite()
+ *   para inspecionar pares de chaves/intervalos no mapa global de reservas GRM;
+ * - Estratégia de contenção segura: se o intervalo excede SPR_OPENTTD_BASE sem reserva,
+ *   os sprites ainda são lidos do arquivo para manter o stream sincronizado, mas redirecionados
+ *   para slots inócuos em _cur_gps.spriteid;
+ * - Padrão de estágios via GrfActionHandler<0x0A>: FileScan, SafetyScan, LabelScan, Init
+ *   e Reserve executam SkipActA() (somando skip_sprites), e só Activation carrega os sprites.
+ */
+
 /**
  * Check if a sprite ID range is within the GRM reversed range for the currently loading NewGRF.
  * @param first_sprite First sprite of range.

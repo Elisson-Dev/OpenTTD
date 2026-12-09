@@ -9,6 +9,19 @@
 
 #include "../script_controller.hpp"
 
+/*
+ * [ESTUDO - REUSO DA API ENTRE AI E GAMESCRIPT VIA PARAMETRO DE TEMPLATE]
+ * Este arquivo espelha `ai_controller.sq.hpp`, mas parametriza os templates com
+ * o valor de enumeracao `ScriptType::GS` para expor `GSController` aos Game Scripts.
+ * Conceitos de C++ e arquitetura demonstrados:
+ * 1) Parametro de template nao-tipo (Non-Type Template Parameter): usar
+ *    `ScriptType::GS` em `PushClassName` e `DefSQClass` gera codigo especializado
+ *    em tempo de compilacao sem duplicar a implementacao de `ScriptController`.
+ * 2) Ponte FFI (Foreign Function Interface): `DefSQStaticMethod` cria wrappers
+ *    automaticos que convertem argumentos da pilha da VM Squirrel (`HSQUIRRELVM`)
+ *    para tipos nativos C++ usando mascaras de tipo (`"."`, `".i"`, `".ssi"`).
+ */
+
 template <> SQInteger PushClassName<ScriptController, ScriptType::GS>(HSQUIRRELVM vm) { sq_pushstring(vm, "GSController"); return 1; }
 
 void SQGSController_Register(Squirrel &engine)

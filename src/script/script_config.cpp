@@ -17,6 +17,25 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - GERENCIAMENTO DE CONFIGURACAO DE SCRIPTS E C++17]
+ * `ScriptConfig` guarda qual IA ou Game Script esta associado a um slot e
+ * armazena os valores customizados de suas opcoes (sobrescrevendo os padroes
+ * definidos em `ScriptInfo`). Na arquitetura do OpenTTD, isso separa os
+ * metadados imutaveis do script (`ScriptInfo`) do estado mutavel escolhido
+ * pelo jogador ou carregado de um savegame (`ScriptConfig`).
+ *
+ * Recursos de C++ moderno em destaque neste arquivo:
+ * - `std::optional<std::string_view>` (C++17) em `Change()` para expressar
+ *   de forma explicita a ausencia de script selecionado sem ponteiros nulos.
+ * - `std::unique_ptr` com `std::make_unique` e `.reset()` (RAII) para possuir
+ *   listas temporarias e dados de carregamento (`to_load_data`).
+ * - `std::from_chars` (`<charconv>`, C++17) + `std::string_view::remove_prefix`
+ *   em `StringToSettings()` para analisar pares `chave=valor` sem alocacoes
+ *   intermediarias de memoria.
+ * - Remocao segura durante iteracao de mapa (`it = this->settings.erase(it)`)
+ *   em `ResetEditableSettings()`, evitando invalidacao de iteradores.
+ */
+
 void ScriptConfig::Change(std::optional<std::string_view> name, int version, bool force_exact_match)
 {
 	if (name.has_value()) {

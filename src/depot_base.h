@@ -10,6 +10,19 @@
 #ifndef DEPOT_BASE_H
 #define DEPOT_BASE_H
 
+/*
+ * [ESTUDO - DEPOSITOS NO POOL, ALINHAMENTO DE MEMORIA E BUSCA PELO TILE]
+ * `Depot` representa garagens de trens, caminhoes/onibus e navios (hangares de
+ * avioes pertencem aos aeroportos). Note o comentario `DepotID index member of
+ * DepotPool is 2 bytes` seguido de `uint16_t town_cn`: colocar dois campos de
+ * 2 bytes juntos evita desperdicio de padding de memoria no layout da struct!
+ *
+ * Observe tambem:
+ * - `Depot::GetByTile(tile)`: consulta o indice guardado no proprio tile do
+ *   mapa (`GetDepotIndex`) e faz acesso em O(1) no `_depot_pool`.
+ * - `IsOfType(const Depot *d) const`: compara o `TileType` dos tiles para
+ *   saber se dois depositos sao do mesmo modal sem armazenar um campo redundante.
+ */
 #include "depot_map.h"
 #include "core/pool_type.hpp"
 #include "timer/timer_game_calendar.h"

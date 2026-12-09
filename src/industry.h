@@ -7,6 +7,15 @@
 
 /** @file industry.h Base of all industries. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO]
+ * Modela cada instância concreta de indústria no mapa (`Industry`, armazenada no `IndustryPool`),
+ * complementando a ficha técnica `IndustrySpec` (`industrytype.h`).
+ * Repare nos idiomas de C++ moderno usados nos métodos auxiliares:
+ * - Padrão "Objeto Vazio Estático" (`GetProduced`/`GetAccepted`) retornando `const &` sem ponteiros nulos.
+ * - Algoritmos funcionais: `std::ranges::find` com projeção e `std::any_of` com lambdas.
+ * - Índice estático por tipo (`Industry::industries`) usando `FlatSet<IndustryID>` para contagem O(1).
+ */
 #ifndef INDUSTRY_H
 #define INDUSTRY_H
 
@@ -152,6 +161,15 @@ struct Industry : IndustryPool::PoolItem<&_industry_pool> {
 		return IsTileType(tile, TileType::Industry) && GetIndustryIndex(tile) == this->index;
 	}
 
+	/*
+	 * [ESTUDO - REFERÊNCIA PARA `static const` VAZIO, `std::ranges::find` E `std::any_of`]
+	 * - Em `GetProduced(slot)`: se `slot` estiver fora do vetor, retorna referência para `static const ProducedCargo empty{...}`
+	 *   (criado uma única vez na memória estática). O chamador lê campos com `.` sem nunca testar `!= nullptr`!
+	 * - Em `GetCargoProduced(cargo)`: `std::ranges::find(this->produced, cargo, &ProducedCargo::cargo)`
+	 *   usa projeção C++20 para buscar diretamente pelo campo `.cargo` de cada struct.
+	 * - Em `IsCargoAccepted` / `IsCargoProduced`: `std::any_of(..., lambda)` retorna `true` assim que
+	 *   encontrar o primeiro elemento que satisfaz a condição (curto-circuito!).
+	 */
 	/**
 	 * Safely get a produced cargo slot, or an empty data if the slot does not exist.
 	 * @param slot produced cargo slot to retrieve.

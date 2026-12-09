@@ -26,6 +26,22 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - POOLS DE LIVRO DE HISTÓRIA, DESTRUTOR EM CASCATA E BIT-PACKING]
+ * Implementa o modelo de dados e os comandos do Livro de História (Story Book),
+ * recurso usado por Game Scripts para apresentar narrativas, metas e botões
+ * interativos aos jogadores.
+ * Conceitos de C++ e arquitetura em destaque:
+ * 1. Pool Allocator: `StoryPagePool` e `StoryPageElementPool` (com a macro
+ *    `INSTANTIATE_POOL_METHODS`) armazenam páginas e elementos em pools indexadas
+ *    serializáveis no savegame, evitando fragmentação de heap.
+ * 2. Destrutor com exclusão em cascata (`StoryPage::~StoryPage()`): checa
+ *    `CleaningPool()` para pular trabalho redundante no reset global e deleta
+ *    todos os `StoryPageElement`s associados à página destruída.
+ * 3. Empacotamento de bits (`StoryPageButtonData`): usa `SB(...)` e
+ *    `to_underlying(...)` para armazenar cor, cursor, tipo de veículo e flags em
+ *    fatias de 8 bits de um único `uint32_t referenced_id`.
+ */
+
 
 uint32_t _story_page_element_next_sort_value;
 uint32_t _story_page_next_sort_value;

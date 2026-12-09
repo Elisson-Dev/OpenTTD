@@ -7,6 +7,26 @@
 
 /** @file train.h Base for the train class. */
 
+/*
+ * [ESTUDO - ESPECIALIZAÇÃO CONCRETA: `Train final : GroundVehicle<Train, ...>`]
+ * No OpenTTD, um "trem" é uma lista encadeada de objetos `Train`: a locomotiva
+ * frontal (`IsFrontEngine()`) ligada aos vagões (e possíveis locomotivas extras
+ * ou partes articuladas).
+ *
+ * Pontos de estudo em destaque neste header:
+ * 1. **`struct Train final`**: marcar a classe como `final` (C++11) proíbe novas
+ *    subclasses e permite ao compilador **desvirtualizar** chamadas quando já se
+ *    tem um `Train *`;
+ * 2. **`~Train() override { this->PreDestructor(); }`**: regra crucial de C++!
+ *    No destrutor da classe base `~Vehicle()`, a parte `Train` já foi destruída,
+ *    então chamadas virtuais não chegariam mais a `Train`. Por isso toda subclasse
+ *    chama `PreDestructor()` no próprio destrutor enquanto sua vtable ainda vive;
+ * 3. **Física ferroviária na seção `protected`** (exposta ao `GroundVehicle` via
+ *    `friend`): atrito aço-no-aço baixíssimo (`15`), arrasto aerodinâmico que
+ *    DOBRA dentro de túneis (`28 m^2` vs `14 m^2`), bônus em curvas para trens
+ *    pendulares (`cached_tilt`) e integração direta com PBS (`TryPathReserve`)!
+ */
+
 #ifndef TRAIN_H
 #define TRAIN_H
 
@@ -196,6 +216,14 @@ struct Train final : public GroundVehicle<Train, VehicleType::Train> {
 		return GetRailTypeInfo(GetRailType(this->tile))->acceleration_type;
 	}
 
+	/*
+	 * [ESTUDO - FÍSICA REALISTA DE TRENS & `friend` COM CRTP]
+	 * Como `GroundVehicle<Train, ...>` (declarado `friend` acima) acessa estes
+	 * métodos `protected` diretamente em tempo de compilação (sem `virtual`),
+	 * compare os números físicos com `RoadVehicle` (`src/roadveh.h`):
+	 * - `GetAirDragArea()`: 14 m^2 ao ar livre, 28 m^2 dentro de túneis (efeito pistão!);
+	 * - `GetRollingFriction()`: `15` (aço sobre aço — 5x menor que pneus no asfalto!).
+	 */
 protected: // These functions should not be called outside acceleration code.
 
 	/**

@@ -7,6 +7,16 @@
 
 /** @file fileio_func.h Functions for standard in/out file operations. */
 
+/*
+ * [ESTUDO - I/O MULTIPLATAFORMA: Busca em Camadas, `.tar` Transparente e `FileScanner`]
+ * - `FioFOpenFile` / `FioFindFullPath`: procuram um arquivo automaticamente em
+ *   todos os `_valid_searchpaths` (e até DENTRO de arquivos `.tar` sem precisar
+ *   descompactá-los no disco!);
+ * - `ReadFileToMem`: retorna `std::unique_ptr<char[]>` — note os colchetes `[]`!
+ *   Em C++, `std::unique_ptr<char[]>` chama `delete[]` (para arrays) em vez de
+ *   `delete` simples quando sai de escopo, garantindo liberação correta.
+ */
+
 #ifndef FILEIO_FUNC_H
 #define FILEIO_FUNC_H
 
@@ -33,6 +43,17 @@ bool ExtractTar(const std::string &tar_filename, Subdirectory subdir);
 extern std::string _personal_dir; ///< custom directory for personal settings, saves, newgrf, etc.
 extern std::vector<Searchpath> _valid_searchpaths;
 
+/*
+ * [ESTUDO - C++ OOP: Template Method (`FileScanner`) e Herança Privada (`TarScanner`)]
+ * `FileScanner` percorre diretórios (e pacotes `.tar`) recursivamente chamando
+ * o método virtual puro `AddFile(...)` para cada arquivo encontrado — reutilizado
+ * para escanear NewGRFs, IAs, idiomas, cenários e pacotes gráficos!
+ *
+ * Repare na linha `class TarScanner : FileScanner`: em uma `class` C++, omitir
+ * `public` significa **herança `private`**! `TarScanner` reaproveita a mecânica
+ * de varredura de `FileScanner` internamente, mas esconde os métodos `Scan(...)`
+ * da classe base para expor apenas sua própria interface `DoScan(Modes)`.
+ */
 /** Helper for scanning for files with a given name */
 class FileScanner {
 protected:

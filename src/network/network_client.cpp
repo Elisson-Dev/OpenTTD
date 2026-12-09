@@ -39,6 +39,19 @@
 
 /* This file handles all the client-commands */
 
+/* [ESTUDO - PROTOCOLO CLIENTE, ADAPTADOR DE STREAM E EXCLUSAO ADIADA]
+ * Implementa o lado cliente do protocolo multijogador, gerenciando o download do
+ * mapa inicial, sincronizacao de comandos e desconexoes seguras com o servidor.
+ * - Padrao Adapter (PacketReader : LoadFilter): adapta pacotes TCP recebidos em
+ *   uma interface de leitura sequencial consumida pelo subsistema de Save/Load.
+ * - C++20 em PacketReader: p.TransferOut recebe uma lambda com std::span<const uint8_t>
+ *   e copia os bytes via std::ranges::copy + std::back_inserter para std::deque<uint8_t>,
+ *   enquanto Read() consome blocos com std::copy_n e std::advance.
+ * - Ciclo de vida seguro (DeferDeletion): em vez de 'delete this' imediato durante
+ *   o processamento de pacotes, CloseConnection() agenda a destruicao para o fim do
+ *   laco de rede, evitando ponteiros pendentes (dangling pointers).
+ */
+
 /** Read some packets, and when do use that data as initial load filter. */
 struct PacketReader : LoadFilter {
 	using Buffer = std::deque<uint8_t>; ///< The underlying buffer type that's being use.

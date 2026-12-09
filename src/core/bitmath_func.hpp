@@ -7,6 +7,19 @@
 
 /** @file bitmath_func.hpp Functions related to bit mathematics. */
 
+/*
+ * [ESTUDO - LIVRO DE RECEITAS BIT-A-BIT (`bitmath_func.hpp`)]
+ * Estas são as funções mais usadas em todo o OpenTTD (desde `Tile` na Etapa 1
+ * até `Order` na Etapa 15 e `Mixer` na Etapa 13!). Todas são `constexpr`,
+ * podendo ser avaliadas em tempo de compilação sem custo em runtime.
+ *
+ * Guia rápido das operações fundamentais:
+ * - `GB(x, s, n)` ("Get Bits"): lê `n` bits a partir da posição `s` (desloca
+ *   para a direita com `>> s` e aplica máscara `(1 << n) - 1`);
+ * - `SB(x, s, n, d)` ("Set Bits"): zera a janela com `& ~mask` e grava `d << s`;
+ * - `HasBit` (`&`), `SetBit` (`|`), `ClrBit` (`& ~`), `ToggleBit` (`^` XOR).
+ */
+
 #ifndef BITMATH_FUNC_HPP
 #define BITMATH_FUNC_HPP
 
@@ -178,6 +191,17 @@ constexpr T AssignBit(T &x, const uint8_t y, bool value)
 	return SB<T>(x, y, 1, value ? 1 : 0);
 }
 
+/*
+ * [ESTUDO - C++20 `<bit>` & TRUQUE CLÁSSICO DE BRIAN KERNIGHAN]
+ * 1. `std::countr_zero`, `std::countl_zero` e `std::popcount` (C++20): em CPUs
+ *    modernas, o compilador traduz essas chamadas para **1 única instrução de
+ *    hardware** (`TZCNT`, `LZCNT`, `POPCNT`) — sem nenhum laço `for`!
+ * 2. **Truque de Brian Kernighan (`value & (value - 1)`)**: subtrair 1 de um
+ *    número binário inverte todos os zeros à direita até o bit `1` menos
+ *    significativo. Ao fazer `value & (value - 1)`:
+ *    - `KillFirstBit`: apaga exatamente o primeiro bit `1` em 1 ciclo de CPU!
+ *    - `HasExactlyOneBit`: testa em O(1) se o número é uma **potência de 2**!
+ */
 /**
  * Search the first set bit in a value.
  * When no bit is set, it returns 0.
@@ -268,6 +292,16 @@ constexpr bool HasAtMostOneBit(T value)
 	return (value & (value - 1)) == 0;
 }
 
+/*
+ * [ESTUDO - ITERADOR ULTRA-RÁPIDO: `SetBitIterator` em O(popcount)]
+ * Se você tem um `uint64_t` com apenas 3 bits ligados, um `for (i = 0; i < 64; i++)`
+ * desperdiçaria 61 iterações vazias! `SetBitIterator` combina `FindFirstBit`
+ * + `KillFirstBit` dentro de um iterador compatível com `for (uint b : SetBitIterator(mask))`:
+ * ele salta DIRETAMENTE de um bit `1` para o próximo em apenas 3 passos!
+ *
+ * Note abaixo `namespace std { byteswap }`: um *polyfill* em C++20 com
+ * `if constexpr (sizeof(T) == ...)` antecipando `std::byteswap` do C++23.
+ */
  /**
  * Iterable ensemble of each set bit in a value.
  * @tparam Tbitpos Type of the position variable.

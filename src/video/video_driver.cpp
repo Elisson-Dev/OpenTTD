@@ -24,6 +24,20 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - LOOP PRINCIPAL MULTI-THREAD, CRONOMETRIA MONOTONICA E SINCRONIZACAO]
+ * Implementa a logica compartilhada entre todos os drivers de video (VideoDriver):
+ * agenda os ticks de simulacao (GameLoop) e os ticks de renderizacao (Tick).
+ * Padroes de concorrencia e C++ moderno em destaque:
+ * - Relogio monotonico: std::chrono::steady_clock garante intervalos estaveis
+ *   mesmo se o relogio do sistema mudar, com teto de deriva (ALLOWED_DRIFT).
+ * - Arquitetura de duas threads: StartGameThread() roda a simulacao em game_thread
+ *   enquanto a thread principal trata eventos e pintura. Dois std::mutex coordenam
+ *   a disputa: game_state_mutex protege o estado do jogo e game_thread_wait_mutex
+ *   impede starvation da thread de desenho (forcando a game_thread a ceder a vez).
+ * - Evitando bloqueio no VSync: Tick() chama LockVideoBuffer() antes de adquirir
+ *   os std::lock_guard<std::mutex>, minimizando o tempo em que a simulacao fica parada.
+ */
+
 bool _video_hw_accel; ///< Whether to consider hardware accelerated video drivers on startup.
 bool _video_vsync; ///< Whether we should use vsync (only if active video driver supports HW acceleration).
 

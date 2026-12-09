@@ -12,6 +12,20 @@
 
 #include "newgrf_industries.h"
 
+/* [ESTUDO - COMPOSICAO DE ESCOPOS SELF/PARENT EM TILES DE INDUSTRIA]
+ * Este cabecalho declara a interface NewGRF para tiles individuais de industrias:
+ * - IndustryTileScopeResolver (escopo Self) encapsula apenas o par (Industry*,
+ *   TileIndex), delegando consultas de variaveis, bits e gatilhos do tile.
+ * - IndustryTileResolverObject herda de SpecializedResolverObject<IndustryRandomTriggers>
+ *   (polimorfismo estatico via template combinado com polimorfismo dinamico via
+ *   metodos virtuais override) e compoe dois escopos lado a lado: indtile_scope
+ *   (Self) e ind_scope (Parent, reutilizando IndustriesScopeResolver).
+ * - Esse desenho permite que scripts NewGRF de um tile consultem tanto o estado
+ *   do proprio tile quanto propriedades da industria mae sem acoplamento ciclico.
+ * - As funcoes livres expostas integram o motor grafico (DrawNewIndustryTile),
+ *   validacao de terreno/declive, sistema de animacao e gatilhos aleatorios.
+ */
+
 /** Resolver for the industry tiles scope. */
 struct IndustryTileScopeResolver : public ScopeResolver {
 	Industry *industry; ///< Industry owning the tiles.

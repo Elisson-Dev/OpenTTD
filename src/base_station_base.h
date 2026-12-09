@@ -7,6 +7,14 @@
 
 /** @file base_station_base.h Base classes/functions for base stations. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO: COMPARTILHANDO UM POOL ENTRE `Station` E `Waypoint`]
+ * Assim como `Vehicle` -> `SpecializedVehicle` (Etapa 3), o OpenTTD coloca tanto estações completas
+ * (`Station`) quanto pontos de passagem (`Waypoint` e boias) dentro do MESMO `StationPool`:
+ * - `BaseStation`: classe base abstrata (métodos `= 0`) com placa, cidade, dono e coordenadas.
+ * - `SpecializedStation<T, bool Tis_waypoint>`: adaptador CRTP que diferencia `Station` (`false`) de
+ *   `Waypoint` (`true`) pelo bit `StationFacility::Waypoint`, oferecendo `Get`, `Iterate` e `From` tipados!
+ */
 #ifndef BASE_STATION_BASE_H
 #define BASE_STATION_BASE_H
 

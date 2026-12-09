@@ -10,6 +10,20 @@
 #ifndef OBJECT_BASE_H
 #define OBJECT_BASE_H
 
+/*
+ * [ESTUDO - ENTIDADE EM POOL, CONTADORES ESTATICOS E RASTREIO DE DEMOLICAO]
+ * `Object` herda de `ObjectPool::PoolItem<&_object_pool>`, armazenando cada
+ * instancia colocada no mapa em um pool compacto.
+ *
+ * Dois detalhes arquiteturais interessantes neste arquivo:
+ * 1. `static std::array<uint16_t, NUM_OBJECTS> counts`: tabela compartilhada
+ *    por toda a classe (`protected`) que mantem em O(1) quantos objetos de cada
+ *    tipo existem no mapa, evitando percorrer todo o pool para checar limites.
+ * 2. `ClearedObjectArea` e `_cleared_object_areas`: como um objeto pode ocupar
+ *    varios tiles (`TileArea`), comandos que limpam terreno (ex.: terraplanagem)
+ *    registram aqui objetos ja demolidos durante o mesmo comando para nao cobrar
+ *    o custo de demolicao duas vezes pelos tiles restantes.
+ */
 #include "core/pool_type.hpp"
 #include "object_type.h"
 #include "tilearea_orthogonal.h"

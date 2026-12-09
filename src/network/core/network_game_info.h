@@ -80,6 +80,30 @@
 
 #include <unordered_map>
 
+/* [ESTUDO - PROTOCOLO VERSIONADO, HERANCA DE STRUCTS E TABELA DE LOOKUP]
+ * `NetworkServerGameInfo` e `NetworkGameInfo` carregam os metadados de uma
+ * partida multiplayer (nome, revisao, mapa, datas, limites de clientes,
+ * Game Script e lista de NewGRFs) serializados na rede. Como servidores e
+ * clientes de versoes diferentes podem se comunicar, o protocolo em bytes
+ * descrito no topo do arquivo suporta da versao 1 ate a 7+, mantendo
+ * retrocompatibilidade (wire compatibility).
+ *
+ * Conceitos de C++ em destaque:
+ * - `struct NetworkGameInfo : NetworkServerGameInfo`: em C++, heranca entre
+ *   `struct`s e `public` por padrao (ao contrario de `class`, onde e `private`).
+ *   Assim, `NetworkGameInfo` reutiliza todos os dados enviados pelo servidor e
+ *   adiciona apenas os campos locais do cliente (`version_compatible`, `compatible`).
+ * - `enum class NewGRFSerializationType` + `GameInfoNewGRFLookupTable`
+ *   (`std::unordered_map<uint32_t, NamedGRFIdentifier>`): para economizar banda
+ *   ao listar centenas de servidores no Game Coordinator, em vez de repetir ID,
+ *   MD5 e nome de cada NewGRF em todo pacote, envia-se um indice compacto
+ *   (`LookupId`) resolvido em O(1) nessa tabela hash.
+ * - Parametro ponteiro opcional (`const GameInfoNewGRFLookupTable *... = nullptr`):
+ *   indica que a tabela e opcional (so existe quando a lista vem do Coordinator),
+ *   enquanto `const NetworkServerGameInfo &` em `SerializeNetworkGameInfo` exige
+ *   uma referencia valida e somente-leitura, sem copia.
+ */
+
 /** The different types/ways a NewGRF can be serialized in the GameInfo since version 6. */
 enum class NewGRFSerializationType {
 	GrfIdMd5 = 0, ///< Unique GRF ID and MD5 checksum.

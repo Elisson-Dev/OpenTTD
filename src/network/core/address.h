@@ -10,6 +10,21 @@
 #ifndef NETWORK_CORE_ADDRESS_H
 #define NETWORK_CORE_ADDRESS_H
 
+/*
+ * [ESTUDO - ABSTRACAO IPv4/IPv6 (`NetworkAddress`), LAZY DNS E NAMED CONSTRUCTOR]
+ * `NetworkAddress` encapsula enderecos de rede de forma independente de
+ * protocolo usando `sockaddr_storage` (estrutura POSIX/Winsock grande o bastante
+ * para guardar tanto IPv4 quanto IPv6).
+ *
+ * Conceitos C++ modernos em destaque:
+ * - Resolucao preguicosa (Lazy DNS): armazena `hostname` como texto e so chama
+ *   o DNS na primeira vez que o endereco binario e realmente necessario.
+ * - `hostname.remove_prefix(1)` / `remove_suffix(1)`: remove colchetes de IPv6
+ *   (ex.: `[::1]`) em uma `std::string_view` em O(1), sem copiar nem alocar!
+ * - `std::copy_n` com `std::byte`: copia segura de bytes brutos no lugar de
+ *   `memcpy`.
+ * - `operator<=>`: gera todas as comparacoes relacionais a partir de `CompareTo`.
+ */
 #include "os_abstraction.h"
 #include "../../company_type.h"
 
@@ -175,6 +190,13 @@ enum class ServerAddressType : uint8_t {
 	InviteCode, ///< Server-address is based on an invite code.
 };
 
+/*
+ * [ESTUDO - IDIOMA "NAMED CONSTRUCTOR" (CONSTRUTOR PRIVADO + FACTORY STATIC)]
+ * Note que o construtor de `ServerAddress` e `private`! A unica forma de criar
+ * um `ServerAddress` e chamando `ServerAddress::Parse(...)`, que valida e
+ * classifica se o texto e um endereco direto (`host:porta`) ou um codigo de
+ * convite (`InviteCode`). Assim, fica impossivel construir objetos invalidos.
+ */
 /**
  * Address to a game server.
  *

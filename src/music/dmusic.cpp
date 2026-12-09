@@ -36,6 +36,20 @@
 static constexpr REFERENCE_TIME MS_TO_REFTIME = 1000 * 10; ///< DirectMusic time base is 100 ns.
 static constexpr REFERENCE_TIME MIDITIME_TO_REFTIME = 10;  ///< Time base of the midi file reader is 1 us.
 
+/* [ESTUDO - DIRECTMUSIC: PARSER RIFF/DLS, INITGUID E STRUCTS ANINHADAS]
+ * Papel arquitetural: driver MIDI avancado para Windows usando DirectMusic
+ * (COM), capaz de carregar bancos de instrumentos DLS (Downloadable Sounds) e
+ * enviar eventos MIDI temporizados com precisao de 100 nanossegundos.
+ * - `#define INITGUID` instancia os identificadores GUID das interfaces COM
+ *   nesta unidade de traducao; `#pragma comment(lib, "ole32.lib")` instrui o
+ *   linker do MSVC a vincular a biblioteca COM automaticamente.
+ * - `static constexpr` define fatores de conversao de tempo avaliados em tempo
+ *   de compilacao, sem custo em runtime.
+ * - `DLSFile` modela a hierarquia binaria RIFF/DLS usando structs aninhadas
+ *   (`DLSInstrument` -> `DLSRegion` -> `DLSWave`) que mesclam cabecalhos C da
+ *   WinAPI com `std::vector` (RAII) e `emplace_back()` para evitar copias.
+ */
+
 
 #define FOURCC_INFO  mmioFOURCC('I', 'N', 'F', 'O')
 #define FOURCC_fmt   mmioFOURCC('f', 'm', 't', ' ')
@@ -164,6 +178,18 @@ struct PlaybackSegment {
 	size_t start_block;
 	bool loop;
 };
+
+/* [ESTUDO - CONCORRENCIA HIBRIDA: STD::THREAD, STD::MUTEX E COM DIRECTMUSIC]
+ * - Estado compartilhado: a struct anonima `_playback` concentra comandos da
+ *   thread principal (`do_start`, `do_stop`, `shutdown`, `next_file`) que a
+ *   thread dedicada de musica (`std::thread _dmusic_thread`) consome sob
+ *   protecao de `std::mutex _thread_mutex`.
+ * - Notificacao de baixa latencia: o evento nativo Win32 `_thread_event` acorda
+ *   a worker thread imediatamente quando o usuario troca de faixa ou volume.
+ * - Ponteiros COM (`IDirectMusic`, `IDirectMusicPort`, `IDirectMusicBuffer` e
+ *   o vetor `_dls_downloads`) representam a cadeia de sintese gerenciada pelo
+ *   ciclo de vida do driver.
+ */
 
 static struct {
 	bool shutdown;    ///< flag to indicate playback thread shutdown

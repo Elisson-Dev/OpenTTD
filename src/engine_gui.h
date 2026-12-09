@@ -18,6 +18,23 @@
 #include "vehicle_type.h"
 #include "engine_base.h"
 
+/* [ESTUDO - VIEWMODEL DE ÁRVORE DE VARIANTES E std::span (C++20)]
+ * Este cabeçalho compartilha estruturas e rotinas de apresentação de modelos
+ * de veículos entre múltiplas janelas (compra de veículos e autorreposição).
+ *
+ * - `GUIEngineListItem` (padrão ViewModel): projeta a hierarquia de variantes
+ *   de motores (`variant_id`, `indent`, `level_mask`, `flags`) em uma lista
+ *   linear (`GUIEngineList`), viabilizando rolagem eficiente e desenho de
+ *   linhas de árvore dobráveis sem recorrer a nós alocados individualmente.
+ * - `typedef GUIList<...>`: especializa o container genérico de listas
+ *   ordenáveis/filtráveis da GUI com item, contexto nulo (`std::nullptr_t`) e
+ *   filtro por `CargoType`.
+ * - `std::span<... const>` (C++20): `GetEngineSortNames` e `GetEngineSortFunctions`
+ *   retornam visões leves (ponteiro + tamanho) sobre tabelas estáticas de
+ *   critérios e ponteiros de função comparadora (`EngList_SortTypeFunction`),
+ *   com segurança de limites e zero alocação dinâmica.
+ */
+
 struct GUIEngineListItem {
 	EngineID engine_id;       ///< Engine to display in build purchase list
 	EngineID variant_id;      ///< Variant group of the engine.

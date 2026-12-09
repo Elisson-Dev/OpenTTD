@@ -12,6 +12,20 @@
 #include "utf8.hpp"
 #include "../safeguards.h"
 
+/* [ESTUDO - SERIALIZACAO LITTLE-ENDIAN PORTATIL E SEMANTICAMENTE SEGURA]
+ * `BaseStringBuilder` implementa a escrita de inteiros de 8 a 64 bits em ordem
+ * Little-Endian usando deslocamentos de bits (`value >> 8`, `>> 16`, ...) para
+ * preencher um `std::array<char, N>` na stack antes de chamar `PutBuffer()`.
+ *
+ * Por que nao usar `reinterpret_cast<const char*>(&value)`?
+ * 1) Portabilidade de endianness: deslocamentos aritmeticos produzem exatamente
+ *    os mesmos bytes tanto em CPUs Little-Endian (x86/ARM) quanto Big-Endian.
+ * 2) Seguranca de tipos: evita violacoes de alinhamento e strict aliasing.
+ * 3) Delegacao signed -> unsigned (`PutSint*` chama `PutUint*` via `static_cast`):
+ *    em C++20, inteiros com sinal sao garantidamente complemento de dois, entao
+ *    a conversao para `uint*_t` preserva exatamente o padrao de bits sem UB.
+ */
+
 /**
  * Append binary uint8.
  * @param value The value to append.
@@ -115,6 +129,20 @@ void BaseStringBuilder::PutChar(char c)
 {
 	this->PutUint8(static_cast<uint8_t>(c));
 }
+
+/* [ESTUDO - STRUCTURED BINDINGS (C++17), char32_t E PADRAO TEMPLATE METHOD]
+ * Em `PutUtf8(char32_t c)`:
+ * - `char32_t` representa um code point Unicode completo (UTF-32), convertido
+ *   por `EncodeUtf8(c)` em 1 a 4 bytes UTF-8.
+ * - `auto [buf, len] = EncodeUtf8(c);` usa Structured Bindings (C++17) para
+ *   desempacotar o buffer e o tamanho retornado de forma legivel.
+ *
+ * Arquiteturalmente, `BaseStringBuilder` aplica o padrao Template Method: todos
+ * os metodos `Put*` convertem dados em bytes e delegam ao metodo virtual
+ * `PutBuffer(std::span<const char>)`, que aqui em `StringBuilder` apenas anexa
+ * os bytes a uma `std::string` (`dest->append(...)`). Outras subclasses (como
+ * `InPlaceBuilder`) reutilizam toda a logica `Put*` trocando apenas `PutBuffer`.
+ */
 
 /**
  * Append UTF-8 char.

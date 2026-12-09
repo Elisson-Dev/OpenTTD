@@ -10,6 +10,22 @@
 #ifndef FORMAT_HPP
 #define FORMAT_HPP
 
+/*
+ * [ESTUDO - ESPECIALIZACAO DE `fmt::formatter` COM CONCEPTS C++20]
+ * A biblioteca `{fmt}` (base do `std::format` no C++20) permite ensinar como
+ * formatar tipos proprios especializando `struct fmt::formatter<Tipo, Char>`.
+ *
+ * Em vez de escrever centenas de formatadores repetidos, o OpenTTD cria apenas
+ * DOIS templates genericos com restricoes (Concepts C++20):
+ * 1. `requires std::is_enum_v<E>`: formata qualquer `enum` ou `enum class`
+ *    convertendo-o para seu inteiro subjacente (`std::underlying_type_t<E>`).
+ * 2. `template <ConvertibleThroughBase T>`: formata qualquer `StrongType` ou
+ *    `BaseBitSet` delegando ao formatador de `T::BaseType` via `t.base()`.
+ *
+ * Por fim, `format_append` usa `fmt::format_to(std::back_inserter(out), ...)`
+ * para anexar texto formatado direto ao fim de uma `std::string` existente sem
+ * alocar uma string temporaria intermediaria.
+ */
 #include "../3rdparty/fmt/format.h"
 #include "convertible_through_base.hpp"
 

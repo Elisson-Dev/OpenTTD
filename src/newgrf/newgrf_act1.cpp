@@ -15,6 +15,20 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - ACTION 0x01: CONJUNTOS DE SPRITES E PIPELINE DE 6 ESTAGIOS]
+ * A Action 0x01 marca o inicio de um bloco de sprites reais no arquivo NewGRF,
+ * agrupados em conjuntos (sprite sets) com varias direcoes/vistas por conjunto.
+ * - Pipeline de 6 fases do carregador NewGRF: diferentemente da Action 0x00,
+ *   GrfActionHandler<0x01> especializa explicitamente os 6 estagios do ciclo de
+ *   vida (FileScan, SafetyScan, LabelScan, Init, Reserve e Activation).
+ * - Por que pular sprites antes da ativacao: nos 5 primeiros estagios, SkipAct1()
+ *   calcula num_sets * num_ents e atribui a _cur_gps.skip_sprites, evitando
+ *   carregar graficos na memoria ate que o GRF seja de fato ativado em Activation().
+ * - Formato basico vs. estendido: quando num_sets == 0 e buf.HasData(3), o parser
+ *   ativa o formato estendido usando ReadExtendedByte() para suportar mais de 255
+ *   conjuntos; na ativacao, NewSpriteSet() registra e carrega cada sprite em loop.
+ */
+
 /* Action 0x01 */
 static void NewSpriteSet(ByteReader &buf)
 {

@@ -14,6 +14,19 @@
 #include "tcp.h"
 #include "packet.h"
 
+/* [ESTUDO - PROTOCOLO TURN (RELAY) E HANDOFF DE SOCKET PARA O JOGO]
+ * Arquitetura: Especifica o protocolo PacketTurnType e a classe base polimorfica
+ * NetworkTurnSocketHandler, ultima linha de fallback de conectividade quando nem
+ * acesso direto nem STUN conseguem ligar cliente e servidor atras de NAT.
+ * Padrao de handoff e C++ moderno:
+ * - Apos o cliente/servidor enviar ClientConnect com o token do Game Coordinator
+ *   e receber ServerConnected (com o hostname do par para checar banimentos),
+ *   o socket TCP subjacente e transferido (handoff) para o protocolo de jogo.
+ * - Usa enum class : uint8_t para estabilidade binaria, especializacao de type
+ *   trait IsEnumPacketType<PacketTurnType> e metodos virtuais protegidos para
+ *   separar o comportamento das subclasses de cliente e servidor.
+ */
+
 /**
  * Enum with all types of TCP TURN packets.
  * @important The order MUST not be changed.

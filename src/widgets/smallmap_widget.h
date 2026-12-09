@@ -10,6 +10,19 @@
 #ifndef WIDGETS_SMALLMAP_WIDGET_H
 #define WIDGETS_SMALLMAP_WIDGET_H
 
+/* [ESTUDO - CONTRATO DE CAMADAS E LEGENDA DO MINIMAPA]
+ * Define os identificadores (WidgetID) da SmallMapWindow, que renderiza uma
+ * visao geral interativa de todo o mapa em multiplas camadas tematicas.
+ * - Modos de visualizacao mutuamente exclusivos: sete botoes (`CONTOUR`,
+ *   `VEHICLES`, `INDUSTRIES`, `LINKSTATS`, `ROUTES`, `VEGETATION`, `OWNERS`)
+ *   selecionam a estrategia de renderizacao do painel `WID_SM_MAP` e o
+ *   conteudo correspondente no painel inferior `WID_SM_LEGEND`.
+ * - Controles condicionais por modo: `WID_SM_SELECT_BUTTONS` e
+ *   `WID_SM_SHOW_IND_NAMES_SEL` funcionam como seletores (NWID_SELECTION)
+ *   para mostrar ou ocultar botoes especificos de certas camadas (como
+ *   habilitar/desabilitar itens da legenda ou exibir nomes de industrias).
+ */
+
 /** Widgets of the #SmallMapWindow class. */
 enum SmallMapWidgets : WidgetID {
 	WID_SM_CAPTION,        ///< Caption of the window.

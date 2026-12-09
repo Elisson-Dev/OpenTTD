@@ -20,6 +20,21 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - ALGORITMOS STL/RANGES, RAII EM ARQUIVOS E COMPATIBILIDADE BINARIA]
+ * Gerencia o ranking de pontuacoes (HighScoresTable), titulos de desempenho e
+ * persistencia em disco. Excelente amostra de C++20 combinado a codigo legado:
+ * - Insercao ordenada sem alocacao extra em SaveHighScoreValue: usa
+ *   std::ranges::find_if (C++20) com lambda, std::move_backward para deslocar
+ *   o bloco de elementos com semantica de movimento e std::distance para obter
+ *   o indice final.
+ * - Ranking multiplayer com std::ranges::sort e std::fill para zerar a tabela.
+ * - E/S segura com RAII: FileHandle::Open retorna um opcional (has_value())
+ *   que fecha o arquivo automaticamente ao sair do escopo.
+ * - Leitura defensiva e retrocompatibilidade: dimensiona o buffer pelo tipo
+ *   (std::numeric_limits<decltype(name_length)>::max() + 1), ignora os 2 bytes
+ *   legados do antigo titulo via fseek e higieniza o texto com StrMakeValid().
+ */
+
 HighScoresTable _highscore_table; ///< Table with all the high scores.
 std::string _highscore_file; ///< The file to store the highscore data in.
 

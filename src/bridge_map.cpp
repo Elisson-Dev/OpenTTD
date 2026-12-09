@@ -15,6 +15,17 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - TRAVESSIA DE MAPA POR DELTA, COMPACTACAO E STRUCTURED BINDINGS]
+ * Para manter baixo o consumo de memoria do array de tiles do mapa, os tiles
+ * intermediarios sob uma ponte nao armazenam ponteiros nem IDs das cabeceiras:
+ * eles guardam apenas o eixo (`Axis`) da ponte acima.
+ * Por isso, `GetBridgeEnd` percorre linearmente o mapa somando o deslocamento
+ * `TileIndexDiff delta = TileOffsByDiagDir(dir)` em um laco `do...while` ate
+ * encontrar a rampa oposta (`IsBridgeTile` com direcao invertida), base para
+ * `GetNorthernBridgeEnd`, `GetSouthernBridgeEnd` e `GetOtherBridgeEnd`.
+ * Em `GetBridgeHeight`, o structured binding `auto [tileh, h] = GetTileSlopeZ(t)`
+ * (C++17) desempacota inclinacao e altitude do terreno para somar fundacao e rampa.
+ */
 
 /**
  * Finds the end of a bridge in the specified direction starting at a middle tile

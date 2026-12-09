@@ -7,6 +7,20 @@
 
 /** @file midifile.hpp Parser for standard MIDI files. */
 
+/*
+ * [ESTUDO - FORMATOS MULTIMÍDIA: O que é MIDI vs Áudio PCM?]
+ * Diferente de WAV/MP3/Opus (que armazenam a onda sonora gravada), um arquivo
+ * **MIDI** (SMF — *Standard MIDI File*) é como uma **partitura digital**:
+ * guarda instruções minúsculas do tipo "no instante T, toque a nota Dó4 no
+ * instrumento Piano com intensidade 90". Por isso uma trilha inteira ocupa
+ * apenas alguns kilobytes!
+ *
+ * A `struct MidiFile` unifica arquivos MIDI multipistas (ou o formato legado
+ * MPS `.gm` do Transport Tycoon) em uma única linha do tempo ordenada de
+ * eventos (`std::vector<DataBlock> blocks`), facilitando a reprodução em
+ * qualquer driver de música (`FluidSynth`, `ALSA`, `CoreAudio`, etc.).
+ */
+
 #ifndef MUSIC_MIDIFILE_HPP
 #define MUSIC_MIDIFILE_HPP
 
@@ -15,6 +29,18 @@
 
 struct MusicSongInfo;
 
+/*
+ * [ESTUDO - ESTRUTURA DE DADOS: Linha do Tempo Dupla (Ticks Musicais vs Microssegundos)]
+ * Em música MIDI, o tempo é medido em **ticks musicais** relativos ao andamento
+ * (`tickdiv` = ticks por semínima / *quarter note*). Se o andamento da música
+ * acelera ou desacelera (`TempoChange`), a duração em segundos de cada tick muda!
+ *
+ * Por isso `DataBlock` pré-calcula e armazena AMBOS os relógios:
+ * - `ticktime` (`uint32_t`): posição musical original na partitura;
+ * - `realtime` (`int64_t`): instante exato em **microssegundos** desde o início
+ *   da faixa — permitindo que o player de música apenas compare o relógio real
+ *   e dispare os bytes `data` no momento exato!
+ */
 struct MidiFile {
 	struct DataBlock {
 		uint32_t ticktime; ///< tick number since start of file this block should be triggered at

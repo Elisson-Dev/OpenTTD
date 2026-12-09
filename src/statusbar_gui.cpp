@@ -36,6 +36,22 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - BARRA DE STATUS, RAII DE CLIPPING E TIMERS]
+ * Implementa a barra inferior permanente do jogo (`StatusBarWindow`), responsável
+ * por exibir a data do calendário, o saldo da empresa local, avisos de pausa ou
+ * salvamento e o letreiro rolante de notícias (ticker) com alerta de leitura.
+ * Recursos de C++ e padrões de arquitetura em destaque:
+ * 1. RAII com `AutoRestoreBackup dpi_backup(_cur_dpi, &tmp_dpi)`: em
+ *    `DrawScrollingStatusText`, substitui temporariamente a região de recorte
+ *    (`DrawPixelInfo`) para o texto rolar dentro do widget sem vazar; ao sair do
+ *    escopo, o destrutor restaura `_cur_dpi` automaticamente.
+ * 2. Herança polimórfica de `Window`: métodos virtuais marcados com `override`
+ *    (`UpdateWidgetSize`, `DrawWidget`) calculam larguras dinâmicas e desenham
+ *    cada seção com suporte a idiomas LTR e RTL (`TD_RTL`).
+ * 3. `std::chrono::milliseconds` em `static constexpr auto REMINDER_START`:
+ *    expressa durações de interface com segurança de tipos em tempo de compilação.
+ */
+
 static bool DrawScrollingStatusText(const NewsItem &ni, int scroll_pos, int left, int right, int top, int bottom)
 {
 	/* Replace newlines and the likes with spaces. */

@@ -10,6 +10,18 @@
 #ifndef SIGNATURE_H
 #define SIGNATURE_H
 
+/* [ESTUDO - FACHADA MINIMA E ENCAPSULAMENTO DE DEPENDENCIAS (INFORMATION HIDING)]
+ * Este cabecalho expoe apenas a funcao `ValidateSignatureFile`, servindo como fachada
+ * simples para todo o subsistema de validacao criptografica implementado em `signature.cpp`.
+ *
+ * Boas praticas arquiteturais de C++ ilustradas aqui:
+ * - Ocultacao de informacao (Compilation Firewall): nenhum cabecalho de terceiros
+ *   (`monocypher`, `nlohmann::json`) vaza para quem inclui `signature.h`, reduzindo o
+ *   acoplamento e acelerando a compilacao do projeto inteiro.
+ * - Passagem por referencia constante (`const std::string &filename`): evita copiar o
+ *   caminho do arquivo, enquanto o retorno `bool` entrega um contrato direto de validacao.
+ */
+
 bool ValidateSignatureFile(const std::string &filename);
 
 #endif /* SIGNATURE_H */

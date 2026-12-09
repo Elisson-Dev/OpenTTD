@@ -22,6 +22,23 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - BANCO DE SONS, LAZY LOADING E INTEGRACAO COM O MIXER]
+ * Este arquivo coordena a carga e reproducao dos efeitos sonoros do jogo,
+ * conectando os bancos de som do baseset (e substituicoes via NewGRF) aos
+ * canais de audio do mixer (`MxAllocateChannel`, `MxActivateChannel`).
+ *
+ * Destaques de C++ e Arquitetura:
+ * - Lazy Loading (carregamento sob demanda): `OpenBankFile` le apenas os
+ *   deslocamentos e tamanhos no arquivo binario; os dados PCM reais so sao
+ *   decodificados em `SetBankSource` na primeira vez que o som e tocado.
+ * - Ciclo de vida com ponteiros inteligentes: o `static std::unique_ptr` mantem
+ *   o `RandomAccessFile` vivo durante a partida, enquanto o mixer compartilha
+ *   os buffers via `shared_ptr`, permitindo trocar o soundset em tempo real sem
+ *   invalidar sons que ainda estejam tocando.
+ * - `constexpr EnumIndexArray`: tabela de atenuacao por `ZoomLevel` avaliada em
+ *   tempo de compilacao, combinando seguranca de tipos com custo zero em runtime.
+ */
+
 static std::array<SoundEntry, ORIGINAL_SAMPLE_COUNT> _original_sounds;
 
 static void OpenBankFile(const std::string &filename)

@@ -7,12 +7,35 @@
 
 /** @file yapf_node.hpp Node in the pathfinder's graph. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO: O GRAFO DO ALGORITMO A*]
+ * Em um algoritmo A* simples de labirinto, cada nó (vértice) é só uma coordenada `(x, y)`.
+ * Em um simulador de transportes como o OpenTTD, isso NÃO basta: um trem chegando a um cruzamento
+ * vindo do Norte tem saídas completamente diferentes de um trem chegando ao MESMO tile vindo do Leste!
+ *
+ * Por isso cada nó do grafo é identificado por uma **Chave** (`Key`) combinando tile + direção:
+ * - `CYapfNodeKeyExitDir`: `(tile, exitdir)` — suficiente para estradas e navios.
+ * - `CYapfNodeKeyTrackDir`: `(tile, Trackdir)` — necessário quando a pista exata dentro do tile importa.
+ *
+ * E cada nó (`CYapfNodeT`) armazena os dois valores clássicos da fórmula do A*:
+ *   `f(n) = g(n) + h(n)`
+ * - `cost`     -> `g(n)`: custo real percorrido desde o início até este nó.
+ * - `estimate` -> `f(n)`: `g(n) + h(n)` (custo real + estimativa heurística até o destino).
+ * - `parent`   -> ponteiro para o nó anterior, usado para reconstruir a rota quando chegamos ao destino!
+ */
 #ifndef YAPF_NODE_HPP
 #define YAPF_NODE_HPP
 
 #include "../../track_func.h"
 #include "../../misc/dbg_helpers.h"
 
+/*
+ * [ESTUDO - FUNÇÃO HASH COMPACTA COM DESLOCAMENTO DE BITS (<< E |)]
+ * `CalcHash()` empacota o índice do tile e a direção em um único inteiro para a tabela hash:
+ * - Existem 4 `DiagDirection` (cabem em 2 bits: 0..3) -> `(tile << 2) | exitdir`.
+ * - Existem até 14 `Trackdir` (cabem em 4 bits: 0..15) -> `(tile << 4) | td`.
+ * Isso gera chaves praticamente livres de colisão em apenas 2 instruções de CPU!
+ */
 /** Yapf Node Key that evaluates hash from (and compares) tile & exit dir. */
 struct CYapfNodeKeyExitDir {
 	TileIndex tile;
@@ -119,6 +142,9 @@ struct CYapfNodeT {
 		return this->is_choice;
 	}
 
+	/* [ESTUDO - ORDENAÇÃO NA FILA DE PRIORIDADE]
+	 * O `operator<=>` compara apenas `this->estimate` (`f(n)`). É este operador que a fila de
+	 * prioridade (`CBinaryHeapT`) usa para sempre manter no topo o nó mais promissor (menor `f(n)`)! */
 	/**
 	 * Compare with another instance of this class.
 	 * @param other The other instance.

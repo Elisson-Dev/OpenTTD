@@ -18,6 +18,21 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - DRIVER DE SOM SDL3: AUDIO STREAMS, STACK ALLOC E SUBSISTEMAS]
+ * Papel arquitetural: implementa `SoundDriver_SDL` sobre a API moderna de
+ * streams da SDL3 (`SDL_AudioStream`), compartilhando o mesmo cabecalho
+ * `sdl_s.h` mas selecionado em tempo de compilacao via `#ifdef WITH_SDL3`.
+ * - Callback de audio (`SDLCALL FillAudioStream`): disparado quando o stream
+ *   precisa de dados; usa `SDL_stack_alloc` / `SDL_stack_free` para obter um
+ *   buffer temporario na pilha sem alocar no heap durante o processamento em
+ *   tempo real, mixando `bytes_requested / 4` frames (estereo 16 bits = 4 B).
+ * - Coordenacao entre drivers: verifica `SDL_WasInit(SDL_INIT_VIDEO)` para
+ *   decidir entre `SDL_Init` e `SDL_InitSubSystem`, e no `Stop()` so encerra
+ *   a SDL por completo (`SDL_Quit`) se o driver de video nao estiver ativo.
+ * - C++ moderno: inicializacao agregada `const SDL_AudioSpec spec{ ... }` e
+ *   retorno de erro por `std::optional<std::string_view>` com `SDL_GetError()`.
+ */
+
 /** Factory for the SDL sound driver. */
 static FSoundDriver_SDL iFSoundDriver_SDL;
 

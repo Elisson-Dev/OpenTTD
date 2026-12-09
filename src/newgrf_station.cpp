@@ -32,6 +32,19 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - ESTACOES FERROVIARIAS, BIT-STUFFING (SB) E VARREDURA POR EIXO]
+ * Este arquivo implementa classes, variaveis e resolucao NewGRF de estacoes
+ * ferroviarias e waypoints:
+ * - No topo, especializa e instancia explicitamente o template
+ *   NewGRFClass<StationSpec, StationClassID>, registrando as classes DFLT e WAYP.
+ * - GetPlatformInfo() e um exemplo classico de empacotamento bit a bit
+ *   (bit-stuffing) com SB() (Set Bits): comprime layout, numero de plataformas,
+ *   comprimento e posicao em um unico uint32_t, suportando tanto coordenadas
+ *   absolutas (.TNLcCpP) quanto centralizadas com sinal em 4 bits (Clamp -8..7).
+ * - GetRailTileArea() e FindRailStationEnd() percorrem tiles contiguos ao longo
+ *   do eixo da estacao (TileOffsByAxis / TileAdd) para calcular plataformas
+ *   continuas e delimitar areas de disparo de animacao/randomizacao.
+ */
 
 template <>
 /* static */ void StationClass::InsertDefaults()

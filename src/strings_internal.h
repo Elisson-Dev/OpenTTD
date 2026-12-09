@@ -10,6 +10,22 @@
 #ifndef STRINGS_INTERNAL_H
 #define STRINGS_INTERNAL_H
 
+/*
+ * [ESTUDO - `StringParameters`: `std::span::subspan`, `std::visit` E CONCEPTS C++20]
+ * `StringParameters` gerencia o cursor de argumentos durante a formatacao
+ * recursiva de strings traduzidas (uma string pode incluir outra substring que
+ * consome apenas uma fatia dos argumentos do pai).
+ *
+ * Conceitos C++ modernos demonstrados aqui:
+ * - `parent.parameters.subspan(parent.offset, size)`: cria uma janela (view)
+ *   sem copia sobre uma fatia dos parametros do pai, com custo O(1).
+ * - `std::visit(visitor{}, param.data)`: extrai com seguranca inteiros ou
+ *   `std::string_view` do `std::variant`, lancando `std::out_of_range` se o
+ *   tipo real nao bater com o esperado.
+ * - `SetParam(size_t n, ConvertibleThroughBase auto v)` (C++20 Abbreviated
+ *   Function Template): aceita qualquer ID forte (`TownID`, `CompanyID`, etc.)
+ *   e converte automaticamente via `v.base()`.
+ */
 #include "strings_type.h"
 #include "core/string_builder.hpp"
 #include "core/string_consumer.hpp"

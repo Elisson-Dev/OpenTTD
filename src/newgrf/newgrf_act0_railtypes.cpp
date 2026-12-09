@@ -16,6 +16,20 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - ACTION 0 DE TIPOS DE TRILHO E PIPELINE RESERVE + ACTIVATION]
+ * Este arquivo demonstra o ciclo completo de duas etapas da Action 0x00 para
+ * GrfSpecFeature::RailTypes, especializando tanto Reserve() quanto Activation().
+ * - Por que duas fases: em RailTypeReserveInfo(), os rotulos (prop 0x08) e
+ *   rotulos alternativos (prop 0x1D) reservam slots no mapa railtype_map antes
+ *   que qualquer GRF tente resolver compatibilidades; em RailTypeChangeInfo(),
+ *   esses mesmos campos sao pulados enquanto as demais propriedades sao aplicadas.
+ * - Compatibilidade incremental com [[fallthrough]]: listas de trilhos eletrificados
+ *   (0x0F) caem intencionalmente ([[fallthrough]], C++17) para o caso 0x0E, pois
+ *   um trilho que fornece energia a um trem e automaticamente compativel com ele.
+ * - Compatibilidade retroativa: versoes de GRF < 8 copiam a legenda da barra de
+ *   ferramentas (0x09) tambem para o nome do tipo de trilho.
+ */
+
 /**
  * Define properties for railtypes
  * @param first Local ID of the first railtype.

@@ -10,6 +10,19 @@
 #ifndef WIDGETS_LEAGUE_WIDGET_H
 #define WIDGETS_LEAGUE_WIDGET_H
 
+/* [ESTUDO - TABELAS DE LIGA NATIVAS VS. CONTROLADAS POR GAME SCRIPT]
+ * Este cabeçalho define os contratos de duas janelas de classificação:
+ * `PerformanceLeagueWindow` (tabela clássica de desempenho das empresas) e
+ * `ScriptLeagueWindow` (tabelas de liga personalizadas criadas por Game Scripts).
+ *
+ * Note o contraste arquitetural entre os dois `enum : WidgetID`: enquanto a
+ * tabela nativa expõe apenas `WID_PLT_BACKGROUND` (pois seu título é fixo e
+ * desenhado diretamente pela especificação da janela), a tabela de script
+ * declara explicitamente `WID_SLT_CAPTION` para permitir atualização dinâmica
+ * do título fornecido pelo script em tempo de execução, mantendo o corpo da
+ * tabela renderizado por desenho customizado em `WID_SLT_BACKGROUND`.
+ */
+
 /** Widget of the #PerformanceLeagueWindow class. */
 enum PerformanceLeagueWidgets : WidgetID {
 	WID_PLT_BACKGROUND, ///< Background of the window.

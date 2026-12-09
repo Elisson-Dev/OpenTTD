@@ -13,6 +13,23 @@
 #include "../../string_func.h"
 #include "../../company_type.h"
 
+/* [ESTUDO - CLASSE BASE DE CONTROLADOR DE SCRIPTS E TRUQUE DE DOXYGEN]
+ * Todo AI ou Game Script em Squirrel herda de ScriptController, que define o
+ * ciclo de vida (criação, Load, Start, Save), o controle de ticks/operações
+ * por turno e a importação de bibliotecas reutilizáveis.
+ *
+ * Recursos de C++ e padrões notáveis neste cabeçalho:
+ * - Declarações friend (AIScanner, ScriptInstance): concedem acesso restrito
+ *   aos membros privados (ticks, loaded_library) apenas às classes do motor
+ *   responsáveis por agendar e inspecionar o script.
+ * - Compilação condicional #ifndef DOXYGEN_API: o compilador C++ vê apenas o
+ *   construtor real, enquanto o Doxygen processa o bloco #else (Start, Save,
+ *   Load com o pseudo-tipo Squirrel "table") para gerar a documentação da API.
+ * - std::map com comparador customizado (CaseInsensitiveComparator): armazena
+ *   bibliotecas importadas em uma árvore ordenada sem diferenciar maiúsculas de
+ *   minúsculas.
+ */
+
 /**
  * The Controller, the class each Script should extend. It creates the Script,
  *  makes sure the logic kicks in correctly, and that #GetTick() has a valid

@@ -27,6 +27,18 @@
 #include <smmintrin.h>
 #endif
 
+/* [ESTUDO - INTRINSECOS SIMD (SSE2/SSSE3/SSE4.1), ALIGNAS(16) E UNION VETORIAL]
+ * Instrucoes SIMD (Single Instruction, Multiple Data) permitem que a CPU processe varios
+ * pixels de uma so vez dentro de registradores vetoriais de 128 bits (__m128i). Este
+ * cabecalho inclui o header de intrinsecos conforme SSE_VERSION (emmintrin = SSE2,
+ * tmmintrin = SSSE3, smmintrin = SSE4.1) e e compilado varias vezes para gerar variantes.
+ * - union alignas(16) um128i: a diretiva alignas(16) (C++11) forca o endereco na memoria a
+ *   ser multiplo de 16 bytes (exigencia de alinhamento para cargas vetoriais rapidas).
+ *   A union permite inspecionar o mesmo bloco de 128 bits como __m128i, 16 bytes (uint8_t),
+ *   8 inteiros de 16 bits, 4 pixels RGBA de 32 bits (uint32_t) ou 2 inteiros de 64 bits.
+ * - As macros _mm_setr_epi8 / _mm_setr_epi16 definem mascaras constantes de embaralhamento
+ *   (shuffle) e filtragem para extrair canais de alfa, brilho e transparencia em paralelo.
+ */
 #define META_LENGTH 2 ///< Number of uint32_t inserted before each line of pixels in a sprite.
 #define MARGIN_NORMAL_THRESHOLD (zoom == ZoomLevel::Out8x ? 8 : 4) ///< Minimum width to use margins with BlitterMode::Normal.
 #define MARGIN_REMAP_THRESHOLD 4 ///< Minimum width to use margins with BlitterMode::ColourRemap.

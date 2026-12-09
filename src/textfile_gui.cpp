@@ -38,6 +38,17 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - VISUALIZADOR DE TEXTOS/MARKDOWN, REFLOW INCREMENTAL E C++20]
+ * TextfileWindow implementa o leitor embutido de READMEs, changelogs e licencas
+ * (inclusive comprimidos com zlib/liblzma via compilacao condicional). A interface
+ * e declarada em tempo de compilacao por std::initializer_list<NWidgetPart>, com
+ * inicializacao em duas fases (ConstructWindow separada do construtor) para que
+ * subclasses configurem dados antes de montar a arvore de widgets. Para manter a
+ * GUI responsiva em arquivos grandes, ReflowContent usa AlternatingView para
+ * quebrar linhas gradualmente a partir da posicao atual do scroll. Ja o suporte
+ * a Markdown combina std::regex (com flag optimize) e ClassifyHyperlink usando
+ * std::string::starts_with (C++20) e verificacao de confianca (trusted).
+ */
 /** Widgets for the textfile window. */
 static constexpr std::initializer_list<NWidgetPart> _nested_textfile_widgets = {
 	NWidget(NWID_HORIZONTAL),

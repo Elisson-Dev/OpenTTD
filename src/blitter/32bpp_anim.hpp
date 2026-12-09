@@ -12,6 +12,16 @@
 
 #include "32bpp_optimized.hpp"
 
+/* [ESTUDO - BUFFER DE ANIMACAO DE PALETA E ARITMETICA DE PONTEIROS COM PITCH]
+ * No modo classico de 8bpp, animar agua, luzes e fogo era trivial: bastava rotacionar cores
+ * na tabela de paleta. Em 32bpp, cada pixel ja guarda sua cor RGB final na tela, entao o
+ * Blitter_32bppAnim mantem um buffer paralelo (anim_buf) com os indices de paleta originais
+ * para saber quais pixels precisam ser recoloridos a cada quadro.
+ * - ScreenToAnimationBuffer<T>: converte um ponteiro da tela (video) no ponteiro equivalente
+ *   em anim_buf usando aritmetica de ponteiros (ptrdiff_t). Como linhas na memoria podem ter
+ *   preenchimento extra no fim para alinhamento (pitch != largura), a funcao decompoe o
+ *   deslocamento em linha (/) e coluna (%) quando os pitches diferem.
+ */
 /**
  * Converts video buffer pointer into the animation buffer pointer.
  * @param video The video buffer's pointer.
@@ -75,6 +85,17 @@ public:
 		return this->palette.palette[index];
 	}
 
+	/* [ESTUDO - RAII COM UNIQUE_PTR[], ESCOPO GLOBAL :: E PADRAO FACTORY]
+	 * - std::unique_ptr<uint16_t[]> anim_alloc gerencia automaticamente a memoria do buffer
+	 *   de animacao (RAII: libera com delete[] ao destruir o blitter), enquanto 'anim_buf'
+	 *   aponta para o primeiro endereco alinhado em 16 bytes dentro dessa alocacao.
+	 * - ::ScreenToAnimationBuffer usa o operador de resolucao de escopo global '::' para
+	 *   chamar a funcao livre do topo do arquivo sem entrar em recursao infinita consigo mesma.
+	 * - template <BlitterMode mode> void Draw(...): gera uma versao especializada do loop de
+	 *   desenho para cada modo (Normal, Transparent, ColourRemap), removendo branches internos.
+	 * - Abaixo, FBlitter_32bppAnim implementa o padrao Factory, registrando o blitter por nome
+	 *   e criando instancias com std::make_unique<Blitter_32bppAnim>().
+	 */
 	/**
 	 * Converts video buffer pointer into the animation buffer pointer.
 	 * @param video The video buffer's pointer.

@@ -12,6 +12,17 @@
 
 #include "../script/script_info.hpp"
 
+/* [ESTUDO - HERANCA DE SCRIPTINFO, ARRAY CONSTEXPR DE STRING_VIEW E CONST-CORRECTNESS]
+ * Este cabeçalho declara `GameInfo` e `GameLibrary` como subclasses de `ScriptInfo`,
+ * guardando os metadados estáticos de um GameScript e de suas bibliotecas auxiliares.
+ * - `static constexpr std::string_view ApiVersions[]{ ... }` (C++17): define uma
+ *   tabela imutável em tempo de compilação (inline por padrão) listando todas as
+ *   versões suportadas da API GS desde a 1.2, sem qualquer alocação dinâmica na heap.
+ * - Contratos virtuais e getters sem cópia: `IsDeveloperOnly() const override`
+ *   sobrescreve a base de forma verificada pelo compilador, enquanto `GetAPIVersion()`
+ *   e `GetCategory()` retornam `const std::string &` preservando const-correctness.
+ */
+
 /** All static information from an Game like name, version, etc. */
 class GameInfo : public ScriptInfo {
 public:

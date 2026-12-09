@@ -13,6 +13,19 @@
 #include "os_abstraction.h"
 #include "tcp.h"
 
+/* [ESTUDO - ESPECIFICACAO DE PROTOCOLO, TYPE TRAITS E ENUMBITSET]
+ * Arquitetura: Define o contrato binario e a classe base polimorfica
+ * NetworkAdminSocketHandler (derivada de NetworkTCPSocketHandler) para a rede
+ * administrativa do OpenTTD, separando pacotes do cliente admin (0..) e do servidor (100..).
+ * Recursos de C++ moderno:
+ * - enum class com tipo subjacente explicito (uint8_t) garante tamanho fixo no fio
+ *   e seguranca de tipos; novos valores sao apenas anexados para manter retrocompatibilidade.
+ * - Especializacao de template (type trait) IsEnumPacketType<PacketAdminType> sinaliza
+ *   em tempo de compilacao que este enum pode ser usado com seguranca ao criar Packets.
+ * - EnumBitSet<AdminUpdateFrequency, uint8_t> substitui mascaras de bits brutas por
+ *   um conjunto fortemente tipado; metodos virtuais definem os ganchos de cada pacote.
+ */
+
 /**
  * Enum with types of TCP packets specific to the admin network.
  * This protocol may only be extended to ensure stability.

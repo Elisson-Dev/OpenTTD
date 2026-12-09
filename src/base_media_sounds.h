@@ -12,6 +12,18 @@
 
 #include "base_media_base.h"
 
+/* [ESTUDO - ESPECIALIZACAO DE TRAITS, CRTP E STATIC INLINE (C++17)]
+ * Este cabecalho demonstra tres idiomas modernos de C++ usados na arquitetura de
+ * conjuntos de midia do OpenTTD:
+ * 1) Especializacao completa de template (`template <> struct BaseSetTraits<struct SoundsSet>`)
+ *    com forward declaration inline (`struct SoundsSet`), definindo metadados em
+ *    tempo de compilacao (`static constexpr` e `std::string_view`).
+ * 2) CRTP (`struct SoundsSet : BaseSet<SoundsSet>`), permitindo que a classe base
+ *    `BaseSet` acesse estaticamente os traits de `SoundsSet` sem polimorfismo virtual.
+ * 3) `static inline std::string ini_set;` (C++17), que define a variavel estatica
+ *    diretamente no cabecalho respeitando a Regra de Definicao Unica (ODR), sem
+ *    precisar de uma definicao duplicada em arquivo `.cpp`.
+ */
 /** Instantiation of BaseSetTraits for a SoundsSet. */
 template <> struct BaseSetTraits<struct SoundsSet> {
 	static constexpr size_t num_files = 1; ///< Number of files in a sound set.

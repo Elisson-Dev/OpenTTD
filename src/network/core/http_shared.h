@@ -16,6 +16,20 @@
 #include <mutex>
 #include <vector>
 
+/* [ESTUDO - FILA THREAD-SAFE E PRODUTOR-CONSUMIDOR PARA HTTP]
+ * Arquitetura: HTTPThreadSafeCallback atua como uma ponte segura entre threads
+ * (padrao Adapter + Produtor-Consumidor) entre backends HTTP assincronos
+ * (WinHTTP, libcurl, etc.) e a Game Thread principal do OpenTTD.
+ * C++ moderno:
+ * - std::mutex + std::lock_guard (RAII) garantem exclusao mutua na fila
+ *   std::vector<Callback> sem risco de esquecer o unlock em excecoes/retornos.
+ * - std::unique_ptr<char[]> com std::move transfere posse (move semantics) dos
+ *   buffers de bytes entre threads sem copias desnecessarias na memoria.
+ * - std::condition_variable com std::unique_lock e loop while protege contra
+ *   despertares espurios (spurious wakeups) em WaitTillEmptyOrCondition<T>.
+ * - std::atomic<bool> permite sinalizar cancelamento sem lock pesado.
+ */
+
 /** Converts a HTTPCallback to a Thread-Safe variant. */
 class HTTPThreadSafeCallback {
 private:

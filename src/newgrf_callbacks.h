@@ -7,6 +7,24 @@
 
 /** @file newgrf_callbacks.h Callbacks that NewGRFs could implement. */
 
+/*
+ * [ESTUDO - ARQUITETURA: Pontos de Extensão (Callbacks) para Mods]
+ * Como um mod NewGRF altera não apenas desenhos (sprites), mas REGRAS DO JOGO —
+ * como o comprimento de um vagão, o lucro de uma carga, a produção mensal de uma
+ * fábrica ou o som emitido por uma locomotiva — sem recompilar o código C++?
+ *
+ * A resposta é o sistema de **Callbacks (Ganchos / Hooks)**:
+ * Em momentos-chave da simulação, o OpenTTD pergunta ao NewGRF passando um
+ * código `CallbackID` (como `CBID_VEHICLE_LENGTH` ou `CBID_CARGO_PROFIT_CALC`).
+ * O NewGRF avalia sua árvore de decisão (`SpriteGroup`, em `newgrf_spritegroup.h`)
+ * e devolve um número inteiro de 8 ou 15 bits com a resposta customizada!
+ *
+ * Para manter a simulação ultrarrápida, cada entidade guarda uma **máscara de
+ * bits** (veja `*CallbackMasks` na metade inferior deste arquivo): antes de
+ * rodar o interpretador NewGRF, o jogo testa 1 único bit para saber se o mod
+ * realmente pediu para ser consultado naquele evento.
+ */
+
 #ifndef NEWGRF_CALLBACKS_H
 #define NEWGRF_CALLBACKS_H
 
@@ -295,6 +313,14 @@ enum CallbackID : uint16_t {
 	CBID_VEHICLE_CUSTOM_REFIT            = 0x0163, // 15 bit callback
 };
 
+/*
+ * [ESTUDO - PERFORMANCE: Máscaras de Opt-In (`EnumBitSet`)]
+ * Chamar o avaliador de NewGRF para todo veículo e todo tile a cada tick seria
+ * lento. Por isso, durante o carregamento do mod, cada tipo de veículo/estação/
+ * indústria registra em uma máscara de bits (1 ou 2 bytes) quais callbacks ele
+ * implementa. Durante o jogo, testar 1 bit custa ~1 ciclo de CPU; se o bit
+ * estiver desligado, o OpenTTD pula direto para o comportamento padrão!
+ */
 /**
  * Callback masks for vehicles, indicates which callbacks are used by a vehicle.
  * Some callbacks are always used and don't have a mask.
@@ -453,6 +479,13 @@ enum class AirportTileCallbackMask : uint8_t {
 /** Bitset of \c AirportTileCallbackMask elements. */
 using AirportTileCallbackMasks = EnumBitSet<AirportTileCallbackMask, uint8_t>;
 
+/*
+ * [ESTUDO - FALLBACK SEGURO: Valor Sentinela `CALLBACK_FAILED`]
+ * Como callbacks NewGRF retornam valores de até 15 bits (`0x0000`..`0x7FFF`), o
+ * valor `0xFFFF` (`CALLBACK_FAILED`) nunca colide com um resultado válido.
+ * Sempre que um callback falha ou decide não interferir, ele devolve
+ * `CALLBACK_FAILED` e o código C++ executa tranquilamente a regra padrão do jogo.
+ */
 /**
  * Different values for Callback result evaluations
  */

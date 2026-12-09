@@ -17,6 +17,20 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - WIDGET SLIDER, GEOMETRIA 2D, RTL E STD::OPTIONAL]
+ * Este arquivo implementa o desenho (`DrawSliderWidget`) e a interacao de clique
+ * (`ClickSliderWidget`) do controle deslizante horizontal usado em volume e opcoes.
+ *
+ * Conceitos de C++ e engenharia de UI ilustrados:
+ * - `std::array<Point, 3> wedge`: define os 3 vertices da cunha triangular diretamente na
+ *   pilha, e `std::swap(wx1, wx2)` espelha o desenho automaticamente em idiomas RTL.
+ * - Callback com `std::optional<std::string>` (`mark_func`): diferencia claramente entre
+ *   "sem marcacao" (`!has_value()`), "traco sem texto" (`empty()`) e "traco com rotulo".
+ * - Passagem por referencia mutavel (`int &value`) com retorno `bool`: converte o pixel
+ *   clicado em valor limitado por `Clamp`, aplica arredondamento para marcas discretas e
+ *   informa ao chamador apenas quando o valor efetivamente mudou.
+ */
+
 static const int SLIDER_WIDTH = 5; ///< Width of the slider handle.
 
 /**

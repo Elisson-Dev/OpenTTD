@@ -10,6 +10,22 @@
 #ifndef NETWORK_ADMIN_H
 #define NETWORK_ADMIN_H
 
+/*
+ * [ESTUDO - PORTA DE ADMINISTRACAO REMOTA, HERANCA MULTIPLA E `steady_clock`]
+ * Servidores dedicados do OpenTTD expoem uma porta TCP exclusiva ("Admin Port")
+ * para bots externos (ex.: bridges de Discord/IRC, paineis web e estatisticas)
+ * monitorarem eventos do jogo, chat e comandos RCON sem ocupar vaga de jogador.
+ *
+ * Conceitos C++ destacados aqui:
+ * - Heranca multipla combinando 3 responsabilidades ortogonais:
+ *   1) `PoolItem` (alocacao no `NetworkAdminSocketPool`),
+ *   2) `NetworkAdminSocketHandler` (decodificacao de pacotes do protocolo admin),
+ *   3) `TCPListenHandler<...>` (CRTP para aceitar novas conexoes TCP).
+ * - `std::chrono::steady_clock::time_point`: relogio monotonico (nunca volta no
+ *   tempo se o relogio do sistema for ajustado), ideal para medir timeouts.
+ * - `IterateActive()` + functor `ServerNetworkAdminSocketHandlerFilter`: cria
+ *   um iterador filtrado que percorre apenas admins ja autenticados e ativos.
+ */
 #include "network_internal.h"
 #include "core/tcp_listen.h"
 #include "core/tcp_admin.h"

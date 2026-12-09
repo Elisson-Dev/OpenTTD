@@ -50,6 +50,26 @@
  *  - If all fails, Game Coordinator sends GC_CONNECT_FAILED to indicate no connection is possible.
  */
 
+/* [ESTUDO - GAME COORDINATOR, NAT TRAVERSAL (STUN/TURN) E COMPARADOR TRANSPARENTE]
+ * `ClientNetworkCoordinatorSocketHandler` implementa o protocolo com o
+ * Game Coordinator central do OpenTTD: registra servidores publicos, baixa a
+ * lista de partidas disponiveis e orquestra conexoes por codigo de convite
+ * usando tentativa direta, STUN (furo de NAT) ou relay TURN como fallback.
+ *
+ * Recursos de C++ moderno usados nos membros desta classe:
+ * - `std::map<std::string, ..., std::less<>>` (C++14 — comparador transparente):
+ *   o `std::less<>` (sem argumento de tipo) permite pesquisar no mapa passando
+ *   um `std::string_view` (ex.: `token` ou `invite_code`) SEM alocar uma
+ *   `std::string` temporaria na heap para fazer a busca!
+ * - `std::chrono::steady_clock::time_point` e `static constexpr std::chrono::seconds`:
+ *   `steady_clock` e um relogio monotonico que nunca "volta no tempo" (ao contrario
+ *   do relogio de parede caso o usuario ajuste a hora do SO), sendo ideal para
+ *   medir timeouts (`IDLE_TIMEOUT = 60s`) e intervalos de heartbeat.
+ * - Posse clara de recursos: `std::unique_ptr` para handlers STUN/TURN exclusivos
+ *   deste coordenador e `std::shared_ptr<TCPConnecter>` quando a tentativa de
+ *   conexao TCP precisa ter ciclo de vida compartilhado com callbacks assincronos.
+ */
+
 /** Class for handling the client side of the Game Coordinator connection. */
 class ClientNetworkCoordinatorSocketHandler : public NetworkCoordinatorSocketHandler {
 private:

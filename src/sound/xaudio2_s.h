@@ -12,6 +12,18 @@
 
 #include "sound_driver.hpp"
 
+/* [ESTUDO - CONTRATO DO DRIVER XAUDIO2 E HIERARQUIA DE PRIORIDADES NO WINDOWS]
+ * Papel arquitetural: declara o driver de audio XAudio2 (`SoundDriver_XAudio2`)
+ * e sua fabrica (`FSoundDriver_XAudio2`) para o subsistema de som no Windows.
+ * - Prioridade 10: superior ao Win32 WaveOut (prioridade 9), garantindo que o
+ *   OpenTTD tente inicializar o XAudio2 primeiro em versoes modernas do Windows
+ *   e faca fallback automatico para WaveOut se a DLL ou hardware falhar.
+ * - Sem `MainLoop()`: a entrega de amostras ocorre de forma assincrona pelos
+ *   callbacks internos do motor XAudio2, mantendo o loop principal livre.
+ * - C++ moderno: sobrescrita verificada com `override`, `std::string_view` em
+ *   `GetName()` e instanciacao RAII com `std::make_unique`.
+ */
+
 /** Implementation of the XAudio2 sound driver. */
 class SoundDriver_XAudio2 : public SoundDriver {
 public:

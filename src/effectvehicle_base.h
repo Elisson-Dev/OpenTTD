@@ -10,6 +10,21 @@
 #ifndef EFFECTVEHICLE_BASE_H
 #define EFFECTVEHICLE_BASE_H
 
+/*
+ * [ESTUDO - REUSO ARQUITETURAL: EFEITOS VISUAIS COMO "VEICULOS"]
+ * Por que fumaca, faiscas eletricas, explosoes, tratores de obra e bolhas da
+ * industria herdam de `Vehicle` (via CRTP `SpecializedVehicle`)?
+ * Em vez de criar um segundo sistema inteiro de entidades moveis, o OpenTTD
+ * reaproveita toda a infraestrutura ja otimizada dos veiculos:
+ * - Alocacao rapida no `VehiclePool` (sem `new`/`delete` espalhados).
+ * - Hash espacial de viewport para redesenhar apenas efeitos visiveis na tela.
+ * - Ordenacao de profundidade (Z-order) e atualizacao automatica em `Tick()`.
+ *
+ * O especificador `final` impede novas herancas de `EffectVehicle`, ajudando o
+ * compilador a otimizar chamadas virtuais (devirtualizacao). Os campos
+ * `animation_state` e `animation_substate` formam uma pequena maquina de estados
+ * para controlar quadros e temporizacao da animacao.
+ */
 #include "vehicle_base.h"
 #include "transparency.h"
 

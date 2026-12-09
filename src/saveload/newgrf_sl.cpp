@@ -18,6 +18,19 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - CONFIGURAÇÃO NEWGRF, UNIQUE_PTR E SERIALIZAÇÃO DE ARRAYS]
+ * Este arquivo implementa duas peças-chave da persistência de NewGRFs:
+ * 1) NewGRFMappingChunkHandler::Save/Load: serializa pares (grfid, entity_id,
+ *    substitute_id) para qualquer OverrideManagerBase, com evolução de U8 para U16
+ *    em SaveLoadVersion::ExtendEntityMapping e proteção contra overflow (SlErrorCorrupt).
+ * 2) NGRFChunkHandler (chunk "NGRF"): salva a lista de NewGRFs ativos (ignorando
+ *    estáticos/init-only) com filename, grfid, hash MD5, versão e parâmetros.
+ * - C++ moderno: usa std::make_unique<GRFConfig>() + std::move(c) para transferência
+ *   segura de posse sem vazamentos, std::array + fill(0) + std::copy/assign para
+ *   adaptar o vetor variável de parâmetros ao array fixo do formato em disco, e
+ *   LoadCommon() compartilhado entre Load() e LoadCheck() (pré-visualização).
+ */
+
 /** Save and load the mapping between a spec and the NewGRF it came from. */
 static const SaveLoad _newgrf_mapping_desc[] = {
 	SaveLoad::Variable<VarFileType::Label>("grfid", SLE_OBJECT_ADDRESS(EntityIDMapping, grfid)),

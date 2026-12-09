@@ -7,6 +7,11 @@
 
 /** @file company_func.h Functions related to companies. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO]
+ * Declara as operações financeiras, de posse (`CheckOwnership`) e o controle de qual empresa
+ * está ativa no cliente local versus na simulação.
+ */
 #ifndef COMPANY_FUNC_H
 #define COMPANY_FUNC_H
 
@@ -33,6 +38,15 @@ void SubtractMoneyFromCompanyFract(CompanyID company, const CommandCost &cost);
 CommandCost CheckOwnership(Owner owner, TileIndex tile = {});
 CommandCost CheckTileOwnership(TileIndex tile);
 
+/*
+ * [ESTUDO - DIFERENÇA CRUCIAL: _local_company vs _current_company]
+ * - `_local_company`: a empresa controlada pelo jogador humano NESTE computador (ou `COMPANY_SPECTATOR`).
+ *   Usada pela interface gráfica (quais janelas/erros mostrar e qual cor usar na barra de ferramentas).
+ * - `_current_company`: a empresa que está EXECUTANDO um comando ou rotina da simulação NESTE EXATO INSTANTE
+ *   (pode ser outro jogador no multiplayer, uma IA ou `OWNER_NONE` no `StateGameLoop`).
+ * Por isso `IsLocalCompany()` compara `_local_company == _current_company` — se for falso, sabemos que
+ * aquele erro ou custo pertence a outro jogador e NÃO devemos mostrar um pop-up na tela do jogador local!
+ */
 extern CompanyID _local_company;
 extern CompanyID _current_company;
 

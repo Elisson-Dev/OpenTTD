@@ -10,6 +10,23 @@
 #ifndef WIDGETS_MISC_WIDGET_H
 #define WIDGETS_MISC_WIDGET_H
 
+/* [ESTUDO - DIALOGOS TRANSVERSAIS E REUTILIZACAO DE COMPONENTES DE UI]
+ * Este cabeçalho reúne seis contratos de janelas utilitárias transversais
+ * usadas em quase todos os módulos do OpenTTD: inspeção de terreno (`LandInfo`),
+ * dicas flutuantes (`ToolTips`), créditos (`About`), entrada de texto genérica
+ * (`QueryString`), confirmação binária (`Query`) e leitor de arquivos de texto
+ * (`Textfile`).
+ *
+ * Todos utilizam `enum ... : WidgetID` com prefixos próprios (`WID_LI_`,
+ * `WID_TT_`, `WID_A_`, `WID_QS_`, `WID_Q_`, `WID_TF_`) para coexistir no
+ * escopo global sem colisões.
+ *
+ * Destaque arquitetural para os seletores de visibilidade (`WID_QS_DEFAULT_SEL`,
+ * `WID_QS_MOVE_SEL` e `WID_TF_SEL_JUMPLIST`): permitem reutilizar o mesmo
+ * diálogo parametrizado ocultando botões opcionais ou o sumário de navegação
+ * (`WID_TF_JUMPLIST`) conforme o contexto de chamada.
+ */
+
 /** Widgets of the #LandInfoWindow class. */
 enum LandInfoWidgets : WidgetID {
 	WID_LI_LOCATION, ///< Scroll to location.

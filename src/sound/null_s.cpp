@@ -12,5 +12,18 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - PADRAO NULL OBJECT E REGISTRO ESTATICO DE FABRICA]
+ * Papel arquitetural: registra o driver de som nulo ("null"), usado em
+ * servidores dedicados, ambientes sem placa de audio ou quando o usuario
+ * desativa o som, eliminando verificacoes de ponteiro nulo no resto do motor.
+ * - Registro automatico na inicializacao: declarar `static FSoundDriver_Null`
+ *   executa o construtor da classe base `DriverFactoryBase` antes de `main()`,
+ *   inserindo esta fabrica na lista global de drivers disponiveis.
+ * - Ligacao interna (`static`): restringe a visibilidade do simbolo a esta
+ *   unidade de traducao, evitando conflitos de nomes no linker.
+ * - Convencao do projeto: `stdafx.h` (cabecalho pre-compilado) vem primeiro e
+ *   `safeguards.h` vem por ultimo para bloquear funcoes inseguras da libc.
+ */
+
 /** The factory for the null sound driver. */
 static FSoundDriver_Null iFSoundDriver_Null;

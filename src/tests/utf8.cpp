@@ -15,6 +15,21 @@
 
 #include "../safeguards.h"
 
+/*
+ * [ESTUDO - TESTES DE UNICODE / SEGURANÇA & C++17 LITERAL `""sv`]
+ * Este arquivo valida o iterador `Utf8View` (estudado na Etapa 14 em
+ * `src/core/utf8.hpp`) contra os casos mais traiçoeiros de texto UTF-8:
+ * 1. String vazia (`begin == end`);
+ * 2. **UTF-8 corrompido/inválido (`TEST_CASE("Utf8View - invalid")`)**: garante
+ *    que bytes inválidos (`\xFF`, `\xF0` truncado, continuações extras `\x80`)
+ *    nunca travam o iterador — tanto indo para frente (`++it`) quanto voltando
+ *    (`--it`), devolvendo `'?'` com segurança!
+ *    (Curiosidade de sintaxe C++: `"\x80""a"` separa em duas aspas adjacentes
+ *    porque `"\x80a"` seria lido como o hexadecimal `0x80A`!)
+ * 3. **Literal C++17 `""sv` (`"\u1234a\0b\U00012345"sv`)**: o sufixo `sv` cria
+ *    uma `std::string_view` preservando o byte nulo `\0` no meio da string (uma
+ *    string C normal terminaria ali!), testando inclusive `std::distance` da STL!
+ */
 TEST_CASE("Utf8View - empty")
 {
 	Utf8View view;

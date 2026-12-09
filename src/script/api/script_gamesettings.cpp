@@ -16,6 +16,19 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - METADADOS DE CONFIGURACOES, DOWNCAST SEGURO E SINCRONIA EM REDE]
+ * ScriptGameSettings implementa acesso dinamico as configuracoes do jogo usando
+ * descritores em tempo de execucao (const SettingDesc * via GetSettingFromName).
+ * Apenas configuracoes inteiras sao aceitas: IsIntSetting() valida o tipo antes
+ * do downcast AsIntSetting()->Read(&_settings_game).
+ * Em SetValue(), tres barreiras arquiteturais protegem o estado do jogo:
+ * 1) EnforceDeityOrCompanyModeValid(false) garante contexto de execucao valido;
+ * 2) sd->flags.Test(SettingFlag::NoNetworkSync) bloqueia alterar opcoes locais
+ *    nao sincronizadas em rede;
+ * 3) Clamp<SQInteger>(value, INT32_MIN, INT32_MAX) limita o valor antes de
+ *    despachar Commands::ChangeSetting pelo sistema determinista de comandos.
+ */
+
 /* static */ bool ScriptGameSettings::IsValid(const std::string &setting)
 {
 	const SettingDesc *sd = GetSettingFromName(setting);

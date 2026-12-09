@@ -7,6 +7,18 @@
 
 /** @file factory.hpp Factory to 'query' all available blitters. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO: FÁBRICA COM DETECÇÃO DE HARDWARE (`usable`)]
+ * Assim como `DriverFactoryBase`, `BlitterFactory` usa o padrão **Factory + Auto-registro**:
+ * cada blitter (8bpp, 32bpp, SSE2, SSE4, null) declara uma instância estática de fábrica que se
+ * cadastra no mapa `GetBlitters()` ao iniciar o programa.
+ *
+ * Destaque didático no construtor abaixo: o parâmetro `bool usable = true` permite que blitters
+ * otimizados com instruções vetoriais da CPU (SIMD: SSE2/SSSE3/SSE4.1) testem o processador
+ * em tempo de execução e só se registrem se a máquina realmente suportar aquelas instruções!
+ * E em `SelectBlitter()`, atribuir a `GetActiveBlitter()` (`std::unique_ptr<Blitter>`) destrói
+ * automaticamente o blitter anterior sem vazamento de memória.
+ */
 #ifndef BLITTER_FACTORY_HPP
 #define BLITTER_FACTORY_HPP
 

@@ -18,6 +18,18 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - CICLO DE VIDA DE WAYPOINT, RAII E LIMPEZA DE POOL]
+ * Implementa operacoes centrais da entidade Waypoint (especializacao de BaseStation que engloba
+ * pontos de passagem ferroviarios, rodoviarios e boias maritimas).
+ * - Conversao segura de enum class: DrawWaypointSprite usa to_underlying(Axis::X) para passar o
+ *   valor inteiro subjacente ao fallback StationPickerDrawSprite quando NewGRF nao desenha o tile.
+ * - Invariantes e retorno por valor: GetTileArea retorna um TileArea (usando inicializacao por
+ *   chaves '{this->xy, 1, 1}' para boias) e usa NOT_REACHED() para sinalizar caminhos impossiveis.
+ * - Destrutor deterministico (~Waypoint): verifica CleaningPool() para evitar trabalho desnecessario
+ *   ao descarregar o jogo inteiro; caso contrario, mantem integridade referencial fechando janelas,
+ *   removendo ordens de veiculos (OT_GOTO_WAYPOINT) e retirando o rotulo de _viewport_sign_kdtree.
+ */
+
 /**
  * Draw a waypoint
  * @param x coordinate

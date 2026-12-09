@@ -10,6 +10,21 @@
 #ifndef TRANSPARENCY_H
 #define TRANSPARENCY_H
 
+/*
+ * [ESTUDO - ALGEBRA DE BITSETS EM 3 CAMADAS (TRANSPARENCIA, INVISIBILIDADE E TRAVA)]
+ * Para controlar o que aparece translucido ou oculto no mapa (arvores, casas,
+ * pontes, industrias, catenarias), o OpenTTD mantem 3 mascaras de bits paralelas
+ * do tipo `TransparencyOptions` (`EnumBitSet<TransparencyOption, uint32_t>`):
+ * - `_transparency_opt`: quais camadas estao transparentes.
+ * - `_invisibility_opt`: quais camadas estao completamente invisiveis.
+ * - `_transparency_lock`: quais camadas estao travadas (ignoradas pelo atalho
+ *   global "alternar todas").
+ *
+ * Veja a elegancia em `ResetRestoreAllTransparency()` no final do arquivo:
+ * basta copiar `_transparency_lock`, inverter todos os bits com `Flip()` para
+ * obter a mascara `unlocked`, e usar `Any(unlocked)`, `Set(unlocked)` ou
+ * `Reset(unlocked)` em tempo O(1) — sem nenhum laco `for`!
+ */
 #include "gfx_func.h"
 #include "openttd.h"
 #include "station_type.h"

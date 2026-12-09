@@ -10,6 +10,17 @@
 #ifndef SCREENSHOT_GUI_H
 #define SCREENSHOT_GUI_H
 
+/* [ESTUDO - SEPARACAO ENTRE LOGICA DE CAPTURA E INTERFACE GRAFICA]
+ * Este cabecalho atua como ponte minima entre a barra de ferramentas/motor de
+ * captura (screenshot.cpp) e a janela grafica (screenshot_gui.cpp).
+ * Arquitetura:
+ * - ShowScreenshotWindow() abre a janela interativa de opcoes de captura.
+ * - SetScreenshotWindowVisibility(bool hide) permite ao motor de screenshots
+ *   ocultar temporariamente a propria janela de dialogo antes de copiar o
+ *   framebuffer, mantendo toda a definicao de widgets e WindowDesc privada no
+ *   arquivo .cpp (baixo acoplamento e compilacao rapida).
+ */
+
 void ShowScreenshotWindow();
 void SetScreenshotWindowVisibility(bool hide);
 

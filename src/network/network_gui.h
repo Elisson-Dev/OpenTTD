@@ -15,6 +15,19 @@
 #include "../window_type.h"
 #include "network_type.h"
 
+/* [ESTUDO - INTERFACE GUI DE REDE E SEMÂNTICA DE MOVIMENTO]
+ * Este cabeçalho expõe a fronteira entre a camada de rede e o sistema de janelas (GUI)
+ * do OpenTTD, declarando as funções que abrem diálogos de senha, chat, status de conexão,
+ * lista de servidores, consentimento de relay TURN e pesquisa de telemetria.
+ * - Forward declaration (`class NetworkAuthenticationPasswordRequest;`): evita incluir o
+ *   cabeçalho completo quando só precisamos passar um `std::shared_ptr`, reduzindo acoplamento.
+ * - Passagem moderna em C++17: `ShowNetworkAskRelay` combina `std::string_view` (leitura
+ *   sem cópia) com referências rvalue (`std::string &&`) para transferir propriedade de strings.
+ * - Herança em struct: `NetworkCompanyInfo` herda publicamente de `NetworkCompanyStats`
+ *   (em `struct`, a herança padrão já é `public`) e usa tipos fortes (`Money`, `Year`).
+ * - `enum ... : uint8_t`: fixa o tamanho subjacente do enumerador em 1 byte.
+ */
+
 class NetworkAuthenticationPasswordRequest;
 void ShowNetworkNeedPassword(std::shared_ptr<NetworkAuthenticationPasswordRequest> request);
 void ShowNetworkChatQueryWindow(NetworkChatDestinationType type, int dest);

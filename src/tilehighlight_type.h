@@ -10,6 +10,20 @@
 #ifndef TILEHIGHLIGHT_TYPE_H
 #define TILEHIGHLIGHT_TYPE_H
 
+/*
+ * [ESTUDO - SELECAO DE TILES NO MAPA E DOUBLE-BUFFERING DE ESTADO VISUAL]
+ * `TileHighlightData` controla o cursor branco/azul/vermelho que aparece no
+ * mapa quando o jogador posiciona estacoes, arrasta trilhos (autorail) ou
+ * terraplana terreno.
+ *
+ * Observe o padrao de "estado atual vs proximo estado" (`pos`/`size`/`drawstyle`
+ * vs `new_pos`/`new_size`/`next_drawstyle`): comparando o estado antigo com o
+ * novo a cada movimento do mouse, o jogo marca como "sujas" (dirty) apenas as
+ * regioes que realmente mudaram, evitando redesenhar a tela inteira sem necessidade.
+ * Note tambem o armazenamento de `(window_class, window_number)` em vez de um
+ * ponteiro `Window *`: se a janela for fechada, `GetCallbackWnd()` descobre com
+ * seguranca em vez de sofrer um dangling pointer!
+ */
 #include "core/geometry_type.hpp"
 #include "window_type.h"
 #include "tile_type.h"

@@ -14,6 +14,19 @@
 #include "script_error.hpp"
 #include "../../station_type.h"
 
+/* [ESTUDO - HERANCA DE API (SCRIPTBASESTATION) E ENUM COMO BITSET]
+ * Declara ScriptWaypoint herdando de ScriptBaseStation, espelhando a hierarquia
+ * interna do motor (BaseStation -> Waypoint) na camada de scripting Squirrel.
+ * - Reuso por heranca: ao derivar de ScriptBaseStation em vez de ScriptObject,
+ *   waypoints herdam automaticamente operacoes comuns a estacoes (como nome,
+ *   localizacao e data de construcao), evitando duplicacao de interface.
+ * - Integracao de bitmasks fortes: o enum WaypointType inicializa suas flags
+ *   a partir de ::StationFacilities{...}.base(), mantendo alinhamento exato com
+ *   as constantes internas do jogo sem numeros magicos duplicados.
+ * - Operadores bitwise seguros: a macro DECLARE_ENUM_AS_BIT_SET no fim do
+ *   arquivo habilita operadores de bits (|, &, etc.) tipados em C++ para
+ *   ScriptWaypoint::WaypointType, prevenindo conversoes implicitas a int.
+ */
 /**
  * Class that handles all waypoint related functions.
  * @api ai game

@@ -25,6 +25,22 @@
 
 #include "../safeguards.h"
 
+/*
+ * [ESTUDO - ACTION 0x0D (CÁLCULO DE PARÂMETROS E GRM) COM std::array E std::span]
+ * A Action 0x0D é a "ULA" (unidade lógico-aritmética) da fase de carregamento de NewGRFs:
+ * ela calcula parâmetros dinamicamente, consulta variáveis de ambiente do OpenTTD
+ * (GetPatchVariable) e coordena o GRM (GRF Resource Management), permitindo que vários
+ * NewGRFs reservem IDs de veículos, cargas e sprites de forma cooperativa sem conflitos.
+ *
+ * Conceitos de C++20 e engenharia aplicados neste arquivo:
+ * - Tabelas de posse de tamanho fixo com std::array<GrfID, ...> inicializadas com {} e
+ *   reinicializadas de forma limpa via .fill({}) em ResetGRM();
+ * - Abstração de memória contígua em PerformGRM(std::span<GrfID> grm, ...) (C++20): a mesma
+ *   função opera sobre _grm_engines ou _grm_cargoes sem templates nem ponteiro+tamanho soltos;
+ * - Empacotamento bit a bit em 32 bits para expor dimensões do mapa (caso 0x13: Map::LogX/Y)
+ *   e verificação de segurança no SafetyScan (SafeParamSet chama GRFUnsafe para escritas globais).
+ */
+
 /**
  * Contains the GRF ID of the owner of a vehicle if it has been reserved.
  * GRM for vehicles is only used if dynamic engine allocation is disabled,

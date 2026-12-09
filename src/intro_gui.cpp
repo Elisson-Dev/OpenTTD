@@ -7,6 +7,19 @@
 
 /** @file intro_gui.cpp The main menu GUI. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO: UMA JANELA REAL DO OPENTTD DE PONTA A PONTA]
+ * Este arquivo implementa a tela do Menu Principal (`SelectGameWindow`), unindo tudo que vimos
+ * em `window_gui.h` e `widget_type.h`:
+ * 1. `SelectGameWindow : public Window`: herda de `Window` e sobrescreve `OnInit`, `DrawWidget`,
+ *    `OnResize`, `OnClick` e `OnRealtimeTick`.
+ * 2. `_nested_select_game_widgets`: declara o layout completo dos botões do menu em C++ `constexpr`.
+ * 3. `_select_game_desc`: junta a classe da janela, posição (`WindowPosition::Center`), flag `NoClose`
+ *    e a árvore de widgets em um `WindowDesc`.
+ * 4. No final, `AskExitGame` e `AskExitToGameMenu` fecham o ciclo com `_exit_game` e `_switch_mode`
+ *    que estudamos na Etapa 1 (`src/openttd.cpp`)!
+ */
+
 #include "stdafx.h"
 #include "error.h"
 #include "gui.h"
@@ -92,6 +105,14 @@ struct SelectGameWindow : public Window {
 	uint mouse_idle_time = 0;
 	Point mouse_idle_pos{};
 
+	/*
+	 * [ESTUDO - CURIOSIDADE + std::regex + std::sort COM LAMBDAS]
+	 * Como a câmera do menu inicial passeia sozinha pelo mapa animado (`opntitle.dat`)?
+	 * O autor do mapa coloca placas (Signs) com um mini-roteiro em texto (ex.: `"T1 P 10"`).
+	 * - `std::regex` (expressões regulares da biblioteca padrão) lê e extrai os números e flags das placas.
+	 * - `std::sort(..., [](const auto &a, const auto &b) { ... })` ordena os comandos usando uma lambda
+	 *   como comparador, e depois deleta as placas do mundo para que o jogador não as veja no menu!
+	 */
 	/**
 	 * Find and parse all viewport command signs.
 	 * Fills the intro_viewport_commands vector and deletes parsed signs from the world.
@@ -161,6 +182,13 @@ struct SelectGameWindow : public Window {
 		}
 	}
 
+	/*
+	 * [ESTUDO - CONSTRUTOR DE JANELA E INICIALIZAÇÃO EM 2 ETAPAS]
+	 * Toda janela que herda de `Window` segue este padrão no construtor:
+	 * 1. Chama o construtor da base `: Window(desc)`.
+	 * 2. `CreateNestedTree()`: lê `_nested_select_game_widgets` e monta a árvore de `NWidgetBase`.
+	 * 3. `FinishInitNested(0)`: mede os tamanhos mínimos, posiciona os widgets e registra a janela em `_z_windows`.
+	 */
 	SelectGameWindow(WindowDesc &desc) : Window(desc), mouse_idle_pos(_cursor.pos)
 	{
 		this->CreateNestedTree();
@@ -218,6 +246,10 @@ struct SelectGameWindow : public Window {
 		/* Calculate current command position (updates followed vehicle coordinates). */
 		Point pos = vc.PositionForViewport(*mw->viewport);
 
+		/* [ESTUDO - INTERPOLAÇÃO LINEAR (LERP) EM ANIMAÇÕES DE CÂMERA]
+		 * Quando `pan_to_next` está ativo, `t` varia de `0.0` (início) até `1.0` (fim do tempo `delay`).
+		 * A fórmula clássica de jogos `pos + t * (pos2 - pos)` move a câmera suavemente do ponto
+		 * atual até o próximo ponto! */
 		/* Calculate panning (linear interpolation between current and next command position). */
 		if (vc.pan_to_next) {
 			size_t next_command_index = (this->cur_viewport_command_index + 1) % intro_viewport_commands.size();
@@ -238,6 +270,13 @@ struct SelectGameWindow : public Window {
 		if (intro_viewport_commands.size() == 1 && vc.vehicle == VehicleID::Invalid()) intro_viewport_commands.clear();
 	}
 
+	/*
+	 * [ESTUDO - MOSTRAR/ESCONDER WIDGETS (`NWidgetStacked`), `if` COM INICIALIZADOR (C++17) E `OnClick`]
+	 * - Em `OnInit()`: `SetDisplayedPlane(condição ? 0 : SZSP_NONE)` exibe o aviso ou colapsa para 0 pixels!
+	 * - Em `OnResize()`: `if (NWidgetResizeBase *wid = ...; wid != nullptr && ...)` usa o `if` com
+	 *   inicializador do C++17, limitando o escopo da variável `wid` apenas àquele bloco `if`.
+	 * - Em `OnClick()`: um `switch (widget)` trata cada botão `WID_SGI_*` definido em `intro_widget.h`.
+	 */
 	void OnInit() override
 	{
 		bool missing_sprites = _missing_extra_graphics > 0 && !IsReleasedVersion();
@@ -326,6 +365,16 @@ struct SelectGameWindow : public Window {
 	}
 };
 
+/*
+ * [ESTUDO - A DSL DECLARATIVA DE LAYOUT NA PRÁTICA (`_nested_select_game_widgets`)]
+ * Repare na indentação abaixo: ela espelha visualmente a hierarquia da árvore de widgets do Menu Principal!
+ * - `WWT_CAPTION`: barra de título marrom no topo.
+ * - `WWT_PANEL` -> `NWID_VERTICAL`: painel principal empilhando blocos verticalmente com espaçamento (`SetPIP`, `SetPadding`).
+ * - Cada `NWidget(WWT_PUSHIMGTEXTBTN, ...)` é um botão laranja com ícone + texto + tooltip + `SetFill(1, 0)`
+ *   (estica horizontalmente para todos os botões terem exatamente a mesma largura!).
+ * - `NWID_SELECTION`: containers condicionais que só aparecem se faltarem sprites ou traduções.
+ * - Cada container aberto fecha com um `EndContainer()`.
+ */
 static constexpr std::initializer_list<NWidgetPart> _nested_select_game_widgets = {
 	NWidget(WWT_CAPTION, Colours::Brown), SetStringTip(STR_INTRO_CAPTION),
 	NWidget(WWT_PANEL, Colours::Brown),
@@ -385,6 +434,12 @@ void ShowSelectGameWindow()
 	new SelectGameWindow(_select_game_desc);
 }
 
+/*
+ * [ESTUDO - PONTEIRO PARA FUNÇÃO COMO CALLBACK EM DIÁLOGOS DE CONFIRMAÇÃO]
+ * `ShowQuery(...)` abre a janelinha "Tem certeza que deseja sair?" e recebe o ponteiro da função
+ * `AskExitGameCallback` — que será chamada automaticamente quando o usuário clicar em Sim ou Não,
+ * alterando `_exit_game = true` (ou `_switch_mode = SwitchMode::Menu`) para o `GameLoop()` agir!
+ */
 static void AskExitGameCallback(Window *, bool confirmed)
 {
 	if (confirmed) {

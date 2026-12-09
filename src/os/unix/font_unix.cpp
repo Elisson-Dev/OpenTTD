@@ -22,6 +22,24 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - FONTCONFIG + FREETYPE NO UNIX, RAII GENERICO E C++20 SPAN]
+ * Este arquivo integra a biblioteca C FontConfig ao FreeType em sistemas Unix/Linux
+ * para localizar fontes por familia/estilo (GetFontByFaceName) e encontrar fontes
+ * de fallback quando faltam glifos para um idioma (FontConfigFindFallbackFont).
+ *
+ * Pontos-chave de C++17/C++20 e arquitetura:
+ * - RAII sobre handles C: AutoRelease<Tipo, FuncaoDestroy> envolve FcConfig,
+ *   FcPattern, FcFontSet e FcObjectSet, garantindo destruicao automatica em
+ *   qualquer retorno antecipado sem blocos manuais de limpeza.
+ * - C++17/C++20 expressivo: SplitFontFamilyAndStyle() usa std::string_view e
+ *   retorna std::tuple desempacotada via structured bindings (auto [family, style]);
+ *   std::span(fs->fonts, fs->nfont) transforma o par (ponteiro, tamanho) da API C
+ *   em uma sequencia segura para range-based for.
+ * - Conversao controlada e heuristica: ToFcString()/FromFcString() isolam o
+ *   reinterpret_cast entre char e FcChar8, e a busca de fallback pontua peso
+ *   (FC_WEIGHT_NORMAL..MEDIUM), espacamento e cobertura real via FcCharSetHasChar().
+ */
+
 extern FT_Library _ft_library;
 
 /**

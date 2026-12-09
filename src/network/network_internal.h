@@ -17,6 +17,20 @@
 #include "../gfx_type.h"
 #include "../strings_type.h"
 
+/* [ESTUDO - ESTADO INTERNO DE REDE, LOCKSTEP E MÁQUINA DE ESTADOS]
+ * Cabeçalho interno compartilhado apenas entre os módulos de `src/network/`, concentrando
+ * variáveis globais (`extern`), sincronização determinística e estruturas de comandos.
+ * - Lockstep determinístico: `_frame_counter`, `_frame_counter_server`, `_frame_counter_max`
+ *   e as sementes (`_sync_seed_1`/`_sync_seed_2`) mantêm cliente e servidor simulando o mesmo
+ *   estado; sob `RANDOM_DEBUG`, macros ativam checagem de dessincronização a cada frame.
+ * - `enum class NetworkJoinStatus : uint8_t`: enumerador fortemente tipado que modela as
+ *   fases de entrada numa partida (`Connecting` até `Registering`), com sentinela `End`.
+ * - `using NetworkClientSocket = class ServerNetworkGameSocketHandler;`: combina alias de
+ *   tipo moderno com forward declaration em uma única linha.
+ * - `struct CommandPacket`: encapsula cada ação do jogador (empresa, frame alvo, callback e
+ *   buffer serializado) usando inicializadores padrão de membro (C++11+) para evitar lixo.
+ */
+
 #ifdef RANDOM_DEBUG
 /**
  * If this line is enable, every frame will have a sync test

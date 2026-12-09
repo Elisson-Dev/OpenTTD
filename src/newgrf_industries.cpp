@@ -26,6 +26,22 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - OVERRIDES DE INDUSTRIAS NEWGRF, CODIFICACAO BITWISE NFO E [[fallthrough]]]
+ * Este arquivo implementa a resolucao de variaveis, callbacks de producao/localizacao e
+ * mapeamento de IDs para industrias (feature 0A) e seus tiles (feature 09) via NewGRF.
+ *
+ * Conceitos de C++17 e arquitetura em destaque:
+ * 1. Instancias globais de OverrideManager (_industry_mngr e _industile_mngr): traduzem IDs
+ *    locais de GRF em slots globais do motor; em MapNewGRFIndustryType(), o bit 7 (HasBit/GB)
+ *    distingue tipos originais do jogo (0..127) de tipos customizados definidos por NewGRF.
+ * 2. Atributo [[fallthrough]] (C++17) em GetCountAndDistanceOfClosestInstance(): documenta de
+ *    forma explicita ao compilador e ao leitor que o caso 0xFFFFFFFF (GRF atual) continua
+ *    intencionalmente no bloco default, evitando falsos alertas (-Wimplicit-fallthrough).
+ * 3. Consulta espacial eficiente com ClampTo<uint8_t> e DistanceManhattan(): filtra instancias
+ *    do mesmo tipo (e opcionalmente mesmo layout ou cidade) retornando distancia e contagem
+ *    empacotadas no formato esperado pelas variaveis VarAction2 0x67 e 0x68.
+ */
+
 /* Since the industry IDs defined by the GRF file don't necessarily correlate
  * to those used by the game, the IDs used for overriding old industries must be
  * translated when the idustry spec is set. */

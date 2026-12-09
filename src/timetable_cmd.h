@@ -7,6 +7,16 @@
 
 /** @file timetable_cmd.h Command definitions related to timetables. */
 
+/* [ESTUDO - CONTRATO DE COMANDOS E TRAITS DE REDE (DEF_CMD_TRAIT)]
+ * Este cabeçalho declara a interface pública dos comandos de quadro de horários
+ * executados pelo motor determinístico (tanto localmente quanto via rede multiplayer).
+ * Cada função Cmd* recebe DoCommandFlags e retorna CommandCost (custo ou erro).
+ * A macro DEF_CMD_TRAIT registra metadados em tempo de compilação ligando cada
+ * enum Commands::* à sua função manipuladora, flags e categoria
+ * (CommandType::RouteManagement), permitindo que o despachante de comandos serialize
+ * parâmetros automaticamente com segurança de tipos e valide permissões no servidor.
+ */
+
 #ifndef TIMETABLE_CMD_H
 #define TIMETABLE_CMD_H
 

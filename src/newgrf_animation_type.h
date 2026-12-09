@@ -10,6 +10,18 @@
 #ifndef NEWGRF_ANIMATION_TYPE_H
 #define NEWGRF_ANIMATION_TYPE_H
 
+/* [ESTUDO - ESPECIALIZACAO TOTAL DE TEMPLATE PARA VOID E ENUM DE PROTOCOLO]
+ * Declara os tipos leves de configuracao de animacao usados pelas especificacoes
+ * NewGRF sem puxar dependencias de implementacao:
+ * 1. enum class AnimationStatus : uint8_t: codifica diretamente os valores de
+ *    1 byte da especificacao NewGRF (0x00 nao ciclico, 0x01 ciclico, 0xFF sem
+ *    animacao), unindo fidelidade binaria e seguranca de tipos.
+ * 2. Especializacao explicita AnimationInfo<void>: em C++, nao e valido declarar
+ *    um campo de tipo void em uma struct. A especializacao total template <>
+ *    struct AnimationInfo<void> remove o membro triggers para entidades sem
+ *    gatilhos de animacao, mantendo a mesma interface base e economizando memoria.
+ */
+
 /** Statuses of animation within NewGRFs. */
 enum class AnimationStatus : uint8_t {
 	NonLooping = 0x00, ///< Animation is not looping.

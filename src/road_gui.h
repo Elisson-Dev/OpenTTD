@@ -15,6 +15,17 @@
 #include "direction_type.h"
 #include "dropdown_type.h"
 
+/* [ESTUDO - INTERFACE PUBLICA DA GUI RODOVIARIA E FILTRAGEM POR ROADTRAMTYPES]
+ * Define o ponto de entrada enxuto para abrir e configurar as interfaces de
+ * construcao rodoviaria tanto no jogo normal quanto no editor de cenarios.
+ * - Baixo acoplamento por forward declaration: retorna "struct Window *" sem
+ *   exigir a inclusao completa de window_gui.h por quem apenas abre a toolbar.
+ * - Flexibilidade via bitsets e argumentos padrao: GetRoadTypeDropDownList()
+ *   recebe RoadTramTypes (permitindo filtrar apenas estradas, apenas bondes ou
+ *   ambos) e flags opcionais com valores default para reutilizacao em janelas
+ *   de substituicao de veiculos e menus da barra principal.
+ */
+
 struct Window *ShowBuildRoadToolbar(RoadType roadtype);
 struct Window *ShowBuildRoadScenToolbar(RoadType roadtype);
 void ConnectRoadToStructure(TileIndex tile, DiagDirection direction);

@@ -18,6 +18,20 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - ACTION 0 DE TRENS, REGRAS DE TRACAO E TRANSICOES DE TIPO]
+ * Este arquivo implementa o manipulador da Action 0x00 para locomotivas e
+ * vagoes ferroviarios, preenchendo EngineInfo e RailVehicleInfo (acessado via
+ * template e->VehInfo<RailVehicleInfo>()).
+ * - Resolucao de trilhos com fallback: a propriedade 0x05 consulta a tabela
+ *   railtype_list do GRF; se nao houver entrada, converte os codigos legados
+ *   (0, 1, 2) em rotulos padrao (RAIL, ELRL, MONO, MGLV) no estado temporario _gted.
+ * - Acoplamento entre propriedades: potencia (0x0B) e tracao dupla (0x13)
+ *   atualizam dinamicamente RailVehicleType entre Wagon, Singlehead e Multihead,
+ *   enquanto SB() grava apenas os 8 bits inferiores do peso (prop 0x16).
+ * - Validacao em tempo de compilacao: IsValidNewGRFImageIndex<VehicleType::Train>()
+ *   checa indices de sprites especificos de trens com tipagem estatica.
+ */
+
 /**
  * Define properties for rail vehicles
  * @param first Local ID of the first vehicle.

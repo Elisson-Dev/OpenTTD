@@ -18,6 +18,22 @@
 
 #include "../safeguards.h"
 
+/*
+ * [ESTUDO - ACTION 0x0B (MENSAGENS DE ERRO DO NEWGRF) E std::ranges::find COM PROJEÇÃO]
+ * A Action 0x0B (GRFLoadError) permite que o próprio NewGRF emita avisos, erros recuperáveis
+ * ou erros fatais (severidade 3, que chama DisableGrf()) com mensagens embutidas ou
+ * customizadas, filtradas por idioma (CheckGrfLangID) e enriquecidas com parâmetros.
+ *
+ * Destaques de C++20 e boas práticas presentes aqui:
+ * - Uso de std::ranges::find com projeção de ponteiro para membro (&GRFError::nfo_line)
+ *   para localizar e reutilizar um GRFError já emitido em estágio anterior, evitando
+ *   duplicatas sem precisar escrever uma lambda manual;
+ * - Construção in-place no contêiner com errors.emplace(...) seguida de referência local
+ *   (GRFError &error = *it) para preencher campos sem cópias desnecessárias;
+ * - Tabelas estáticas constantes (msgstr e sevstr) validadas por lengthof(), checagem de
+ *   bytes disponíveis (buf.Remaining()) e flag no bit 7 de severity (HasBit/ClrBit).
+ */
+
 /* Action 0x0B */
 static void GRFLoadError(ByteReader &buf)
 {

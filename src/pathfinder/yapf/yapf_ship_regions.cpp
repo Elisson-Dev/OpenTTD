@@ -16,6 +16,18 @@
 
 #include "../../safeguards.h"
 
+/*
+ * [ESTUDO - BUSCA HIERARQUICA A* (YAPF) EM REGIOES AQUATICAS PARA NAVIOS]
+ * Navegar navios tile a tile em mares abertos pode explodir o espaco de busca.
+ * Este modulo aplica o motor YAPF (Yet Another Pathfinder) sobre um grafo mais
+ * grosso de "water region patches" (regioes conectadas de agua), encontrando
+ * subdestinos intermediarios que guiam o pathfinding detalhado posterior.
+ * Em C++ moderno, destaca-se o uso de CRTP (Curiously Recurring Template
+ * Pattern) com CYapfBaseT<WaterRegionTypes> e struct de traits (WaterRegionTypes)
+ * para polimorfismo estatico sem custo de chamadas virtuais, alem de constexpr,
+ * std::ranges::find (C++20), lambdas de callback para visitar vizinhos e uma
+ * heuristica de distancia Manhattan com leve penalidade que favorece zigue-zague.
+ */
 static constexpr int DIRECT_NEIGHBOUR_COST = 100;
 static constexpr int NODES_PER_REGION = 4;
 static constexpr int MAX_NUMBER_OF_NODES = 65536;

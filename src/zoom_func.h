@@ -7,6 +7,18 @@
 
 /** @file zoom_func.h Functions related to zooming. */
 
+/*
+ * [ESTUDO - MATEMÁTICA DE BIT-SHIFT: Escalando Coordenadas em 1 Ciclo de CPU]
+ * Todas as coordenadas virtuais da câmera (`Viewport`) são mantidas na resolução
+ * máxima (`ZoomLevel::In4x = 0`). Para converter entre pixels da tela e
+ * coordenadas virtuais:
+ * - `ScaleByZoom(v, z)` -> `v << z` (multiplica por `2^z`, tela -> mundo virtual);
+ * - `UnScaleByZoomLower(v, z)` -> `v >> z` (divide por `2^z` truncando para baixo);
+ * - `UnScaleByZoom(v, z)` -> `(v + (1 << z) - 1) >> z` (divide por `2^z`
+ *   **arredondando para cima** — mesma ideia do `CeilDiv` da Etapa 18, garantindo
+ *   que áreas sujas/retângulos nunca fiquem 1 pixel menores que o necessário!).
+ */
+
 #ifndef ZOOM_FUNC_H
 #define ZOOM_FUNC_H
 

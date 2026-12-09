@@ -13,6 +13,20 @@
 #include "timer/timer_game_calendar.h"
 #include "strings_type.h"
 
+/* [ESTUDO - ENUM CLASS, STRONG TYPEDEFS E ENUMBITSET]
+ * Este cabeçalho define o modelo de dados das moedas do OpenTTD priorizando segurança de
+ * tipos, economia de memória e compatibilidade de savegames.
+ * - `static constexpr TimerGameCalendar::Year`: constantes em tempo de compilação usando
+ *   strong typedefs (`CF_NOEURO`, `CF_ISEURO`, `MIN_EURO_YEAR`), impedindo mistura acidental
+ *   entre anos e inteiros comuns.
+ * - `enum class Currency : uint8_t`: enumeração com escopo e tipo subjacente explícito de
+ *   1 byte; a ordem dos enumeradores é preservada para não quebrar savegames antigos, e
+ *   `End` funciona como sentinela de contagem para arrays e intervalos tipados.
+ * - `EnumBitSet`: abstração moderna sobre máscaras de bits (`uint64_t` para até 64 moedas e
+ *   `uint8_t` para posição do símbolo), substituindo operações bit a bit propensas a erro.
+ * - `CurrencySpec`: struct de dados com `std::string` e `StringID` para formatação monetária.
+ */
+
 static constexpr TimerGameCalendar::Year CF_NOEURO{0}; ///< Currency never switches to the Euro (as far as known).
 static constexpr TimerGameCalendar::Year CF_ISEURO{1}; ///< Currency _is_ the Euro.
 static constexpr TimerGameCalendar::Year MIN_EURO_YEAR{2000}; ///< The earliest year custom currencies may switch to the Euro.

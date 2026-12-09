@@ -15,6 +15,21 @@
 
 #include "safeguards.h"
 
+/*
+ * [ESTUDO - PARSER DE BUSCA COM MAQUINA DE ESTADOS, LAMBDA E `Utf8View`]
+ * `StringFilter::SetFilterTerm` implementa um tokenizador estilo shell Unix
+ * (suportando aspas simples `'` e duplas `"` para agrupar frases com espacos)
+ * usando uma maquina de estados simples (`STATE_WHITESPACE`, `STATE_WORD`,
+ * `STATE_QUOTE1`, `STATE_QUOTE2`) sobre `Utf8View(str)` (iteracao por codepoints
+ * Unicode `char32_t`).
+ *
+ * Destaques C++ praticos:
+ * - Lambda local `add_word` capturando `[this, &word]`: evita duplicar o codigo
+ *   de inserir a palavra finalizada e usa `emplace_back(std::move(word), false)`
+ *   para mover a `std::string` sem copia.
+ * - `AddLine`: aplica busca AND incremental com suporte opcional a comparacao
+ *   sensivel a maiusculas (`case_sensitive`) e sensivel a idioma (`locale_aware`).
+ */
 static const char32_t STATE_WHITESPACE = ' ';
 static const char32_t STATE_WORD = 'w';
 static const char32_t STATE_QUOTE1 = '\'';

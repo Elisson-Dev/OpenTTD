@@ -10,6 +10,21 @@
 #ifndef CLEAR_MAP_H
 #define CLEAR_MAP_H
 
+/*
+ * [ESTUDO - `static_assert` DE LARGURA DE BITS E REUSO DE BYTES EM TERRENO LIVRE]
+ * Tiles de terreno livre (`TileType::Clear`) abrangem grama, terra batida,
+ * rochas, campos de fazenda e deserto, alem de cobertura de neve.
+ *
+ * Tres boas praticas de programacao de sistemas neste arquivo:
+ * 1. `static_assert(ClearGround::End <= ClearGround::MaxSize)`: garante em tempo
+ *    de compilacao que todos os valores do enum cabem nos `CLEAR_GROUND_BITS` (3 bits).
+ * 2. Neve como bit ortogonal (`SetBit(t.m3(), 4)` em `MakeSnow` / `ClrBit` em
+ *    `ClearSnow`): quando a neve derrete no verao, o solo original por baixo
+ *    (grama, rocha, etc.) continua preservado intacto!
+ * 3. Cercas de fazenda (`GetFence`/`SetFence`): como cada borda precisa de
+ *    3 bits (4 x 3 = 12 bits), elas aproveitam lacunas livres espalhadas em
+ *    `m3`, `m4` e `m6` via `GB`/`SB`.
+ */
 #include "industry_type.h"
 #include "tile_map.h"
 

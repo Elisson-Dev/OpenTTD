@@ -7,6 +7,19 @@
 
 /** @file test_main.cpp Entry point for all the unit tests. */
 
+/*
+ * [ESTUDO - TESTES AUTOMATIZADOS: Ponto de Entrada do Framework Catch2]
+ * O OpenTTD usa a biblioteca **Catch2** (um framework moderno e *header-only*
+ * para testes unitários em C++).
+ *
+ * Por que existe este arquivo minúsculo de 14 linhas separado dos demais testes?
+ * A macro `#define CATCH_CONFIG_MAIN` instrui o Catch2 a gerar a função `main()`
+ * do executável de testes (com filtros por linha de comando, contagem de falhas
+ * e relatórios) APENAS nesta unidade de tradução (`test_main.cpp`).
+ * Assim, todos os outros arquivos em `src/tests/*.cpp` só dão `#include` no
+ * header e compilam muito mais rápido!
+ */
+
 #include "../stdafx.h"
 
 #define CATCH_CONFIG_MAIN

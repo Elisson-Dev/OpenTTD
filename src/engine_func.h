@@ -15,6 +15,23 @@
 #include "company_type.h"
 #include "timer/timer_game_calendar.h"
 
+/* [ESTUDO - CICLO DE VIDA DE MODELOS (ENGINES) E DETERMINISMO]
+ * Este cabeçalho concentra as operações de simulação sobre os modelos de
+ * veículos (`Engine`), separando-as das definições de dados (`engine_base.h`)
+ * e da interface gráfica (`engine_gui.h`).
+ *
+ * - Fluxo de inicialização: `SetupEngines`, `StartupEngines` e `CheckEngines`
+ *   carregam os dados originais/NewGRF, calculam confiabilidade inicial e
+ *   gerenciam introdução, exclusividade (preview) e aposentadoria de modelos.
+ * - Passagem por referência constante (`const TimerGameCalendar::YearMonthDay &`):
+ *   evita cópias desnecessárias ao consultar o calendário de jogo, enquanto
+ *   `uint32_t seed` em `StartupOneEngine` garante geração pseudoaleatória
+ *   determinística entre clientes em partidas multiplayer.
+ * - Consultas de domínio: funções puras de consulta (`IsEngineBuildable`,
+ *   `IsEngineRefittable`, `GetTotalCapacityOfArticulatedParts`) encapsulam
+ *   regras de negócio usadas por IA, comandos e janelas de compra.
+ */
+
 void SetupEngines();
 void StartupEngines();
 void CheckEngines();

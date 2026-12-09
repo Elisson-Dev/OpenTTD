@@ -7,6 +7,18 @@
 
 /** @file packet.h Basic functions to create, fill and read packets. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO: FRAMING DE PACOTES BINÁRIOS SOBRE TCP]
+ * Uma das primeiras coisas que todo programador de rede aprende: o protocolo **TCP** não entrega
+ * "mensagens prontas" — ele entrega um fluxo contínuo de bytes (como um cano de água). Um pacote
+ * de 100 bytes pode chegar dividido em 40 bytes agora e 60 bytes depois!
+ *
+ * Para separar onde começa e termina cada mensagem ("framing"), todo `Packet` do OpenTTD tem o formato:
+ *   `[ 2 bytes: tamanho total (PacketSize) ] [ 1 byte: tipo (PacketType) ] [ dados em Little-Endian... ]`
+ * - `Send_uint16/32/64` e `Recv_uint16/32/64` convertem números sempre em **Little-Endian**, garantindo
+ *   que máquinas Intel/ARM e Big-Endian conversem sem corromper os números!
+ * - `[[nodiscard]]` em `PrepareToRead()` (C++17): força o chamador a verificar o retorno `bool`.
+ */
 #ifndef NETWORK_CORE_PACKET_H
 #define NETWORK_CORE_PACKET_H
 
@@ -116,6 +128,13 @@ public:
 
 	size_t RemainingBytesToTransfer() const;
 
+	/*
+	 * [ESTUDO - TRANSFERÊNCIA PARCIAL ZERO-COPY COM `std::span` (`TransferOut` / `TransferIn`)]
+	 * Em sockets não-bloqueantes, `send()` e `recv()` podem processar MENOS bytes do que pedimos.
+	 * `TransferOut` e `TransferIn` passam um `std::span` apontando diretamente para `buffer.data() + pos`
+	 * (sem copiar para buffers temporários!) e avançam `this->pos += bytes` exatamente pela quantidade
+	 * que o sistema operacional conseguiu transferir desta vez — retomando daqui no próximo tick!
+	 */
 	/**
 	 * Transfer data from the packet to the given function. It starts reading at the
 	 * position the last transfer stopped.

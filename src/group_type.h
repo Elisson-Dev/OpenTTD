@@ -7,6 +7,14 @@
 
 /** @file group_type.h Types of a group. */
 
+/*
+ * [ESTUDO - C++: Valores Sentinela no Topo do Espaço de `PoolID`]
+ * `GroupID` permite até 64.000 grupos reais (`0..63999`), deixando o topo do
+ * intervalo de `uint16_t` (`0xFFFC..0xFFFF`) livre para **valores sentinela**
+ * `constexpr`: `NEW_GROUP`, `ALL_GROUP` ("todos os veículos"), `DEFAULT_GROUP`
+ * ("veículos sem grupo") e `GroupID::Invalid()` (`0xFFFF`) — sem jamais colidir!
+ */
+
 #ifndef GROUP_TYPE_H
 #define GROUP_TYPE_H
 

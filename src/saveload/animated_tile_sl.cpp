@@ -17,6 +17,18 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - RETROCOMPATIBILIDADE DE FORMATOS NO SAVELOAD]
+ * Este arquivo serializa o vetor global _animated_tiles (std::vector<TileIndex>)
+ * no chunk "ANIT" e é um ótimo exemplo didático de evolução de formato binário.
+ * - Em Load(), IsSavegameVersionBefore(...) trata três eras distintas de savegames:
+ *   1) Antes de NewGRFMoreAnimation: tabela fixa de 256 entradas (convertendo U16 em
+ *      disco para U32 em memória em versões ainda mais antigas via VarType);
+ *   2) Antes de RiffToArray: bloco contínuo cujo tamanho vem de SlGetFieldLength(),
+ *      redimensionando o std::vector com resize() antes da leitura direta (SlCopy);
+ *   3) Formato atual (ChunkType::Table): descrito declarativamente por SaveLoad::Vector,
+ *      com SlCompatTableHeader e validação contra corrupção via SlErrorCorrupt.
+ */
+
 extern std::vector<TileIndex> _animated_tiles;
 
 static const SaveLoad _animated_tile_desc[] = {

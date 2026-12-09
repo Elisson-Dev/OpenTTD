@@ -7,6 +7,19 @@
 
 /** @file toolbar_gui.cpp Code related to the (main) toolbar. */
 
+/* [ESTUDO - BARRA PRINCIPAL, MIXINS DE TEMPLATES E SEMÂNTICA DE MOVIMENTO]
+ * Este arquivo implementa a barra de ferramentas principal (jogo e editor de cenários),
+ * funcionando como o hub de entrada que conecta botões, atalhos e menus suspensos
+ * aos demais módulos de GUI do OpenTTD.
+ * - Composição por Mixins (templates aninhados): DropDownListCompanyItem combina
+ *   DropDownIcon<DropDownIcon<DropDownString<DropDownListItem>, true>> em tempo de
+ *   compilação para compor ícones e texto sem herança múltipla complexa.
+ * - Sobrecarga com std::initializer_list e rvalue reference (DropDownList &&list):
+ *   PopupMainToolbarMenu transfere posse da lista com std::move() sem cópias extras.
+ * - enum class com tipo subjacente uint8_t (ToolbarMode, CallBackFunction) garante
+ *   segurança de escopo e economia de memória no estado de interação da barra.
+ */
+
 #include "stdafx.h"
 #include "core/geometry_func.hpp"
 #include "gui.h"

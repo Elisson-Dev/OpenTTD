@@ -17,6 +17,20 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - PADRAO PROTOTYPE COM UNIQUE_PTR, LAYOUT BINARIO E LEGADO GRF]
+ * Este handler de Action 0x00 configura aeroportos customizados (NewGRF):
+ * - Clonagem sob demanda (Prototype + RAII): na propriedade 0x08, quando um
+ *   NewGRF substitui um aeroporto original, std::make_unique<AirportSpec>(
+ *   *AirportSpec::GetWithoutOverride(subs_id)) clona a especificacao base com
+ *   posse exclusiva (std::unique_ptr), ou desativa o original se subs_id == 0xFF.
+ * - Parsing de layouts variaveis (prop 0x0A): pre-aloca std::vector via
+ *   reserve(num_layouts), insere tiles com emplace_back() e remove o sentinela
+ *   terminador (x == 0, y == 0x80) via pop_back(), verificando coordenadas
+ *   duplicadas em ValidateAirportLayout() antes de aceitar o layout.
+ * - Compatibilidade retroativa: para grf_version < 8, emula o deslocamento
+ *   historico de coordenadas negativas (TileIndexDiff em mapas 256x256).
+ */
+
 /**
  * Validate the airport layout; e.g. to prevent duplicate tiles.
  * @param layout The layout to check.

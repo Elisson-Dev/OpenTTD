@@ -10,6 +10,22 @@
 #ifndef WIDGETS_ERROR_WIDGET_H
 #define WIDGETS_ERROR_WIDGET_H
 
+/* [ESTUDO - CONTRATO MINIMALISTA DE DIALOGOS DE ERRO]
+ * Este arquivo define o conjunto mínimo de identificadores da janela
+ * `ErrmsgWindow`, usada globalmente no OpenTTD para exibir alertas de falha
+ * em ações do jogador (construção bloqueada, fundos insuficientes, etc.).
+ *
+ * O recurso de C++11 `enum ErrorMessageWidgets : WidgetID` fixa o tipo
+ * subjacente como `WidgetID`, assegurando consistência de largura de bits em
+ * toda a camada de GUI e permitindo uso direto como índice em vetores/árvores
+ * de widgets sem conversões manuais.
+ *
+ * Note o padrão de separação entre contrato e implementação: apenas 3 widgets
+ * (`WID_EM_CAPTION`, `WID_EM_FACE` para o retrato opcional do gerente e
+ * `WID_EM_MESSAGE`) são expostos aqui, mantendo o include leve graças ao
+ * include guard `#ifndef WIDGETS_ERROR_WIDGET_H`.
+ */
+
 /** Widgets of the #ErrmsgWindow class. */
 enum ErrorMessageWidgets : WidgetID {
 	WID_EM_CAPTION, ///< Caption of the window.

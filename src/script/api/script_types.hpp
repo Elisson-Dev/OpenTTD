@@ -115,6 +115,20 @@
  *  \li \anchor transient_id    (3) string/error IDs are only valid during a session, and may be reassigned/invalidated when loading savegames (so you cannot store them).
  */
 
+/* [ESTUDO - ALIASES DE TIPOS (USING) E CICLO DE VIDA DE HANDLES OPACOS]
+ * Centraliza a definicao conceitual dos tipos de identificadores (IDs) usados
+ * em toda a API de scripts do OpenTTD, como TileIndex, TownID e VehicleID.
+ * - Type aliases modernos (using): substitui typedef do C por sintaxe C++11+
+ *   mais legivel (ex.: using ScriptErrorType = uint32_t), definindo tipos com
+ *   largura fixa (stdint) para garantir portabilidade entre 32 e 64 bits.
+ * - Separacao entre documentacao e seguranca de tipos (#ifdef DOXYGEN_API):
+ *   para a documentacao Doxygen da API Squirrel, os IDs aparecem como inteiros
+ *   simples; ja na compilacao C++ real, o nucleo do OpenTTD emprega tipos
+ *   fortes (PoolID / StrongType) que evitam misturar um TownID com StationID.
+ * - Arquitetura de handles: em vez de expor ponteiros brutos da memoria do
+ *   jogo, scripts manipulam IDs opacos com ciclos de vida distintos (estaticos,
+ *   reutilizaveis apos destruicao ou transitorios entre sessoes/savegames).
+ */
 #ifndef SCRIPT_TYPES_HPP
 #define SCRIPT_TYPES_HPP
 

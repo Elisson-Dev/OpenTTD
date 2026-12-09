@@ -31,6 +31,19 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - FONTES WIN32 GDI, CALLBACKS C E RAII]
+ * Implementa a busca de fontes de fallback e a rasterizacao TrueType sobre a GDI do
+ * Windows, conectando a API C Win32 a hierarquia TrueTypeFontCache do OpenTTD.
+ * - Padrao Callback + Contexto: EnumFontCallback usa a convencao CALLBACK e recebe
+ *   um LPARAM convertido para EFCParam *, passando estado C++ (std::vector<std::wstring>)
+ *   atraves de uma API C que nao suporta closures diretamente.
+ * - C++20 e lambdas: std::ranges::find evita duplicatas de nomes de fonte e a lambda
+ *   local check_bitfields testa mascaras de bits Unicode/CodePage (fsUsb/fsCsb).
+ * - Gerenciamento de recursos GDI (RAII parcial): o construtor cria o Device Context
+ *   (CreateCompatibleDC) e o destrutor libera DC e HFONT (DeleteDC/DeleteObject),
+ *   garantindo limpeza deterministica de handles nativos do sistema operacional.
+ */
+
 struct EFCParam {
 	LOCALESIGNATURE  locale;
 	MissingGlyphSearcher *callback;

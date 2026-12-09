@@ -45,6 +45,24 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - SIMULACAO DE AERONAVES E MAQUINA DE ESTADOS DE AEROPORTO]
+ * Este arquivo concentra os comandos e a logica de simulacao de avioes e
+ * helicopteros: decolagem, voo, pouso, taxiamento, busca de hangares e acidentes.
+ *
+ * Recursos de C++ e Padroes Arquiteturais:
+ * - Maquina de Estados Finitos (FTA - Finite State Automaton): a navegacao em solo
+ *   e no espaco aereo do aeroporto e guiada por grafos estaticos (`AirportFTAClass`
+ *   e `AirportFTA`), usando reserva de blocos (`AirportSetBlocks`/`AirportHasBlock`)
+ *   para evitar colisoes sem custo de pathfinding dinamico por tile.
+ * - Composicao por subtipos: uma aeronave e composta por entidades encadeadas
+ *   (`AIR_AIRCRAFT`/`AIR_HELICOPTER`, `AIR_SHADOW` e `AIR_ROTOR`), cada qual com
+ *   sua caixa delimitadora (`bounds`) atualizada em `UpdateDeltaXY()`.
+ * - Especializacao explicita de template (`template <> bool IsValidImageIndex<VehicleType::Aircraft>`):
+ *   integra validacao de sprites especifica de aeronaves a interface generica de veiculos.
+ * - Busca eficiente em pool (`Station::Iterate()`) com distancia ao quadrado
+ *   (`DistanceSquare`), evitando calculos de raiz quadrada no loop de autonomia.
+ */
+
 void Aircraft::UpdateDeltaXY()
 {
 	this->bounds = {{-1, -1, 0}, {2, 2, 0}, {}};

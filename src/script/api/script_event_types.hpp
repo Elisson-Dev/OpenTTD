@@ -20,6 +20,21 @@
 #include "../../subsidy_type.h"
 #include "../../vehicle_type.h"
 
+/*
+ * [ESTUDO - HIERARQUIA DE EVENTOS POLIMORFICOS E DYNAMIC_CAST]
+ * Este header define todas as classes concretas de eventos entregues pela fila
+ * de eventos do OpenTTD para scripts AI e GameScript, todas herdando de `ScriptEvent`.
+ * Conceitos de C++ e arquitetura em destaque:
+ * 1) Downcast seguro com RTTI: cada subclasse oferece um metodo estatico `Convert`
+ *    que aplica `dynamic_cast<Subclasse *>(instance)`, retornando `nullptr` caso o
+ *    evento recebido nao corresponda ao tipo esperado em tempo de execucao.
+ * 2) Encapsulamento e imutabilidade: construtores C++ ficam ocultos da doc da API
+ *    via `#ifndef DOXYGEN_API`, enquanto metodos `const` expoem os dados privados
+ *    do evento sem permitir mutacao pelos scripts.
+ * 3) Escopo semantico: enums internos como `CrashReason` agrupam constantes
+ *    relacionadas dentro da propria classe de evento.
+ */
+
 /**
  * Event Vehicle Crash, indicating a vehicle of yours is crashed.
  *  It contains the crash site, the crashed vehicle and the reason for the crash.

@@ -41,6 +41,23 @@
 #include "safeguards.h"
 
 
+/* [ESTUDO - INTERFACE DE GERACAO DE MUNDOS E LAYOUT CONDICIONAL POR CLIMA]
+ * Implementa a janela de configuracao de novos mapas (geracao procedural,
+ * importacao de heightmaps e editor de cenarios) e o dialogo de progresso
+ * exibido enquanto o terreno, cidades e industrias sao gerados.
+ *
+ * Recursos de C++ e Padroes de GUI:
+ * - Enum compacto de modos (`enum GenerateLandscapeWindowMode : uint8_t`):
+ *   reaproveita a mesma logica de configuracao para novo jogo, heightmap e
+ *   terreno plano, gravando preferencias em `_settings_newgame` antes de
+ *   promove-las via `MakeNewgameSettingsLive()`.
+ * - Arvore declarativa `static constexpr std::initializer_list<NWidgetPart>`:
+ *   organiza 4 colunas alinhadas usando `NWidContainerFlag::EqualSize`,
+ *   espacamentos independentes de DPI (`WidgetDimensions::unscaled`) e paineis
+ *   `NWID_SELECTION` (`WID_GL_CLIMATE_SEL_*`) que alternam controles de neve,
+ *   deserto ou `NWID_SPACER` conforme o clima selecionado.
+ */
+
 extern void MakeNewgameSettingsLive();
 
 /** Enum for the modes we can generate in. */

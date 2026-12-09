@@ -23,6 +23,23 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - DESCOBERTA DE SCRIPTS, PROPRIEDADE DE PONTEIROS E HASH MD5]
+ * `ScriptScanner` descobre scripts instalados em diretorios ou pacotes `.tar`,
+ * carrega cada `info.nut` em uma VM Squirrel limpa (`ResetEngine()`) e indexa
+ * os metadados por nome+versao (`info_list`) e por versao mais recente
+ * (`info_single_list`).
+ *
+ * Conceitos de C++ moderno e design demonstrados aqui:
+ * - Separacao entre dono e observadores: `info_vector` detem a posse exclusiva
+ *   (`std::unique_ptr<ScriptInfo>`), enquanto `info_list` e `info_single_list`
+ *   guardam apenas ponteiros brutos nao-proprietarios para busca rapida.
+ * - `if` com inicializador (C++17) em `RegisterScript()` para limitar o escopo
+ *   do iterador `it` ao bloco de deteccao de duplicatas.
+ * - `ScriptFileChecksumCreator` herda de `FileScanner` (`override`) e combina
+ *   os hashes MD5 de todos os arquivos do script via XOR (`^=`), gerando uma
+ *   assinatura independente da ordem de leitura dos arquivos no disco.
+ */
+
 bool ScriptScanner::AddFile(const std::string &filename, size_t, const std::string &tar_filename)
 {
 	this->main_script = filename;

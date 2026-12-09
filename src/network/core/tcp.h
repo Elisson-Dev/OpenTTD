@@ -7,6 +7,16 @@
 
 /** @file tcp.h Basic functions to receive and send TCP packets. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO: SOCKETS TCP NÃO-BLOQUEANTES E DNS ASSÍNCRONO]
+ * Em um jogo em tempo real, chamar uma operação de rede bloqueante (que fica parada esperando
+ * resposta da internet) congelaria a tela e o áudio! Este arquivo resolve isso em duas classes:
+ * 1. `NetworkTCPSocketHandler`: gerencia uma conexão TCP não-bloqueante usando:
+ *    - `std::deque<std::unique_ptr<Packet>> packet_queue`: fila de pacotes aguardando envio.
+ *    - `std::unique_ptr<Packet> packet_recv`: armazena um pacote que ainda chegou pela metade!
+ * 2. `TCPConnecter`: faz resolução de nomes DNS (`getaddrinfo`) em uma `std::thread` separada e
+ *    usa `std::atomic<Status>` para notificar a thread do jogo quando a conexão ficar pronta!
+ */
 #ifndef NETWORK_CORE_TCP_H
 #define NETWORK_CORE_TCP_H
 
@@ -65,6 +75,14 @@ public:
 	~NetworkTCPSocketHandler() override;
 };
 
+/*
+ * [ESTUDO - MÁQUINA DE ESTADOS ASSÍNCRONA COM `std::atomic<Status>` (`TCPConnecter`)]
+ * Conectar a um domínio (ex.: `servidor.exemplo.com`) exige consultar DNS, o que pode demorar segundos.
+ * Para não travar a interface gráfica:
+ * 1. `resolve_thread` roda o DNS em paralelo e altera `this->status` (`std::atomic<Status>`).
+ * 2. A cada tick na thread do jogo, `CheckCallbacks()` olha `status` e chama `OnConnect()` ou `OnFailure()`
+ *    já dentro da thread principal (com segurança para mexer nas janelas e no estado do jogo!).
+ */
 /**
  * "Helper" class for creating TCP connections in a non-blocking manner
  */

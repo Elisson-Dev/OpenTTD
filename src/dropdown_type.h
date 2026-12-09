@@ -10,6 +10,21 @@
 #ifndef DROPDOWN_TYPE_H
 #define DROPDOWN_TYPE_H
 
+/*
+ * [ESTUDO - POLIMORFISMO EM MENUS DROPDOWN, `unique_ptr<const T>` E MOVE SEMANTICS]
+ * Um menu suspenso no OpenTTD pode misturar textos simples, divisores visuais,
+ * icones de carga, miniaturas de veiculos e itens filtraveis. Para isso, cada
+ * entrada herda de `DropDownListItem`, sobrescrevendo apenas os metodos virtuais
+ * necessarios (`Height`, `Width`, `Draw`, `FilterText`, `OnClick`).
+ *
+ * Detalhes modernos de C++ neste arquivo:
+ * - `DropDownList = std::vector<std::unique_ptr<const DropDownListItem>>`:
+ *   cada ponteiro e dono exclusivo do item polimorfico, e o `const` garante que
+ *   os itens sao imutaveis depois de montados.
+ * - `DropDownList &&list` em `ShowDropDownList`: como `std::unique_ptr` nao pode
+ *   ser copiado, a lista inteira e MOVIDA (`std::move`) para a janela do menu
+ *   em O(1), transferindo a posse sem copiar nenhum item.
+ */
 #include "core/enum_type.hpp"
 #include "stringfilter_type.h"
 #include "window_type.h"

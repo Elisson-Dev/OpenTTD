@@ -7,6 +7,19 @@
 
 /** @file map_func.h Functions related to maps. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO]
+ * Este arquivo mostra uma das decisões de engenharia mais importantes de jogos de simulação:
+ * COMO ARMAZENAR UM MAPA 2D NA MEMÓRIA DE FORMA COMPACTA E ULTRARRÁPIDA.
+ *
+ * Um mapa máximo do OpenTTD tem 4096 x 4096 = 16.777.216 tiles!
+ * Em vez de criar 16 milhões de objetos pesados com ponteiros e herança, o OpenTTD guarda o mapa
+ * inteiro em apenas DOIS arrays contíguos na memória:
+ * - `Tile::base_tiles` (8 bytes por tile): dados acessados o tempo todo (tipo, altura, dono, m1..m5).
+ * - `Tile::extended_tiles` (4 bytes por tile): dados extras usados com menos frequência (m6..m8).
+ * Total: apenas 12 bytes por tile (~200 MB para um mapa 4096x4096 inteiro!).
+ * Além disso, dividir dados "quentes" (base) e "frios" (extended) melhora muito o uso do cache da CPU.
+ */
 #ifndef MAP_FUNC_H
 #define MAP_FUNC_H
 
@@ -15,6 +28,18 @@
 #include "map_type.h"
 #include "direction_func.h"
 
+/*
+ * [ESTUDO - CLASSE WRAPPER, private, friend E LAYOUT DE MEMÓRIA]
+ * - `Tile` é uma classe leve (contém apenas um `TileIndex`, de 4 bytes) que serve como "fachada"
+ *   para ler/alterar os dados de um tile específico nos arrays `base_tiles` e `extended_tiles`.
+ * - `private:`: impede que código externo acesse `base_tiles` diretamente.
+ * - `friend struct Map;`: declara que a struct `Map` é "amiga" de `Tile`, concedendo a ela
+ *   permissão especial para alocar e verificar `base_tiles` e `extended_tiles`.
+ * - `static_assert(sizeof(TileBase) == 8);`: garante em tempo de compilação que o compilador não
+ *   inseriu bytes extras de alinhamento (padding) dentro de `TileBase`. Repare na ordem dos campos:
+ *   `uint8_t` (1) + `uint8_t` (1) + `uint16_t` (2) + 4x `uint8_t` (4) = 8 bytes exatos sem buracos!
+ * - `std::unique_ptr<TileBase[]>`: ponteiro inteligente que gerencia um ARRAY alocado dinamicamente.
+ */
 /**
  * Wrapper class to abstract away the way the tiles are stored. It is
  * intended to be used to access the "map" data of a single tile.
@@ -57,6 +82,16 @@ private:
 	TileIndex tile; ///< The tile to access the map data for.
 
 public:
+	/*
+	 * [ESTUDO - CONSTRUTORES, inline E OPERADORES DE CONVERSÃO]
+	 * - `inline`: sugere ao compilador copiar o código da função diretamente onde ela é chamada,
+	 *   eliminando o custo da chamada de função (essencial em funções usadas milhões de vezes por segundo).
+	 * - `operator TileIndex() const` e `operator uint() const`: operadores de conversão implícita.
+	 *   Permitem passar um objeto `Tile` diretamente para funções que esperam um `TileIndex` ou `uint`.
+	 * - Nos métodos abaixo (`type()`, `height()`, `m1()`...`m8()`), repare no retorno por REFERÊNCIA
+	 *   (`uint8_t &`): retornar uma referência ao byte real dentro do array permite tanto LER
+	 *   (`uint8_t h = Tile(t).height();`) quanto ESCREVER (`Tile(t).height() = 3;`)!
+	 */
 	/**
 	 * Create the tile wrapper for the given tile.
 	 * @param tile The tile to access the map for.
@@ -192,6 +227,16 @@ public:
 	}
 };
 
+/*
+ * [ESTUDO - ITERADOR CUSTOMIZADO PARA RANGE-BASED FOR]
+ * Como C++ permite escrever `for (auto tile : Map::Iterate())`?
+ * Para funcionar no laço `for (x : coleção)`, a coleção (`IterateWrapper`) só precisa ter dois métodos:
+ * `begin()` e `end()`, retornando um `Iterator` que implemente 3 operadores:
+ * - `operator==` (saber quando chegou ao `end()`)
+ * - `operator*` (obter o elemento atual — aqui constrói um `Tile` a partir do índice)
+ * - `operator++` (avançar para o próximo elemento)
+ * `explicit` no construtor evita conversões automáticas acidentais de `TileIndex` para `Iterator`.
+ */
 /**
  * Size related data of the map.
  */
@@ -300,6 +345,12 @@ public:
 		return Map::SizeY() - 1;
 	}
 
+	/*
+	 * [ESTUDO - EVITANDO OVERFLOW COM static_cast<uint64_t>]
+	 * Se multiplicarmos dois inteiros de 32 bits (`uint`), o resultado pode ultrapassar 4 bilhões
+	 * e dar "overflow" (voltar para zero). Converter `n` temporariamente para 64 bits (`uint64_t`)
+	 * antes da multiplicação garante que o cálculo intermediário caiba com folga antes da divisão.
+	 */
 	/**
 	 * Scales the given value by the number of water tiles.
 	 * @param n the value to scale
@@ -311,6 +362,12 @@ public:
 		return static_cast<uint>(static_cast<uint64_t>(n) * Map::initial_land_count / Map::size);
 	}
 
+	/*
+	 * [ESTUDO - MÁSCARA DE BITS (&) NO LUGAR DE RESTO DE DIVISÃO (%)]
+	 * Como `Map::size` é uma potência de 2 (ex: 65536 = 0b10000000000000000),
+	 * `Map::tile_mask = Map::size - 1` tem todos os bits inferiores iguais a 1 (0b1111111111111111).
+	 * Aplicar o operador E bit-a-bit (`&`) equivale a fazer `tile % Map::size`, mas em 1 ciclo de CPU!
+	 */
 	/**
 	 * 'Wraps' the given "tile" so it is within the map.
 	 * It does this by masking the 'high' bits of.
@@ -366,6 +423,18 @@ public:
 	static IterateWrapper Iterate() { return IterateWrapper(); }
 };
 
+/*
+ * [ESTUDO - MAPEAMENTO DE COORDENADAS 2D (x, y) PARA ÍNDICE 1D (TileIndex)]
+ * Um array na memória RAM é sempre linear (1D). Para representar uma grade 2D de largura `SizeX`:
+ *   índice = y * SizeX + x
+ * Como `SizeX == 2^(LogX)`, multiplicar por `SizeX` é igual a deslocar bits à esquerda (`y << LogX`)!
+ * Exemplo em um mapa 256x256 (`LogX == 8`):
+ * - `TileXY(5, 2)` -> `(2 << 8) + 5` = `512 + 5` = `517`.
+ * - Para recuperar `X` (`TileX`): `517 & 255` (os 8 bits mais baixos) = `5`.
+ * - Para recuperar `Y` (`TileY`): `517 >> 8` (descarta os 8 bits baixos) = `2`.
+ * Nota: cada tile tem 16x16 "unidades virtuais" internas (`TILE_SIZE = 16 = 2^4`); por isso
+ * `TileVirtXY` faz `>> 4` (divide por 16) antes de converter para `TileIndex`.
+ */
 /**
  * Returns the TileIndex of a coordinate.
  *
@@ -446,6 +515,14 @@ inline TileIndexDiff ToTileIndexDiff(TileIndexDiffC tidc)
 	return TileDiffXY(tidc.x, tidc.y);
 }
 
+/*
+ * [ESTUDO - SOBRECARGA DE OPERADORES (+= / -=) E DEBUG vs RELEASE]
+ * - Em C++, podemos definir como operadores como `+=` e `-=` funcionam para nossos próprios tipos.
+ *   Note que retornam `TileIndex &` (referência ao próprio objeto modificado), padrão do C++.
+ * - `#ifndef _DEBUG`: em builds de produção (Release), `TileAdd` é apenas uma soma `constexpr` direta.
+ *   Em builds de Debug (`_DEBUG`), ela chama a versão em `map.cpp` que checa com `assert` se o tile
+ *   não saiu pelas bordas do mapa! Zero custo em produção, segurança total ao desenvolver.
+ */
 /* Helper functions to provide explicit +=/-= operators for TileIndex and TileIndexDiff. */
 constexpr TileIndex &operator+=(TileIndex &tile, TileIndexDiff offset) { tile = tile + TileIndex(offset); return tile; }
 constexpr TileIndex &operator-=(TileIndex &tile, TileIndexDiff offset) { tile = tile - TileIndex(offset); return tile; }
@@ -506,6 +583,13 @@ inline TileIndexDiffC TileIndexDiffCByDir(Direction dir)
 	return _tileoffs_by_dir[dir];
 }
 
+/*
+ * [ESTUDO - TRUQUE DE CHECAGEM DE INTERVALO COM CONVERSÃO PARA SEM SINAL (uint)]
+ * Na linha `if ((uint)x >= Map::SizeX() || (uint)y >= Map::SizeY())`:
+ * Em vez de escrever `x < 0 || x >= Map::SizeX()`, converter um `int` negativo para `uint`
+ * transforma-o em um número positivo gigantesco (ex.: `-1` vira `4294967295` em 32 bits, devido à
+ * representação em complemento de dois). Assim, uma única comparação `>=` testa os dois limites ao mesmo tempo!
+ */
 /**
  * Add a TileIndexDiffC to a TileIndex and returns the new one.
  *
@@ -647,6 +731,13 @@ inline TileIndex RandomTileSeed(uint32_t r)
 	return Map::WrapToMap(TileIndex{r});
 }
 
+/*
+ * [ESTUDO - POR QUE USAR MACRO (#define) EM VEZ DE FUNÇÃO inline AQUI?]
+ * Normalmente, em C++ moderno evitamos macros `#define` e preferimos funções `inline` ou `constexpr`.
+ * Aqui há um motivo prático: `Random()` registra o arquivo e a linha (`__FILE__`, `__LINE__`) de onde
+ * foi chamado para depurar dessincronizações no multiplayer. Se `RandomTile()` fosse uma função,
+ * todos os logs apontariam para `map_func.h` em vez de apontar para quem realmente pediu o tile aleatório!
+ */
 /**
  * Get a valid random tile.
  * @note a define so 'random' gets inserted in the place where it is actually

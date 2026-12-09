@@ -30,6 +30,19 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - GERENCIADOR DE PLAYLISTS, SEMANTICA DE MOVIMENTO E GUI REATIVA]
+ * Implementa o controlador MusicSystem e as janelas de reproducao/selecao musical:
+ * 1. Heranca de dados e container indexado por enum: PlaylistEntry herda de
+ *    MusicSongInfo para adicionar origem e indice no MusicSet; standard_playlists
+ *    usa EnumIndexArray<Playlist, PlaylistChoice, ...>, eliminando casts manuais
+ *    e garantindo acesso com seguranca de tipos por categoria de playlist.
+ * 2. Otimizacao com std::move e to_underlying: ao construir listas em BuildPlaylists,
+ *    entradas descartaveis sao movidas (std::move) para evitar copias de std::string,
+ *    e to_underlying converte enum class para aritmetica de faixas de forma explicita.
+ * 3. Sincronizacao modelo-interface: alteracoes de playlist ou conjunto de musicas
+ *    notificam todas as janelas interessadas atraves de InvalidateWindowData.
+ */
+
 
 struct MusicSystem {
 	struct PlaylistEntry : MusicSongInfo {

@@ -16,6 +16,20 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - CHAVES COMPOSTAS CODIFICADAS E TELEMETRIA STATEFUL DE CARGAS]
+ * `ScriptCargoMonitor` conecta Game Scripts ao subsistema de monitoramento de entregas e
+ * coletas (`src/cargomonitor.h`), permitindo medir metas de transporte por companhia.
+ * - Validacao em cascata (Guard Clauses): cada metodo resolve o `CompanyID` de script
+ *   (`ResolveCompanyID` + `FromScriptCompanyID`), checa limites (`MAX_COMPANIES`) e valida
+ *   carga e cidade/industria antes de consultar o motor, retornando `-1` em caso invalido.
+ * - Empacotamento de chave composta (`CargoMonitorID`): `EncodeCargoTownMonitor()` e
+ *   `EncodeCargoIndustryMonitor()` combinam a tripla `(companhia, carga, destino)` em um
+ *   unico identificador inteiro compacto usado como chave no mapa interno do motor.
+ * - Leitura destrutiva (query-and-reset): `GetDeliveryAmount()` e `GetPickupAmount()`
+ *   retornam o acumulado desde a ultima chamada, zeram o contador e usam `keep_monitoring`
+ *   para manter ou encerrar a assinatura; `StopAllMonitoring()` limpa ambos os mapas.
+ */
+
 /* static */ SQInteger ScriptCargoMonitor::GetTownDeliveryAmount(ScriptCompany::CompanyID company, CargoType cargo, TownID town_id, bool keep_monitoring)
 {
 	::CompanyID cid = ScriptCompany::FromScriptCompanyID(ScriptCompany::ResolveCompanyID((company)));

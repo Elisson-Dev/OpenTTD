@@ -12,6 +12,14 @@
 
 #include "../saveload.h"
 
+/* [ESTUDO - COMPATIBILIDADE RETROATIVA ANTES DOS CABEÇALHOS DE TABELA]
+ * Antes da introdução de `SaveLoadVersion::TableChunks`, os arquivos de save gravavam os
+ * campos das structs em sequência posicional fixa, sem incluir o nome das colunas no arquivo.
+ * Os headers em `saveload/compat/` preservam essa ordem histórica exata através de arrays de
+ * `SaveLoadCompat`: `SLC_VAR("nome")` liga cada posição legada ao descritor moderno de mesmo
+ * nome, permitindo que o código principal de `company_sl.cpp` evolua e reordene campos
+ * livremente sem quebrar saves criados em versões antigas do OpenTTD.
+ */
 /** Original field order for SlCompanyOldAIBuildRec. */
 const SaveLoadCompat _company_old_ai_buildrec_compat[] = {
 	SLC_NULL(2, SaveLoadVersion::MinVersion, SaveLoadVersion::MultipleRoadStops),
@@ -86,6 +94,14 @@ const SaveLoadCompat _company_liveries_compat[] = {
 	SLC_VAR("colour2"),
 };
 
+/* [ESTUDO - DESCARTE DE DADOS OBSOLETOS COM SLC_NULL]
+ * A macro `SLC_NULL(tamanho_em_bytes, versao_min, versao_max)` é um mecanismo elegante de
+ * manutenção de legado: quando um recurso antigo é removido do jogo (como a IA original
+ * substituída na versão `NoAI`, ou campos reservados de economia/estatísticas), não é preciso
+ * manter variáveis "mortas" na struct `Company`. Em vez disso, o carregador apenas descarta
+ * aquele número exato de bytes no intervalo de versões especificado, preservando o alinhamento
+ * do fluxo binário para os campos seguintes (`SLC_VAR(...)`).
+ */
 /** Original field order for company_desc. */
 const SaveLoadCompat _company_sl_compat[] = {
 	SLC_VAR("name_2"),

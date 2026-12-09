@@ -12,6 +12,14 @@
 
 #include "script_object.hpp"
 
+/* [ESTUDO - PADRÃO RAII / SCOPE GUARD EXPOSTO A SCRIPTS]
+ * `ScriptAccounting` leva o idioma RAII ("Resource Acquisition Is Initialization" / Scope Guard)
+ * do C++ para dentro dos scripts Squirrel. Ao criar uma instância local (`local costs = ...`),
+ * o construtor salva o custo acumulado anterior em `last_costs` e inicia uma nova contagem do
+ * zero; quando a variável sai de escopo e é destruída, `~ScriptAccounting() override` restaura
+ * automaticamente o contexto anterior (como uma pilha de contextos). A tag Doxygen `@api ai game`
+ * é lida pelo gerador de bindings do OpenTTD para expor esta classe como `AIAccounting` e `GSAccounting`.
+ */
 /**
  * Class that keeps track of the costs, so you can request how much a block of
  *  commands did cost in total. Works in both Execute as in Test mode.
@@ -57,6 +65,12 @@ public:
 	 */
 	void ResetCosts();
 
+	/* [ESTUDO - DESTRUTOR VIRTUAL COM OVERRIDE E ENCAPSULAMENTO]
+	 * Marcar `~ScriptAccounting() override` garante em tempo de compilação que estamos
+	 * sobrescrevendo o destrutor virtual de `ScriptObject`, assegurando a restauração do estado
+	 * mesmo quando o objeto é liberado polimorficamente pela VM. O campo `last_costs` (do tipo
+	 * forte `Money`) fica `private` para impedir que código externo corrompa a pilha de custos.
+	 */
 private:
 	Money last_costs; ///< The last cost we did return.
 };

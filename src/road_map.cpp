@@ -13,6 +13,20 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - ACESSORES DE MAPA PARA ESTRADAS E BONDES]
+ * No OpenTTD, o mapa e armazenado em um vetor compacto de tiles heterogeneos.
+ * Este arquivo centraliza acessores "polimorficos por dados" que abstraem
+ * como diferentes tipos de tile (TileType::Road, Station e TunnelBridge)
+ * representam segmentos viarios em bits (RoadBits).
+ * Destaques de C++ e arquitetura:
+ * - Despacho via switch sobre "enum class" (TileType e RoadTileType): evita
+ *   vtable/heranca pesada por tile, mantendo o mapa pequeno em cache.
+ * - Retorno "{}" (brace-initialization do C++11+): constroi um RoadBits vazio
+ *   sem repetir o nome do tipo, deixando a intencao clara e concisa.
+ * - "assert(...)": valida em modo debug pre-condicoes ja garantidas por
+ *   MayHaveRoad(), documentando invariantes sem custo em builds de producao.
+ */
+
 /**
  * Test whether a tile can have road/tram types.
  * @param t Tile to query.

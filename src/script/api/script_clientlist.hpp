@@ -14,6 +14,17 @@
 #include "script_company.hpp"
 
 
+/* [ESTUDO - LISTAS DE CLIENTES DE REDE PARA GAME SCRIPTS]
+ * Declara duas subclasses especializadas de `ScriptList` sob `@api game` (exclusivas
+ * para Game Scripts em multiplayer):
+ * - `ScriptClientList`: enumera todos os clientes atualmente conectados a partida.
+ * - `ScriptClientList_Company`: recebe `ScriptCompany::CompanyID` no construtor para
+ *   filtrar apenas jogadores associados a uma companhia especifica (ou espectadores via
+ *   `COMPANY_SPECTATOR`).
+ * - Por herdar de `ScriptList`, o script cliente ganha automaticamente ordenacao,
+ *   filtragem e avaliacao (`Valuate` usando metodos de `ScriptClient`) sem codigo extra.
+ */
+
 /**
  * Creates a list of clients that are currently in game.
  * @api game

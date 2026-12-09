@@ -14,6 +14,19 @@
 #include "depot_type.h"
 #include "vehicle_type.h"
 
+/* [ESTUDO - PADRAO COMMAND E TRAITS EM TEMPO DE COMPILACAO]
+ * No OpenTTD, toda alteração de estado do mundo passa pelo sistema de Comandos para
+ * garantir determinismo em rede (lockstep multiplayer), validação de custos e logs.
+ * Este cabeçalho `*_cmd.h` declara a interface do comando de renomear depósitos:
+ * - `CmdRenameDepot(...)`: recebe `DoCommandFlags` (teste vs. execução real) e retorna
+ *   `CommandCost` (custo ou erro tipado).
+ * - `DEF_CMD_TRAIT(...)`: gera uma especialização de *type trait* em tempo de compilação
+ *   que associa o identificador `Commands::RenameDepot` à função executora, suas flags e
+ *   categoria (`CommandType::OtherManagement`), permitindo serialização e despacho tipados.
+ * - `CcCloneVehicle(...)`: callback assíncrono (`CommandCallback`) disparado na GUI após
+ *   o servidor confirmar o comando de clonagem de veículo.
+ */
+
 CommandCost CmdRenameDepot(DoCommandFlags flags, DepotID depot_id, const std::string &text);
 
 DEF_CMD_TRAIT(Commands::RenameDepot, CmdRenameDepot, {}, CommandType::OtherManagement)

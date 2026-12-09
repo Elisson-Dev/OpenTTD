@@ -20,6 +20,21 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - ACTION 0 DE NAVIOS, INVARIANTES E ACESSO GENERICO A ENGINE]
+ * Este modulo implementa o manipulador da Action 0x00 para embarcacoes,
+ * separando propriedades comuns a todos os veiculos (EngineInfo) de atributos
+ * proprios da navegacao (ShipVehicleInfo), como fracoes de velocidade em oceano
+ * e em canais (ocean_speed_frac e canal_speed_frac).
+ * - Acesso tipado e polimorfismo estatico: e->VehInfo<ShipVehicleInfo>() e
+ *   IsValidNewGRFImageIndex<VehicleType::Ship>() aproveitam templates para
+ *   garantir seguranca de tipos sem custo de despacho virtual em tempo de execucao.
+ * - Preservacao de invariantes com assert(): na propriedade 0x1C (visual_effect),
+ *   HasBit() e SB() limpam bits especificos quando o valor coincide com VE_DEFAULT,
+ *   garantindo que a desativacao de efeitos nao seja confundida com o valor padrao.
+ * - Resolucao adiada de cargas: _gted[e->index] acumula mascaras de refit e
+ *   classes de carga para consolidacao apos o carregamento de todos os NewGRFs.
+ */
+
 /**
  * Define properties for ships
  * @param first Local ID of the first vehicle.

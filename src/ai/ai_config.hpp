@@ -13,6 +13,14 @@
 #include "../script/script_config.hpp"
 #include "../company_type.h"
 
+/* [ESTUDO - ESPECIALIZAÇÃO POR HERANÇA E PARÂMETRO DEFAULT]
+ * `AIConfig` especializa a classe base `ScriptConfig` para o domínio de Inteligência Artificial.
+ * Como cada empresa controlada por computador pode ter sua própria IA, o método estático
+ * `GetConfig` recebe um `CompanyID` além de um argumento com valor padrão
+ * (`source = ScriptSettingSource::Default`). Note também como os construtores delegam toda a
+ * inicialização à classe base via lista de inicialização (`: ScriptConfig(config)`), evitando
+ * duplicação de código na cópia das configurações.
+ */
 /** AI instantion of script configuration. */
 class AIConfig : public ScriptConfig {
 public:
@@ -49,6 +57,13 @@ public:
 	 */
 	bool ResetInfo(bool force_exact_match);
 
+	/* [ESTUDO - RETORNO ESPECÍFICO E PROTEÇÃO CONTRA PONTEIRO PENDENTE]
+	 * `GetInfo()` especializa o acesso devolvendo `AIInfo *` (mais específico que `ScriptInfo *`).
+	 * Já `ResetInfo()` resolve um problema clássico de ciclo de vida em C++: quando o scanner de
+	 * IAs recarrega os scripts do disco, os antigos objetos `AIInfo` são destruídos e o ponteiro
+	 * interno ficaria inválido ("dangling pointer"); `ResetInfo()` reencontra o novo `AIInfo`
+	 * através do método sobrescrito `FindInfo(...) override` que consulta o scanner de IAs.
+	 */
 protected:
 	ScriptInfo *FindInfo(const std::string &name, int version, bool force_exact_match) override;
 };

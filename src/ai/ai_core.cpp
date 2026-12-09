@@ -23,6 +23,21 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - FACHADA DE CICLO DE VIDA DAS IAS, RAII DE CONTEXTO E ESCALONAMENTO]
+ * A classe `AI` atua como fachada estática (Facade) para todo o subsistema de IAs:
+ * descobre scripts/bibliotecas via `std::unique_ptr<AIScannerInfo/Library>`, cria
+ * instâncias por empresa (`StartNew`), executa o `GameLoop` e encerra via `Stop`/`KillAll`.
+ * - RAII para estado global (`AutoRestoreBackup`): `cur_company(_current_company, company)`
+ *   muda temporariamente a empresa ativa antes de chamar o script e garante restauração
+ *   automática no destrutor, evitando vazamento de contexto entre empresas.
+ * - Autoridade de servidor e ritmo por bits: no multiplayer só o servidor executa IAs;
+ *   `frame_counter` usa máscara de bits ligada a `competitor_speed` para regular a
+ *   frequência de ticks e `GB(frame_counter, 8, 4)` escalona `CollectGarbage()` de
+ *   uma empresa a cada 256 ticks, suavizando picos de CPU.
+ * - Telemetria em tempo de compilação: `GetAIPerformanceElement` (`constexpr`) mapeia
+ *   cada `CompanyID` a um slot do `PerformanceMeasurer` para o monitor de framerate.
+ */
+
 /* static */ uint AI::frame_counter = 0;
 /* static */ std::unique_ptr<AIScannerInfo> AI::scanner_info = nullptr;
 /* static */ std::unique_ptr<AIScannerLibrary> AI::scanner_library = nullptr;

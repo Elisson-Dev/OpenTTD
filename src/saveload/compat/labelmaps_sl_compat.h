@@ -12,6 +12,17 @@
 
 #include "../saveload.h"
 
+/*
+ * [ESTUDO - TABELAS DE TRADUCAO DE LABELS (4 BYTES) E UNIFORMIDADE DE ABSTRACAO]
+ * No OpenTTD, tipos de trilhos, rodovias e cargas definidos por NewGRFs sao identificados por
+ * labels de 4 caracteres (ex.: `"ELRL"`, `"PASS"`, empacotados em inteiros de 32 bits estilo
+ * FourCC). Os chunks `labelmaps` gravam o mapeamento entre indices numericos internos e esses
+ * labels para manter a consistencia quando pacotes NewGRF mudam de ordem ou sao atualizados.
+ * - Uniformidade arquitetural: mesmo com um unico campo (`SLC_VAR("label")`), este arquivo
+ *   mantem exatamente a mesma interface `SaveLoadCompat` usada por chunks complexos, permitindo
+ *   que o motor generico de `SlCompatTableHeader()` trate todos os handlers sem excecoes.
+ * - O literal `"label"` e armazenado como `std::string_view` (C++17), com custo zero de heap.
+ */
 /** Original field order for _label_object_desc. */
 const SaveLoadCompat _label_object_sl_compat[] = {
 	SLC_VAR("label"),

@@ -12,6 +12,17 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - PROPRIEDADES DE COMPOSICAO (CONSIST), AUTO-COPIA E ENUMBITSET]
+ * `BaseConsist` agrupa metadados que pertencem a composicao inteira (nome,
+ * tabela de horarios, intervalo de manutencao, indice de ordens e controle de
+ * espacamento em depositos / "depot unbunching"), e nao a cada vagao isolado.
+ * Em `CopyConsistPropertiesFrom`, a guarda `if (this == src) return;` protege
+ * contra autocopia — boa pratica essencial em C++ ao transferir estado entre
+ * objetos (usada, por exemplo, ao substituir ou clonar veiculos).
+ * O membro `vehicle_flags` exemplifica um `EnumBitSet` fortemente tipado: em vez
+ * de mascaras de bits manuais com inteiros, metodos semanticos como `.Test()`,
+ * `.Set()` e `.Flip()` tornam a manipulacao de flags segura e legivel.
+ */
 
 /**
  * Copy properties of other BaseConsist.

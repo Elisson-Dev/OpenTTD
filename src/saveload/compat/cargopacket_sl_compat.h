@@ -12,6 +12,19 @@
 
 #include "../saveload.h"
 
+/*
+ * [ESTUDO - COMPATIBILIDADE POSICIONAL E EVOLUCAO DE SCHEMA DE CARGOPACKET]
+ * Antes de `SaveLoadVersion::TableChunks`, os savegames gravavam campos em ordem binaria fixa,
+ * sem cabecalho com nomes. Este arquivo preserva a ordem legada de `CargoPacket` (origem,
+ * coordenadas de embarque, quantidade, tempo em transito e `feeder_share` de baldeacoes).
+ * - Inicializacao agregada e `std::string_view` (C++17): cada macro `SLC_VAR("...")` preenche
+ *   um `SaveLoadCompat` apontando direto para literais estaticos em memoria somente leitura,
+ *   sem alocacoes dinamicas no heap.
+ * - `SLC_NULL(1, MinVersion, CargoPayments)`: usa o `enum class SaveLoadVersion` como intervalo
+ *   semiaberto `[from, to)` para descartar 1 byte obsoleto presente apenas em saves antigos.
+ * - Na arquitetura de serializacao, `SlCompatTableHeader()` cruza esta tabela com `_cargopacket_desc`
+ *   para reconstruir o layout de leitura mantendo compatibilidade retroativa por decadas.
+ */
 /** Original field order for _cargopacket_desc. */
 const SaveLoadCompat _cargopacket_sl_compat[] = {
 	SLC_VAR("source"),

@@ -7,6 +7,19 @@
 
 /** @file command_type.h Types related to commands. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO: O PADRÃO "COMMAND" NO OPENTTD]
+ * Toda ação que modifica o estado do mundo (construir trilho, comprar veículo, pausar, dar dinheiro)
+ * passa pelo Sistema de Comandos. Ações apenas de leitura (ex.: abrir janela de lucros) NÃO são comandos.
+ *
+ * Por que essa arquitetura é essencial em jogos de simulação e multiplayer?
+ * 1. Execução em 2 fases (Teste + Execução): a mesma função de comando pode rodar primeiro em modo
+ *    TESTE (sem `DoCommandFlag::Execute`) para validar regras e calcular o custo sem alterar o mapa —
+ *    é assim que segurar Shift mostra o preço estimado antes de construir!
+ * 2. Multiplayer determinístico: em vez de enviar o mapa inteiro pela rede, basta enviar o ID do
+ *    comando (`Commands`) + seus argumentos serializados (`CommandDataBuffer`). Todos os clientes
+ *    rodam a mesma função no mesmo tick e chegam exatamente ao mesmo estado!
+ */
 #ifndef COMMAND_TYPE_H
 #define COMMAND_TYPE_H
 
@@ -17,6 +30,25 @@
 
 struct GRFFile;
 
+/*
+ * [ESTUDO - CLASSE DE RESULTADO (CommandCost) EM VEZ DE EXCEÇÕES]
+ * Em jogos, lançar exceções C++ (`throw`/`catch`) para erros comuns (como "sem dinheiro" ou
+ * "terreno inclinado") é lento e desorganiza o fluxo. O OpenTTD usa o padrão "Result Object":
+ * toda função de comando retorna um `CommandCost` contendo:
+ * - se deu certo ou falhou (`success`)
+ * - quanto custou (`cost`) e em qual categoria contábil entra (`expense_type`)
+ * - qual mensagem de erro exibir ao jogador caso falhe (`message`, `encoded_message`).
+ *
+ * [ESTUDO - CONCEITOS DE C++ NESTA CLASSE]
+ * - Atributos antes de `public:` são `private` por padrão (pois é uma `class`, não `struct`).
+ * - Sobrecarga de construtores: há 4 versões de `CommandCost(...)` com parâmetros diferentes.
+ * - `explicit`: impede que um `StringID` ou `ExpensesType` seja convertido automaticamente em
+ *   `CommandCost` sem você escrever `CommandCost(...)` explicitamente.
+ * - `EncodedString &&message` + `std::move(message)`: recebe um objeto temporário (rvalue) e MOVE
+ *   seus dados internos em vez de copiar a string, economizando memória e CPU.
+ * - Métodos marcados com `const` no final (ex: `GetCost() const`, `Succeeded() const`) garantem
+ *   que apenas leem o objeto sem modificá-lo.
+ */
 /**
  * Common return value for all commands. Wraps the cost and
  * a possible error message/state together.
@@ -187,6 +219,11 @@ public:
 CommandCost CommandCostWithParam(StringID str, uint64_t value);
 CommandCost CommandCostWithParam(StringID str, ConvertibleThroughBase auto value) { return CommandCostWithParam(str, value.base()); }
 
+/*
+ * [ESTUDO - CATÁLOGO DE COMANDOS (enum class Commands : uint8_t)]
+ * Cada ação possível no jogo tem um identificador único neste enum (cabe em 1 byte = até 256 comandos).
+ * Repare em `End` no final: funciona como sentinela para sabermos o total de comandos existentes.
+ */
 /**
  * List of commands.
  *
@@ -383,6 +420,15 @@ enum class Commands : uint8_t {
 	End, ///< @important Must ALWAYS be on the end of this list!! (period)
 };
 
+/*
+ * [ESTUDO - DoCommandFlag vs CommandFlag]
+ * Existem dois conjuntos de flags (ambos armazenados como `EnumBitSet` de 16 bits):
+ * - `DoCommandFlag`: flags passadas EM CADA CHAMADA do comando (ex.: `Execute` liga a execução real;
+ *   sem ela, o comando roda apenas em modo de teste/simulação!).
+ * - `CommandFlag`: propriedades FIXAS de cada comando na tabela mestra (ex.: `Server` só pode ser
+ *   disparado pelo servidor; `Offline` não funciona no multiplayer; `NoTest` indica comandos cujo
+ *   custo pode variar entre teste e execução).
+ */
 /**
  * List of flags for a command.
  *
@@ -454,6 +500,18 @@ enum class CommandPauseLevel : uint8_t {
 };
 
 
+/*
+ * [ESTUDO - METAPROGRAMAÇÃO COM TEMPLATES (CommandTraits E DEF_CMD_TRAIT)]
+ * Este bloco é um exemplo real de como o C++ moderno garante segurança de tipos sem código repetitivo:
+ * - `CommandFunctionTraitHelper` usa **especialização parcial de template** para "dissecar" o tipo
+ *   de um ponteiro de função (ex.: `CommandCost(*)(DoCommandFlags, TileIndex, RailType)`), extraindo
+ *   automaticamente os tipos dos argumentos (`Args`) e de retorno (`RetTypes`) em `std::tuple`!
+ *   `std::decay_t<T>` remove `const` e referências (`&`) para poder guardar os tipos na tupla.
+ * - A macro `DEF_CMD_TRAIT(cmd_, proc_, flags_, type_)` cria uma especialização de `CommandTraits<cmd_>`
+ *   associando cada item do enum `Commands` à sua função real (`&proc_`), flags e categoria.
+ *   - `decltype(&proc_)`: pede ao compilador para deduzir o tipo exato da função `proc_`.
+ *   - `#proc_`: operador de stringificação em macros — transforma o nome da função em texto (ex.: `"CmdPause"`).
+ */
 template <typename T> struct CommandFunctionTraitHelper;
 template <typename... Targs>
 struct CommandFunctionTraitHelper<CommandCost(*)(DoCommandFlags, Targs...)> {
@@ -487,6 +545,13 @@ template <Commands Tcmd> struct CommandTraits;
 		static constexpr std::string_view name = #proc_; \
 	};
 
+/*
+ * [ESTUDO - SERIALIZAÇÃO E TIPOS DE CALLBACK]
+ * - `CommandDataBuffer` (`std::vector<uint8_t>`): um vetor de bytes crus onde os argumentos do comando
+ *   são empacotados para viajar pela rede no multiplayer (e para logs de desync).
+ * - `typedef void CommandCallback(...)`: define um tipo de assinatura de função usada como callback
+ *   (função chamada automaticamente quando o comando terminar de executar, mesmo vindo da rede).
+ */
 /** Storage buffer for serialized command data. */
 typedef std::vector<uint8_t> CommandDataBuffer;
 

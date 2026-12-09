@@ -10,6 +10,14 @@
 #ifndef SIGNS_BASE_H
 #define SIGNS_BASE_H
 
+/*
+ * [ESTUDO - ENTIDADE ENXUTA EM POOL (`Sign`) E INTEGRACAO COM VIEWPORT]
+ * Placas de texto colocadas no mapa sao um otimo exemplo minimalista de entidade
+ * do OpenTTD: herdam de `SignPool::PoolItem<&_sign_pool>`, guardam coordenadas
+ * 3D do mundo `(x, y, z)`, o dono (`Owner`) e um `TrackedViewportSign` que
+ * mantem a caixa delimitadora da placa indexada na K-d Tree do viewport para
+ * redesenho rapido. O destrutor `~Sign()` limpa essa inscricao ao remover a placa.
+ */
 #include "gfx_type.h"
 #include "signs_type.h"
 #include "viewport_type.h"

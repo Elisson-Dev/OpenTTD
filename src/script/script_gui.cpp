@@ -49,6 +49,20 @@
 #include "../safeguards.h"
 
 
+/* [ESTUDO - POLIMORFISMO DE CONFIGURACAO E ARQUITETURA DE JANELAS (NWidget)]
+ * Implementa as janelas da interface grafica para selecao, configuracao e
+ * depuracao de scripts (IAs e Game Scripts) no OpenTTD.
+ * - Unificacao polimorfica: GetConfig(CompanyID) retorna a classe base
+ *   ScriptConfig*, despachando OWNER_DEITY para GameConfig e demais slots para
+ *   AIConfig, permitindo reutilizar toda a GUI para ambos os tipos de script.
+ * - Ciclo de vida de Window (Template Method): ScriptListWindow herda de Window,
+ *   inicializa membros in-class (C++11+), monta a arvore de widgets aninhados
+ *   (CreateNestedTree / FinishInitNested) e sobrescreve ganchos virtuais com
+ *   override (GetWidgetString, UpdateWidgetSize com [[maybe_unused]], DrawWidget).
+ * - Renderizacao eficiente: DrawWidget usa vscroll->IsVisible(i) para desenhar
+ *   apenas linhas visiveis da lista e aplica dimensoes escaladas por DPI
+ *   (WidgetDimensions::scaled e Rect::Shrink).
+ */
 static ScriptConfig *GetConfig(CompanyID slot)
 {
 	if (slot == OWNER_DEITY) return GameConfig::GetConfig();

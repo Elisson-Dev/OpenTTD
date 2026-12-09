@@ -19,6 +19,20 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - LAMBDAS COMPOSAVEIS, PILHA SQUIRREL E CONSULTAS DE FROTA]
+ * Implementa as familias de listas de veiculos (por dono, estacao, waypoint,
+ * deposito, ordens compartilhadas e grupos) combinando C++ moderno e C API.
+ * - Funcoes de alta ordem e lambdas (C++11+): tanto ScriptList::FillList quanto
+ *   FindVehiclesWithOrder recebem predicados e callbacks via lambdas com captura
+ *   explicita ([is_deity, owner, type], [this]), separando o algoritmo de busca
+ *   da logica de filtragem e insercao (estilo funcional / Strategy).
+ * - Inspecao manual da pilha Squirrel: ScriptVehicleList_Station le argumentos
+ *   opcionais diretamente da VM com sq_gettop e sq_getinteger, lancando erros
+ *   de script via throw sq_throwerror quando o numero ou tipo diverge.
+ * - Estruturas internas do motor: percorre listas intrusivas de ordens
+ *   compartilhadas (FirstShared/NextShared) e usa switch em GetTileType para
+ *   mapear depositos e aeroportos (hangares) ao respectivo DestinationID.
+ */
 ScriptVehicleList::ScriptVehicleList(HSQUIRRELVM vm)
 {
 	EnforceDeityOrCompanyModeValid_Void();

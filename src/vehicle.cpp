@@ -68,6 +68,22 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - NUCLEO DA HIERARQUIA VEHICLE, OBJECT POOL E HASH ESPACIAL DE VIEWPORT]
+ * Este arquivo contem a implementacao base compartilhada por todos os tipos de veiculos
+ * (trens, rodoviarios, navios, aeronaves, efeitos visuais e desastres): alocacao em
+ * pool, ciclo de vida, atualizacao de ticks, envelhecimento/autorenovacao, lucro,
+ * carregamento em estacoes, colisao, salvamento e indexacao espacial.
+ * Conceitos arquiteturais e de C++ destacados aqui:
+ * - Object Pool (VehiclePool _vehicle_pool + INSTANTIATE_POOL_METHODS(Vehicle)): todos
+ *   os veiculos vivem em um pool indexado por VehicleID, garantindo localidade de cache,
+ *   iteracao deterministica e evitando fragmentacao do heap de malloc/new comuns.
+ * - Tabela hash espacial 2D para o viewport (GetViewportHashX/Y com mascaras de bits
+ *   GEN_HASH*_MASK): particiona o espaco de tela em buckets para encontrar rapidamente
+ *   quais veiculos estao visiveis em um retangulo de camera sem varrer o pool inteiro.
+ * - Composicao de sprites (VehicleSpriteSeq::GetBounds/Draw) para suportar sobreposicao
+ *   de camadas (ex.: vagao + carga visual) definida por NewGRFs.
+ */
+
 /** @{
  * Number of bits in the hash to use from each vehicle coord. */
 static const uint GEN_HASHX_BITS = 6;

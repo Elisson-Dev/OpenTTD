@@ -22,6 +22,19 @@
 #include "newgrf_class.h"
 #include "newgrf_commons.h"
 
+/* [ESTUDO - BITSET TIPADO, STRONG IDs E RESOLVEDOR DE OBJETOS NEWGRF]
+ * Este cabecalho modela objetos decorativos/estruturais NewGRF (feature 0x0F):
+ * - ObjectFlag (enum class : uint8_t) e encapsulado em EnumBitSet<ObjectFlag, uint16_t>,
+ *   oferecendo operacoes de flags seguras em tempo de compilacao sem bitmasks cruas.
+ * - ObjectClassID usa PoolID com uma tag struct declarada inline (struct ObjectClassIDTag),
+ *   tecnica de strong typing que impede misturar IDs de dominios distintos.
+ * - ObjectSpec herda de NewGRFSpecBase<ObjectClassID>, agrega propriedades GRF,
+ *   animacao parametrizada (AnimationInfo<ObjectAnimationTriggers>) e dimensao em
+ *   nibbles (OBJECT_SIZE_1X1 = 0x11: X nos 4 bits baixos, Y nos 4 bits altos).
+ * - ObjectResolverObject reutiliza o padrao Self/Parent com std::optional<TownScopeResolver>
+ *   carregado sob demanda via metodo privado GetTown() e [[fallthrough]] no switch.
+ */
+
 /** Various object behaviours. */
 enum class ObjectFlag : uint8_t {
 	OnlyInScenedit   =  0, ///< Object can only be constructed in the scenario editor.

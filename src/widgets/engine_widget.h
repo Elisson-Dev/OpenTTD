@@ -10,6 +10,22 @@
 #ifndef WIDGETS_ENGINE_WIDGET_H
 #define WIDGETS_ENGINE_WIDGET_H
 
+/* [ESTUDO - CONTRATO DE WIDGETS DA JANELA DE PREVIEW DE VEICULOS]
+ * Este cabeçalho define exclusivamente os identificadores (IDs) dos widgets da
+ * janela `EnginePreviewWindow`, responsável por apresentar ofertas exclusivas
+ * de novos veículos (motores/modelos) para testes antecipados por uma empresa.
+ *
+ * Em C++11+, `enum EnginePreviewWidgets : WidgetID` declara uma enumeração
+ * tradicional (unscoped) com tipo inteiro subjacente explícito (`WidgetID`).
+ * Isso garante tamanho previsível na memória e compatibilidade direta com os
+ * índices inteiros usados pela árvore de widgets (`NWidgetCore`) e pelos
+ * callbacks de clique (`OnClick`) e dropdown (`OnDropdownSelect`).
+ *
+ * Arquiteturalmente, isolar os IDs em `src/widgets/` desacopla o contrato da
+ * interface da implementação em `engine_gui.cpp`, reduzindo dependências de
+ * compilação quando outros módulos precisam invalidar ou consultar a janela.
+ */
+
 /** Widgets of the #EnginePreviewWindow class. */
 enum EnginePreviewWidgets : WidgetID {
 	WID_EP_CAPTION, ///< The caption for the question.

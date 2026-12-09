@@ -15,6 +15,21 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - MONITORAMENTO DE CARGAS E REMOCAO SEGURA COM ITERADORES]
+ * Este modulo registra coletas (`_cargo_pickups`) e entregas (`_cargo_deliveries`)
+ * sob demanda para GameScripts (missoes e objetivos de cenario), usando chaves
+ * compactadas `CargoMonitorID` que codificam empresa, tipo de carga e cidade/industria.
+ *
+ * Pontos importantes de C++ e arquitetura presentes aqui:
+ * - Em `ClearCargoMonitoring`, a remocao condicional usa `it = map.erase(it);` no
+ *   ramo verdadeiro e `++it;` no falso — idioma classico para evitar invalidacao de
+ *   iterador ao apagar elementos durante um loop em mapas associativos.
+ * - `GetAmount` demonstra leitura destrutiva com ativacao preguicosa (`emplace` se
+ *   `keep_monitoring` for true, `erase` caso contrario), mantendo o mapa pequeno.
+ * - Arquiteturalmente, a coleta so e contabilizada na entrega final (`AddCargoDelivery`)
+ *   para impedir que jogadores pontuem apenas coletando carga sem entrega-la.
+ */
+
 CargoMonitorMap _cargo_pickups;    ///< Map of monitored pick-ups   to the amount since last query/activation.
 CargoMonitorMap _cargo_deliveries; ///< Map of monitored deliveries to the amount since last query/activation.
 

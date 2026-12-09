@@ -7,6 +7,24 @@
 
 /** @file roadveh.h Road vehicle states. */
 
+/*
+ * [ESTUDO - MÁQUINA DE ESTADOS & FÍSICA RODOVIÁRIA (`RoadVehicle`)]
+ * Ônibus, caminhões e bondes (*trams*) compartilham `struct RoadVehicle final`
+ * (que também herda de `GroundVehicle<RoadVehicle, VehicleType::Road>`).
+ *
+ * Destaques didáticos neste arquivo:
+ * 1. **Bit-Packing de Estado (`RoadVehicleStates`)**: um único byte `uint8_t state`
+ *    codifica direção na faixa (`RVSB_TRACKDIR_MASK`), se está em parada de ônibus
+ *    comum ou *drive-through*, qual baia ocupa (`RVS_USING_SECOND_BAY`) ou se está
+ *    no depósito (`0xFE`) / túnel-ponte (`0xFF`);
+ * 2. **Cache de Caminho (`RoadVehPathCache`)**: guarda os próximos passos
+ *    calculados pelo YAPF (Etapa 4, `yapf_road.cpp`) para não recalcular o A*
+ *    em todo cruzamento;
+ * 3. **Física comparada a `Train`**: menor área frontal (`6 m^2`), mas atrito
+ *    de rolamento muito maior (`40` para bondes, `75` para pneus no asfalto —
+ *    explicando matematicamente por que trens vencem em cargas pesadas!).
+ */
+
 #ifndef ROADVEH_H
 #define ROADVEH_H
 

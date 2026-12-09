@@ -12,6 +12,15 @@
 
 #include "../../tile_type.h"
 
+/* [ESTUDO - ENCAPSULAMENTO POR BARREIRA DE CABECALHO (COMPILATION FIREWALL)]
+ * Este cabecalho expoe apenas a funcao livre `YapfBuildRiver()` ao gerador de
+ * mundos (`genworld`), ocultando completamente em `yapf_river_builder.cpp` os
+ * templates pesados do YAPF, listas de nos e tipos auxiliares.
+ * - Beneficio arquitetural: clientes dependem apenas de `TileIndex` e da
+ *   assinatura da operacao, evitando recompilacoes em cascata quando a
+ *   implementacao interna da busca A* de rios e alterada.
+ */
+
 void YapfBuildRiver(TileIndex start_tile, TileIndex end_tile, TileIndex spring_tile, bool main_river);
 
 #endif /* YAPF_RIVER_BUILDER_H */

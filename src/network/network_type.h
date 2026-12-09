@@ -7,6 +7,15 @@
 
 /** @file network_type.h Types used for networking. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO: PROTOCOLOS E COMPATIBILIDADE DE ENUMS EM REDE]
+ * Define os identificadores e códigos trocados pela rede:
+ * - `ClientID`: `Invalid = 0`, `Server = 1`, primeiro cliente humano = `2` em diante.
+ * - `NetworkAction`, `NetworkChatDestinationType` e `NetworkErrorCode`: repare no aviso `@warning`
+ *   ("Only append at the end")! Como esses enums são enviados como números inteiros (1 byte) pela rede
+ *   para clientes e ferramentas externas (Admin Port), reordenar ou remover um item quebraria a comunicação!
+ * - `NetworkErrorCode::Desync`: código usado quando o cliente detecta que sua simulação divergiu do servidor.
+ */
 #ifndef NETWORK_TYPE_H
 #define NETWORK_TYPE_H
 

@@ -40,6 +40,19 @@
 
 #include "safeguards.h"
 
+/*
+ * [ESTUDO - MANIPULACAO SEGURA DE STRINGS UTF-8, `std::span` E `InPlaceReplacement`]
+ * Este arquivo centraliza utilitarios seguros de texto usados em todo o jogo:
+ * - `strecpy(std::span<char> dst, std::string_view src)`: substitui o inseguro
+ *   `strcpy` de C por copia limitada pelo tamanho real do buffer (`std::span`),
+ *   garantindo sempre o terminador nulo `'\0'` sem buffer overflow.
+ * - `FormatArrayAsHex`: chama `str.reserve(data.size() * 2 + 1)` antes do laco
+ *   para evitar realocacoes repetidas e usa `format_append(..., "{:02X}", b)`.
+ * - `StrMakeValid<Builder>`: template generico que valida sequencias UTF-8
+ *   vindas da rede ou de arquivos externos usando `StringConsumer` e escreve o
+ *   resultado em qualquer `Builder` — inclusive no proprio buffer de entrada via
+ *   `InPlaceReplacement` em `StrMakeValidInPlace`, com zero alocacao no heap!
+ */
 
 /**
  * Copies characters from one buffer to another.

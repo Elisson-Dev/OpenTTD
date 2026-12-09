@@ -34,6 +34,20 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - INICIALIZACAO GLOBAL DE PARTIDA E GERACAO DE UID]
+ * Este modulo concentra a orquestracao do ciclo de vida de uma nova partida ou
+ * carregamento (InitializeGame) e a geracao de identificadores unicos (GenerateUid):
+ * 1. Hashing criptografico e C++ moderno (GenerateUid): combina bytes aleatorios
+ *    em std::array<uint8_t, 32>, timestamp de alta resolucao via std::chrono::steady_clock
+ *    e std::string_view formatados com fmt::format, gerando um resumo BLAKE2b de
+ *    16 bytes (biblioteca monocypher) convertido para hexadecimal.
+ * 2. Ordem deterministica de reset (InitializeGame): encerra o sistema de janelas
+ *    antes de realocar o mapa (Map::Allocate) para evitar ponteiros pendentes;
+ *    limpa pools de objetos (PoolBase::Clean), sincroniza relogios de calendario
+ *    e economia, reconstroi arvores espaciais KD-Tree (estacoes, cidades, viewport)
+ *    e reinicializa NewGRFs, IAs, GameScripts e estado de rede.
+ */
+
 extern TileIndex _cur_tileloop_tile;
 extern void MakeNewgameSettingsLive();
 

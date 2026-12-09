@@ -13,6 +13,21 @@
 #include "core/enum_type.hpp"
 #include "core/label_type.hpp"
 
+/* [ESTUDO - TIPAGEM FORTE, TAGS FANTASMA E ENUMBITSET]
+ * Este cabecalho modela os tipos fundamentais de estradas e bondes com foco em
+ * seguranca de tipos em tempo de compilacao e economia de memoria:
+ * - Phantom Tag ("Label<struct RoadTypeLabelTag>"): declara uma tag incompleta
+ *   inline para criar um tipo distinto para rotulos NewGRF de 4 bytes ("ROAD",
+ *   "ELRL"), impedindo mistura acidental com rotulos de trilhos ou cargas.
+ * - "enum class" com tipo subjacente explicito (uint8_t): controla o tamanho
+ *   exato em structs de tile/veiculo e evita conversoes implicitas para int.
+ * - "EnumBitSet<Enum, Storage>": substitui mascaras de bits brutas por conjuntos
+ *   tipados (RoadTypes usa uint64_t para ate 63 tipos; RoadBits usa uint8_t
+ *   para as 4 arestas do tile: NW, SW, SE e NE).
+ * - "static constexpr": calcula mascaras compostas (ROAD_X, ROAD_Y, ROAD_ALL)
+ *   em tempo de compilacao com custo zero em execucao.
+ */
+
 using RoadTypeLabel = Label<struct RoadTypeLabelTag>;
 
 static const RoadTypeLabel ROADTYPE_LABEL_ROAD{"ROAD"};

@@ -12,6 +12,23 @@
 
 #include "../cargo_type.h"
 
+/* [ESTUDO - ARITMETICA DE CONSTANTES PARA FAIXAS DE WIDGETS EM COMPILE-TIME]
+ * Este cabeçalho define os IDs da legenda do grafo de distribuição de cargas
+ * (`LinkGraphLegend`), onde existem famílias inteiras de botões gerados
+ * conforme limites do motor (níveis de saturação, empresas e tipos de carga).
+ *
+ * Em C++, valores de `enum` são expressões constantes avaliadas em tempo de
+ * compilação. Aqui, o código reserva intervalos contíguos de `WidgetID` usando
+ * constantes simbólicas (`MAX_COMPANIES` e `NUM_CARGO` vindas de `cargo_type.h`):
+ *   - `WID_LGL_SATURATION_FIRST` .. `WID_LGL_SATURATION_LAST` (12 níveis),
+ *   - `WID_LGL_COMPANY_FIRST`    .. `WID_LGL_COMPANY_LAST`,
+ *   - `WID_LGL_CARGO_FIRST`      .. `WID_LGL_CARGO_LAST`.
+ *
+ * Na GUI, isso permite testar cliques por faixa (`widget >= FIRST && widget <= LAST`)
+ * e recuperar o índice da empresa ou carga em O(1) via subtração direta
+ * (`widget - WID_LGL_CARGO_FIRST`), sem tabelas de mapeamento dinâmicas.
+ */
+
 /** Widgets of the WindowClass::LinkGraphLegend. */
 
 enum LinkGraphLegendWidgets : WidgetID {

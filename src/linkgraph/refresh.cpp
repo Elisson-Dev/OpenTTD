@@ -17,6 +17,20 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - PREVISAO DE ROTAS, SIMULACAO DE REFIT E RAMIFICACAO RECURSIVA]
+ * `LinkRefresher` percorre antecipadamente a lista de ordens (`OrderList`) de um
+ * veículo para atualizar as arestas e capacidades previstas no `LinkGraph`.
+ * - Simulação segura de refit (`HandleRefit`): para consultar `Engine::DetermineCapacity`
+ *   sem corromper o veículo real, salva `cargo_type`/`cargo_subtype` em variáveis locais,
+ *   calcula a nova capacidade (incluindo correio extra em aeronaves) e restaura os dados.
+ * - Ordens condicionais (`OT_CONDITIONAL`) com cópia de estado: em `PredictNextOrder`,
+ *   `LinkRefresher branch(*this);` invoca o construtor de cópia para duplicar o estado
+ *   de capacidades em cada bifurcação condicional, mas compartilha o ponteiro `HopSet *`
+ *   (`seen_hops`) e o limite `num_hops` entre ramos para impedir recursão infinita.
+ * - C++ moderno no OpenTTD: uso de bitmasks tipados (`RefreshFlags`), `EnumRange` para
+ *   iterar tipos de carga com range-based `for`, e `Station::GetIfValid` para validação.
+ */
+
 /**
  * Refresh all links the given vehicle will visit.
  * @param v Vehicle to refresh links for.

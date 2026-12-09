@@ -12,6 +12,18 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - INICIALIZACAO AGREGADA E SEPARACAO DE ESTADO GLOBAL]
+ * Este arquivo minimalista define a instancia global `_cheats` (estrutura `Cheats`
+ * declarada em `cheat_type.h`) e sua rotina de reinicializacao ao iniciar/carregar
+ * uma partida.
+ *
+ * Em C++ moderno, `_cheats = {};` faz atribuicao por lista vazia (value-initialization),
+ * zerando ou aplicando os inicializadores padrao de cada membro com seguranca de tipos —
+ * uma pratica muito superior ao antigo `memset(&_cheats, 0, sizeof(_cheats))` do C, que
+ * e propenso a erros com tipos nao-triviais. Arquiteturalmente, separar o estado puro
+ * aqui desacopla a persistencia (save/load) da interface grafica (`cheat_gui.cpp`).
+ */
+
 /** All the cheats. */
 Cheats _cheats;
 

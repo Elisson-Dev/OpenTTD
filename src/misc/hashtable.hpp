@@ -7,6 +7,20 @@
 
 /** @file hashtable.hpp Hash table support. */
 
+/*
+ * [ESTUDO - ESTRUTURA DE DADOS: Tabela Hash Intrusiva Zero-Alocação (`HashTable`)]
+ * Junto com o `CBinaryHeapT`, esta `HashTable` forma o motor interno do YAPF
+ * (Etapa 4, `nodelist.hpp`), respondendo em O(1) se um tile já está na lista
+ * aberta ou fechada do A*!
+ *
+ * Como ela evita completamente alocações na heap durante o pathfinding?
+ * - **Encadeamento Intrusivo**: em vez de alocar nós de lista para colisões, o
+ *   próprio `Titem` guarda o ponteiro para o próximo item do balde (`GetHashNext`/`SetHashNext`);
+ * - **Capacidade em Potência de 2 (`1 << HASH_BITS`)**: em `CalcHash`, o resto
+ *   da divisão vira uma máscara bit-a-bit de 1 ciclo (`hash &= (1 << HASH_BITS) - 1`),
+ *   precedida por uma rápida mistura de bits (`hash -= hash >> 17; hash -= hash >> 5;`).
+ */
+
 #ifndef HASHTABLE_HPP
 #define HASHTABLE_HPP
 

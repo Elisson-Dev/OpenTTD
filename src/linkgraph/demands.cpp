@@ -15,6 +15,19 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - DISTRIBUICAO DE DEMANDA (CARGODIST) E POLIMORFISMO ESTATICO]
+ * Este arquivo calcula a matriz de demandas entre estacoes de um componente
+ * do LinkGraph, distinguindo cargas simetricas (passageiros/correio, fluxo
+ * ida-e-volta) de assimetricas (materias-primas/mercadorias, fluxo unilateral).
+ * - Padrao Strategy sem `virtual`: `SymmetricScaler` e `AsymmetricScaler`
+ *   herdam de `Scaler` e expoem a mesma interface `inline` (`AddNode`,
+ *   `EffectiveSupply`, `HasDemandLeft`, `SetDemands`), permitindo que o
+ *   algoritmo templated escolha a estrategia em tempo de compilacao (inline).
+ * - `SymmetricScaler::SetDemands` usa chamada qualificada a classe base
+ *   (`this->Scaler::SetDemands(...)`) para registrar demanda nos dois sentidos,
+ *   enquanto `std::max(..., 1U)` protege divisoes inteiras contra zero.
+ */
+
 typedef std::queue<NodeID> NodeList;
 
 /**

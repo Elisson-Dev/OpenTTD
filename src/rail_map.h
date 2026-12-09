@@ -7,6 +7,23 @@
 
 /** @file rail_map.h Hides the direct accesses to the map array with map accessors. */
 
+/*
+ * [ESTUDO - MAP ACCESSORS: Empacotando Uma Ferrovia Inteira em Poucos Bytes!]
+ * Lembra da Etapa 1 (`src/tile_map.h`), onde vimos que cada tile do mapa guarda
+ * campos brutos minúsculos (`m1`..`m8`) para caber mapas 4096x4096 na RAM?
+ * Este arquivo mostra a **encapsulação prática** desses bits para tiles do tipo
+ * `TileType::Railway` (fechando o ciclo com `bitmath_func.hpp` e `pbs.h`!):
+ * - `t.m5()` bits 6..7 -> `RailTileType` (`Normal`, `Signals` ou `Depot`);
+ * - `t.m5()` bits 0..5 -> `TrackBits` (quais dos 6 trilhos existem no tile) OU
+ *   bits 0..1 -> `DiagDirection` (para onde a porta do depósito aponta);
+ * - `t.m8()` bits 0..5 -> `RailType` (6 bits = até 64 tipos de trilho via NewGRF!);
+ * - `t.m2()` / `t.m3()` / `t.m4()` -> tipo/variante/cor dos sinais e reservas PBS!
+ *
+ * Repare no padrão **Design by Contract** em cada função `inline`:
+ * `assert(IsTileType(t, TileType::Railway));` garante em modo debug que nenhum
+ * código leia bits ferroviários de um tile de água ou cidade por engano!
+ */
+
 #ifndef RAIL_MAP_H
 #define RAIL_MAP_H
 
@@ -375,6 +392,13 @@ inline void CycleSignalSide(Tile t, Track track)
 	SB(t.m3(), pos, 2, sig);
 }
 
+/*
+ * [ESTUDO - REUSO DE BITS: Dois Sinais Independentes em Um Único Tile]
+ * Como um tile pode ter dois trilhos paralelos (ex: `Track::Upper` + `Track::Lower`),
+ * cada trilho precisa de seus próprios bits de variante (`t.m2()`, bit 3 ou 7),
+ * lado (`t.m3()`, bits 4..5 ou 6..7) e estado vermelho/verde (`t.m4()`, bits 4..7).
+ * Todas as funções abaixo encapsulam esse mapa de bits atrás de nomes legíveis!
+ */
 /**
  * Get the signal variant for a track on a tile.
  * In horizontal and vertical orientation there may be two tracks on a tile with a signal.

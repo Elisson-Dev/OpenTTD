@@ -10,6 +10,17 @@
 #ifndef CHEAT_FUNC_H
 #define CHEAT_FUNC_H
 
+/* [ESTUDO - CONVENCÃO *_func.h E MINIMIZACAO DE ACOPLAMENTO]
+ * No OpenTTD, headers com sufixo `_func.h` declaram apenas a interface funcional
+ * publica minima de um subsistema, separando-a de tipos (`_type.h`) e detalhes
+ * internos de GUI (`_gui.cpp`).
+ *
+ * Ao expor apenas o prototipo `void ShowCheatWindow();` protegido pelo include guard
+ * (`#ifndef`/`#define`), qualquer modulo (como atalhos de teclado ou menus) pode abrir
+ * a janela de cheats sem incluir headers pesados de widgets ou janelas — reduzindo
+ * drasticamente o acoplamento e o tempo de compilacao incremental.
+ */
+
 void ShowCheatWindow();
 
 

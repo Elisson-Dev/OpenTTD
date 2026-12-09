@@ -10,6 +10,21 @@
 #ifndef WIDGETS_RAIL_WIDGET_H
 #define WIDGETS_RAIL_WIDGET_H
 
+/* [ESTUDO - CONTRATOS DE UI FERROVIARIA E OFFSETS DE ENUM]
+ * Reune os enums de widgets de cinco janelas do subsistema ferroviario:
+ * barra de ferramentas, estacoes, sinais, depositos e waypoints.
+ * - Enums sem escopo (unscoped) e colisao de nomes: como `enum Nome : WidgetID`
+ *   expoe os enumeradores diretamente no escopo global, os prefixos `WID_RAT_`
+ *   e `WID_BRA*` distinguem este modulo de `road_widget.h` (`WID_ROT_`/`WID_BRO*`).
+ *   Em C++ moderno, `enum class` evitaria colisoes, mas exigiria conversoes
+ *   explicitas ao passar IDs para APIs de janela que esperam `WidgetID`.
+ * - Constantes de base (offset): `WID_BRAS_PLATFORM_NUM_BEGIN = ..._1 - 1` e
+ *   `..._LEN_BEGIN` permitem converter o ID clicado diretamente em quantidade
+ *   (1..7) por subtracao simples, eliminando cadeias longas de `switch/case`.
+ * - Visibilidade condicional: `WID_BS_BLOCK_SEL` e `WID_BS_BLOCK_SPACER_SEL`
+ *   permitem ocultar sinais de bloco quando o jogador usa apenas sinais PBS.
+ */
+
 /** Widgets of the #BuildRailToolbarWindow class. */
 enum RailToolbarWidgets : WidgetID {
 	/* Name starts with RA instead of R, because of collision with RoadToolbarWidgets */

@@ -7,6 +7,19 @@
 
 /** @file tunnelbridge_map.h Functions that have tunnels and bridges in common. */
 
+/*
+ * [ESTUDO - ARQUITETURA "WORMHOLE" (BURACO DE MINHOCA): Pontes e Túneis no Mapa]
+ * Como o mapa 2D do OpenTTD permite que um trem passe POR CIMA de uma estrada
+ * (ponte) ou POR BAIXO de uma montanha (túnel) se cada tile só tem UM `TileType`?
+ *
+ * A solução clássica do Transport Tycoon é o conceito de **Wormhole**:
+ * - Os tiles intermediários continuam sendo tiles normais (água, estrada, grama,
+ *   trilho por baixo da ponte ou montanha por cima do túnel!);
+ * - APENAS as duas extremidades (rampas da ponte ou bocas do túnel) têm
+ *   `TileType::TunnelBridge`, apontando uma para a outra (`GetOtherTunnelBridgeEnd`)
+ *   e guardando o tipo de transporte (`m5` bits 2..3) e a reserva PBS (`m5` bit 4)!
+ */
+
 #ifndef TUNNELBRIDGE_MAP_H
 #define TUNNELBRIDGE_MAP_H
 

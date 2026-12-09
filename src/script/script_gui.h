@@ -13,6 +13,21 @@
 #include "../company_type.h"
 #include "../textfile_type.h"
 
+/* [ESTUDO - FACHADA DE GUI E FORWARD DECLARATION]
+ * Este cabecalho expoe a interface publica de abertura das janelas ligadas a
+ * IAs e Game Scripts: lista de selecao, configuracoes, leitura de arquivos de
+ * texto (README/licenca) e o console de depuracao (`ShowScriptDebugWindow`).
+ *
+ * Boas praticas de C++ presentes aqui:
+ * - Forward declaration (`struct Window;`): como o cabecalho so manipula
+ *   ponteiros `Window *`, nao precisa incluir a definicao completa de `Window`,
+ *   reduzindo acoplamento entre modulos e acelerando a compilacao.
+ * - Parametros com valores padrao (`CompanyID::Invalid()`, `false`), permitindo
+ *   chamadas concisas quando o chamador deseja o comportamento padrao.
+ * - Separacao de responsabilidades: o cabecalho funciona como fachada (Facade),
+ *   ocultando classes concretas de janelas e widgets dentro do arquivo `.cpp`.
+ */
+
 struct Window;
 
 void ShowScriptListWindow(CompanyID slot, bool show_all);

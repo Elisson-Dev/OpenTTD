@@ -7,6 +7,15 @@
 
 /** @file yapf_base.hpp Base classes for YAPF. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO: O CORAÇÃO DO ALGORITMO A*]
+ * Esta classe template (`CYapfBaseT`) implementa o algoritmo A* de forma 100% genérica
+ * (funciona igual para trens, caminhões, ônibus, navios e até geração de rios!).
+ *
+ * Em vez de usar métodos `virtual` (que têm custo de vtable a cada passo), ela usa o padrão
+ * **CRTP** via `Yapf()` (`*static_cast<Tpf *>(this)`): o compilador conhece todos os tipos em
+ * tempo de compilação e consegue otimizar/inlinear o loop inteiro do A* na velocidade máxima!
+ */
 #ifndef YAPF_BASE_HPP
 #define YAPF_BASE_HPP
 
@@ -139,6 +148,18 @@ public:
 		return *this->settings;
 	}
 
+	/*
+	 * [ESTUDO - O LOOP PRINCIPAL DO A* EM 15 LINHAS (`FindPath`)]
+	 * Acompanhe cada linha do `for (;;)` (loop infinito até um `break`):
+	 * 1. `GetBestOpenNode()`: pega da fila de prioridade o nó aberto com MENOR `f(n) = g(n) + h(n)`.
+	 *    Se for `nullptr`, a Open List esvaziou -> não existe rota possível!
+	 * 2. `PfDetectDestination(*best_open_node)`: se este nó já atingiu o destino, como ele tem o
+	 *    menor `f(n)` de toda a fronteira, achamos o caminho ótimo! Salvamos em `best_dest_node` e paramos.
+	 * 3. `PfFollowNode(*best_open_node)`: gera todos os nós vizinhos alcançáveis (chamando `AddNewNode`).
+	 * 4. Limite `max_search_nodes`: proteção para mapas gigantes — se já fechamos nós demais sem achar
+	 *    o destino, interrompemos a busca e devolvemos `best_intermediate_node` (o que chegou mais perto).
+	 * 5. `PopOpenNode` + `InsertClosedNode`: transfere o nó atual da Open List para a Closed List.
+	 */
 	/**
 	 * Main pathfinder routine:
 	 *   - set startup node(s)
@@ -239,6 +260,20 @@ public:
 		}
 	}
 
+	/*
+	 * [ESTUDO - AVALIAÇÃO DE VIZINHOS, RELAXAMENTO E HEURÍSTICA CONSISTENTE (`AddNewNode`)]
+	 * Para cada nó vizinho `n` gerado por `PfFollowNode`:
+	 * 1. Calcula o custo real `g(n)` (`PfCalcCost`) e a estimativa total `f(n) = g(n) + h(n)` (`PfCalcEstimate`).
+	 *    Note que `GetCostEstimate() - GetCost()` recupera `h(n)` (a distância restante até o destino),
+	 *    usada para acompanhar qual nó intermediário chegou mais perto caso a busca atinja o limite!
+	 * 2. Se `(tile, dir)` JÁ está na Open List (`open_node != nullptr`): se o novo caminho for mais barato
+	 *    (`n.GetCostEstimate() < open_node->GetCostEstimate()`), removemos do heap, atualizamos o nó e
+	 *    reinserimos na posição correta da fila de prioridade (relaxamento de aresta!).
+	 * 3. Se já está na Closed List (`closed_node != nullptr`): pela teoria do A*, com custos >= 0 e
+	 *    heurística consistente (nunca superestima o custo real), é matematicamente IMPOSSÍVEL encontrar
+	 *    um caminho melhor para um nó já fechado — por isso `if (node_est < closed_est) NOT_REACHED();`
+	 *    serve como detector automático de bugs na função de custo ou heurística!
+	 */
 	/**
 	 * AddNewNode() - called by Tderived::PfFollowNode() for each child node.
 	 *  Nodes are evaluated here and added into open list

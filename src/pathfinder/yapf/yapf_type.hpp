@@ -13,6 +13,18 @@
 #include "../../core/enum_type.hpp"
 #include "../../misc/dbg_helpers.h"
 
+/*
+ * [ESTUDO - ENUM CLASS, BITSETS SEGUROS EM TIPO E MASCARAS CONSTEXPR NO YAPF]
+ * Este cabecalho define EndSegmentReason (enum class com tipo subjacente
+ * uint8_t) e o alias EndSegmentReasons = EnumBitSet<EndSegmentReason, uint16_t>,
+ * substituindo mascaras de bits brutas em inteiros por um conjunto tipado que
+ * impede misturar flags de dominios diferentes. As constantes static constexpr
+ * (ESRF_POSSIBLE_TARGET, ESRF_CACHED_MASK e ESRF_ABORT_PF_MASK) separam em
+ * tempo de compilacao quais motivos de encerramento de segmento ferroviario
+ * podem ser reaproveitados no cache do YAPF e quais sao transitorios da busca
+ * atual. Ao final, ValueStr() combina std::string_view e fmt::format para
+ * inspecionar essas flags em formato legivel durante a depuracao.
+ */
 /** Enum used in PfCalcCost() to see why was the segment closed. */
 enum class EndSegmentReason : uint8_t {
 	/* The following reasons can be saved into cached segment */

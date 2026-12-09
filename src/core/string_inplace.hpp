@@ -13,6 +13,20 @@
 #include "string_builder.hpp"
 #include "string_consumer.hpp"
 
+/* [ESTUDO - ESCRITA IN-PLACE, STD::SPAN, FINAL E CONTROLE DE COPIA]
+ * Este arquivo combina leitura e escrita no mesmo buffer de memoria sem alocar novos
+ * blocos no heap, algo muito util ao transformar ou filtrar strings/dados em tempo real.
+ * - class InPlaceBuilder final : public BaseStringBuilder: herda a interface de construcao
+ *   de strings e usa 'final' para impedir novas subclasses (permitindo devirtualizacao).
+ * - std::span<char> (C++20): visao leve e nao-proprietaria (ponteiro + tamanho) de uma
+ *   sequencia contigua de bytes, muito mais segura que pares soltos de char* e size_t.
+ * - friend class InPlaceReplacement: mantem os construtores privados e libera o acesso
+ *   apenas para a classe coordenadora que garante a sincronia entre leitura e escrita.
+ * - = delete no construtor e operador de copia: impede copias acidentais de um builder
+ *   que guarda uma referencia (const StringConsumer &consumer) para o leitor irmao.
+ * - [[nodiscard]] + noexcept + std::string_view (C++17): consultas rapidas, sem excecoes
+ *   e sem copiar texto ao inspecionar o trecho ja gravado.
+ */
 /**
  * Builder implementation for InPlaceReplacement.
  */
@@ -67,6 +81,15 @@ public:
 
 	void PutBuffer(std::span<const char> str) override;
 
+	/* [ESTUDO - ITERADOR DE SAIDA CUSTOMIZADO E PADRAO CONSUMIDOR/CONSTRUTOR]
+	 * back_insert_iterator implementa a interface de um Output Iterator da biblioteca padrao
+	 * (usando typedefs/aliases de traits como iterator_category = std::output_iterator_tag).
+	 * Isso permite passar builder.back_inserter() diretamente para algoritmos da STL como
+	 * std::copy ou fmt::format_to: cada atribuicao (*it = valor) redireciona para PutChar().
+	 * Abaixo, InPlaceReplacement agrupa StringConsumer (leitor) e InPlaceBuilder (escritor)
+	 * operando sobre o mesmo std::span<char>: o escritor so pode sobrescrever posicoes que
+	 * ja foram consumidas, disparando assert se tentar ultrapassar o leitor.
+	 */
 	/**
 	 * Implementation of std::back_insert_iterator for non-growing destination buffer.
 	 */

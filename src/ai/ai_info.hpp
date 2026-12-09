@@ -12,6 +12,14 @@
 
 #include "../script/script_info.hpp"
 
+/* [ESTUDO - STATIC CONSTEXPR COM STD::STRING_VIEW E VERSIONAMENTO DE API]
+ * `AIInfo` estende `ScriptInfo` com metadados exclusivos de IAs, como seleção aleatória
+ * (`use_as_random`) e compatibilidade de saves (`min_loadable_version`). Destaque para
+ * `static constexpr std::string_view ApiVersions[]{ ... }`: em C++17, `constexpr` combinado
+ * com `std::string_view` cria uma tabela imutável em tempo de compilação com custo zero de
+ * alocação na heap, usada para validar se a versão de API declarada pela IA é suportada.
+ * `DummyConstructor` cria uma IA substituta caso um save peça uma IA não instalada no sistema.
+ */
 /** All static information from an AI like name, version, etc. */
 class AIInfo : public ScriptInfo {
 public:
@@ -65,6 +73,12 @@ private:
 	std::string api_version;  ///< API version used by this AI.
 };
 
+/* [ESTUDO - REUTILIZAÇÃO DE METADADOS PARA BIBLIOTECAS DE IA]
+ * Bibliotecas compartilhadas entre IAs (ex.: algoritmos de pathfinding ou grafos) também
+ * precisam de autor, nome, versão e registro na VM Squirrel. Ao herdar de `ScriptInfo`,
+ * `AILibrary` reaproveita toda essa infraestrutura comum e acrescenta apenas o campo
+ * específico `category`, mantendo a hierarquia enxuta e sem duplicação.
+ */
 /** All static information from an AI library like name, version, etc. */
 class AILibrary : public ScriptInfo {
 public:

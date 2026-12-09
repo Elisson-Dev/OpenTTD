@@ -7,6 +7,20 @@
 
 /** @file settings_internal.h Functions and types used internally for the settings configurations. */
 
+/*
+ * [ESTUDO - ARQUITETURA ORIENTADA A DADOS: Reflexão Manual de Configurações]
+ * O OpenTTD tem centenas de configurações. Em vez de escrever código repetido
+ * em 4 lugares para cada configuração (ler/salvar `openttd.cfg`, gravar no
+ * savegame, editar no console e desenhar na janela de Settings), cada opção é
+ * declarada UMA única vez como um descritor (`SettingDesc` e suas subclasses)!
+ *
+ * Destaques avançados de C++17/20 neste arquivo:
+ * - Definição explícita de um **`concept`** do C++20 (`ConvertibleThroughBaseOrUnderlyingOrTo`);
+ * - Hierarquia polimórfica armazenada **por valor** dentro de `std::variant`
+ *   (`SettingVariant` — zero alocações na heap!) combinada com `std::visit`;
+ * - `std::function<bool(const SettingDesc &)>` para filtros genéricos com lambdas!
+ */
+
 #ifndef SETTINGS_INTERNAL_H
 #define SETTINGS_INTERNAL_H
 
@@ -71,6 +85,16 @@ enum SettingType : uint8_t {
 
 struct IniItem;
 
+/*
+ * [ESTUDO - C++20 `concept`: Definindo uma Restrição de Tipo Própria]
+ * A palavra-chave `concept` (C++20) cria uma regra booleana verificada em tempo
+ * de compilação sobre tipos de template.
+ * `ConvertibleThroughBaseOrUnderlyingOrTo<T, TTo>` aceita qualquer tipo `T` que:
+ *   1. Possa ser convertido diretamente para `TTo` (ex: `int`), OU
+ *   2. Tenha `.base()` conversível para `TTo` (Strong Typedef / `PoolID`), OU
+ *   3. Seja um `enum class` cujo tipo inteiro subjacente converta para `TTo`!
+ * Veja como o construtor de `IntSettingDesc` usa esse concept + `if constexpr`!
+ */
 /**
  * Type is convertible to TTo, either directly, through ConvertibleThroughBase or through to_underlying.
  * @tparam T The type under consideration.
@@ -428,6 +452,20 @@ struct NullSettingDesc : SettingDesc {
 	void ResetToDefault(void *) const override { NOT_REACHED(); }
 };
 
+/*
+ * [ESTUDO - C++17 `std::variant` + `std::visit`: Polimorfismo Sem Heap!]
+ * Normalmente, para guardar subclasses diferentes (`IntSettingDesc`,
+ * `BoolSettingDesc`, `StringSettingDesc`, ...) em uma mesma tabela, usaríamos
+ * `std::unique_ptr<SettingDesc>` (uma alocação na heap para cada opção!).
+ *
+ * Aqui, `SettingVariant` guarda TODAS as 7 subclasses **por valor** em um
+ * `std::variant` contíguo! E `GetSettingDesc()` usa `std::visit` com uma lambda
+ * genérica (`[](auto&& arg) -> const SettingDesc * { return &arg; }`) para obter
+ * o ponteiro da classe base comum `const SettingDesc *` em tempo `constexpr`!
+ *
+ * Na última linha, `std::function<bool(const SettingDesc &desc)>` permite passar
+ * qualquer predicado (incluindo lambdas com captura `[&]`) para filtrar settings.
+ */
 typedef std::variant<IntSettingDesc, BoolSettingDesc, OneOfManySettingDesc, ManyOfManySettingDesc, StringSettingDesc, ListSettingDesc, NullSettingDesc> SettingVariant;
 
 /**

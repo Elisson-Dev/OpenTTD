@@ -19,6 +19,21 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - RESOLUCAO DE OBJETOS NEWGRF, VALIDACAO UTF-8 E COMANDOS]
+ * Implementa ScriptObjectType, expondo especificacoes de objetos decorativos
+ * e NewGRF (ObjectSpec) para consulta e construcao por IAs e Game Scripts.
+ * - Pre-condicoes e seguranca de acesso: IsValidObjectType() valida o limite
+ *   ObjectSpec::Count() e disponibilidade (IsEverAvailable()) antes de acessar
+ *   a especificacao; BuildObject() aceita modo Deity ou empresa valida
+ *   (EnforceDeityOrCompanyModeValid) e verifica faixa de vistas e tile.
+ * - Sanitizacao de strings + std::optional: GetName() retorna std::nullopt
+ *   se o tipo for invalido ou aplica ::StrMakeValid() sobre ::GetString()
+ *   para garantir texto UTF-8 valido ao cruzar para a VM Squirrel.
+ * - Mapeamento de IDs NewGRF (C++23): ResolveNewGRFID() valida o ID local com
+ *   IsInsideBS(), ajusta endianness via std::byteswap e consulta _object_mngr
+ *   para traduzir o par (GRFID, local_id) no ObjectType global da partida.
+ */
+
 /* static */ bool ScriptObjectType::IsValidObjectType(ObjectType object_type)
 {
 	if (object_type >= ObjectSpec::Count()) return false;

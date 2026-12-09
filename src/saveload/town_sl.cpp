@@ -21,6 +21,20 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - RECONSTRUÇÃO DE CACHES DE CIDADES E SUB-HANDLERS CRTP]
+ * Cidades e casas possuem forte dependência do mapa e de NewGRFs, ilustrando aqui
+ * dois pilares arquiteturais do subsistema de saveload moderno do OpenTTD:
+ * - Sanidade e reconstrução pós-carga: `UpdateHousesAndTowns()` substitui casas de
+ *   NewGRFs ausentes pelo substituto padrão, valida a integridade de edifícios
+ *   multi-tile (`Size2x1`, `Size1x2`, `Size2x2`) removendo fragmentos órfãos, e chama
+ *   `RebuildTownCaches()` para reconstruir a k-d tree espacial, população e raios.
+ * - Padrão CRTP com `DefaultSaveLoadHandler<Derived, Target>` (`SlTownOldSupplied`,
+ *   `SlTownSuppliedHistory`): usa membros `static inline const` (C++17) para declarar
+ *   esquemas de sub-estruturas aninhadas diretamente na classe, serializando listas
+ *   com comprimento explícito (`SlSetStructListLength`/`SlGetStructListLength`) e
+ *   migrando estatísticas legadas (`TransportedCargoStat`) para `Town::SuppliedCargo`.
+ */
+
 /**
  * Rebuild all the cached variables of towns.
  */

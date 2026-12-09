@@ -13,6 +13,14 @@
 #include "../string_type.h"
 #include "../strings_type.h"
 
+/* [ESTUDO - TIPOS ANINHADOS, STRING_VIEW E CONTAINER COM ÍNDICE TIPADO]
+ * Este arquivo gerencia as traduções (arquivos `.txt` da pasta `lang`) embarcadas em GameScripts. `StringParam`
+ * descreve cada placeholder de formatação usando um `enum` aninhado (`ParamType : uint8_t`) e
+ * um `std::string_view cmd` (referência leve sem cópia). Abaixo, `LanguageStrings` usa
+ * `TypedIndexContainer<StringList, StringIndexInTab>`, um contêiner do OpenTTD que exige o
+ * tipo forte `StringIndexInTab` na indexação (impedindo misturar índices inteiros por engano),
+ * e define construtores explícitos de cópia e de movimento (`LanguageStrings &&other` com `std::move`).
+ */
 struct StringParam {
 	enum ParamType : uint8_t {
 		UNUSED,
@@ -49,6 +57,14 @@ struct LanguageStrings {
 	bool IsValid() const { return !this->language.empty(); }
 };
 
+/* [ESTUDO - REGRA DOS CINCO (= DELETE) E SEGURANÇA DE PONTEIRO INTERNO]
+ * `GameStrings` guarda todas as traduções brutas (`raw_strings`) e compiladas (`compiled_strings`)
+ * do GameScript ativo, além de um ponteiro direto `cur_language` apontando para o idioma em uso.
+ * Repare nos 4 métodos marcados como `= delete` no final da struct (cópia e movimento proibidos):
+ * como `cur_language` pode apontar para dentro de `compiled_strings`, copiar ou mover `GameStrings`
+ * deixaria esse ponteiro apontando para o objeto antigo (ponteiro pendente / "dangling pointer").
+ * Deletar cópia e movimento faz o compilador bloquear esse erro automaticamente.
+ */
 /** Container for all the game strings. */
 struct GameStrings {
 	uint version;                  ///< The version of the language strings.

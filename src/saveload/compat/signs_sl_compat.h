@@ -12,6 +12,18 @@
 
 #include "../saveload.h"
 
+/*
+ * [ESTUDO - EVOLUCAO APPEND-ONLY EM FORMATOS BINARIOS POSICIONAIS (SINAIS)]
+ * Placas de texto colocadas no mapa (`Sign`) possuem apenas cinco atributos serializados, mas
+ * a ordem dos campos revela uma licao classica de evolucao de formatos binarios:
+ * - Por que `"z"` (altitude) aparece DEPOIS de `"owner"`, separado de `"x"` e `"y"`?
+ *   Em versoes antigas, placas guardavam apenas coordenadas 2D e dono. Quando a coordenada
+ *   vertical `"z"` foi adicionada em um formato posicional (pre-`TableChunks`), anexa-la ao
+ *   final do registro (padrao append-only) evitou deslocar os offsets de todos os campos
+ *   anteriores, simplificando a leitura retroativa.
+ * - Com `SaveLoadVersion::TableChunks`, a ordem em disco tornou-se irrelevante; este array
+ *   `const SaveLoadCompat` existe unicamente para traduzir savegames pre-cabecalho.
+ */
 /** Original field order for _sign_desc. */
 const SaveLoadCompat _sign_sl_compat[] = {
 	SLC_VAR("name"),

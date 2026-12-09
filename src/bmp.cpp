@@ -14,6 +14,17 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - DECODIFICACAO BINARIA DE BMP, BITMATH E SEGURANCA CONTRA OVERFLOW]
+ * Este arquivo implementa o leitor de imagens BMP (usado, por exemplo, na carga
+ * de heightmaps) em varios modos (1 bpp, 4 bpp, 8 bpp e compressoes RLE4/RLE8),
+ * convertendo todos para um buffer uniforme de 8 bits por pixel.
+ * Detalhes tecnicos de baixo nivel: linhas de BMP ficam armazenadas de baixo para
+ * cima (`y` decrescente) com padding para alinhamento de 32 bits (`SkipBytes`);
+ * `GB(b, pos, len)` extrai nibbles/bits de cada byte; e `static_cast<size_t>`
+ * no calculo de indice evita overflow de inteiros de 32 bits em imagens grandes.
+ * Como arquivos externos sao entradas nao confiaveis, cada decoder valida `AtEndOfFile()`,
+ * limites de largura e underflow/overflow de deltas RLE (`x + dx < x || dy > y`).
+ */
 /**
  * Reads a 1 bpp uncompressed bitmap. The bitmap is converted to a 8 bpp bitmap.
  * @copydoc BmpReadBitmap

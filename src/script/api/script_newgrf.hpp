@@ -12,6 +12,18 @@
 
 #include "script_list.hpp"
 
+/* [ESTUDO - ESPECIALIZACAO DE SCRIPTLIST E CONSULTA DE METADADOS NEWGRF]
+ * Declara duas classes complementares (@api ai game) que seguem o idioma
+ * padrao das APIs Squirrel do OpenTTD: uma subclasse de ScriptList para
+ * enumeracao e uma fachada estatica para inspecao por identificador.
+ * - Heranca de ScriptList: ScriptNewGRFList popula os GRFIDs carregados logo
+ *   no construtor, herdando gratuitamente ordenacao, filtragem e iteracao da
+ *   classe base (agrupada via Doxygen @ingroup ScriptList).
+ * - Retorno opcional moderno: GetName() utiliza std::optional<std::string>
+ *   para expressar no sistema de tipos que um nome pode estar ausente,
+ *   dispensando ponteiros crus ou strings sentinela vazias.
+ */
+
 /**
  * Create a list of loaded NewGRFs.
  * @api ai game

@@ -10,6 +10,20 @@
 #ifndef SCRIPT_LOG_TYPES_HPP
 #define SCRIPT_LOG_TYPES_HPP
 
+/* [ESTUDO - DESACOPLAMENTO DE HEADER DE TIPOS E NAMESPACE INTERNO]
+ * Define os tipos de dados internos usados pelo subsistema de log de scripts,
+ * marcados com @api -all para que o gerador de bindings Squirrel os ignore.
+ * - Separacao *_types.hpp: isolar enums e structs leves em um header dedicado
+ *   permite que script_object.hpp e a janela de debug referenciem LogData sem
+ *   criar dependencias circulares com script_log.hpp.
+ * - Alinhamento de enum: os valores numericos de ScriptLogType (0..4) sao
+ *   ordenados propositalmente para mapear direto para niveis de severidade de
+ *   Debug().
+ * - Type alias com std::deque: using LogData = std::deque<LogLine> escolhe
+ *   uma fila dupla porque o log remove do inicio (pop_front) e insere no fim
+ *   (emplace_back) em tempo constante O(1), ao contrario de std::vector.
+ */
+
 namespace ScriptLogTypes {
 	/**
 	 * Log levels; The value is also feed to Debug() lvl.

@@ -24,6 +24,18 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - PADRAO MEMENTO, STD::MOVE E SINCRONIZACAO POR CLIENTID]
+ * Implementa o backup automático de ordens, grupo e propriedades do veículo quando
+ * um jogador vende um veículo num depósito e constrói o substituto no mesmo tile.
+ * Destaques de C++ moderno e arquitetura multiplayer:
+ * - Padrão Memento sobre Object Pool: OrderBackupPool guarda até um backup ativo por
+ *   ClientID; se o veículo tinha ordens compartilhadas, salva apenas a referência ao
+ *   parceiro (clone), caso contrário copia o vetor de ordens via orders.assign(...).
+ * - Semântica de movimentação: DoRestore usa std::move(this->orders) ao criar o novo
+ *   OrderList, transferindo o buffer do std::vector em O(1) sem duplicar elementos.
+ * - Sincronização de rede: ações vindas da GUI ou do servidor usam Command<...>::Post
+ *   e ::Do para garantir que backups sejam restaurados ou limpos igualmente nos clientes.
+ */
 OrderBackupPool _order_backup_pool("BackupOrder");
 INSTANTIATE_POOL_METHODS(OrderBackup)
 

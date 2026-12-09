@@ -14,6 +14,21 @@
 #include "script_text.hpp"
 #include "../../league_type.h"
 
+/* [ESTUDO - API DE GAME SCRIPT COM CONSTEXPR E ENUM TIPADO]
+ * Declara ScriptLeagueTable, interface exclusiva para Game Scripts
+ * (@api game) gerenciar tabelas de classificacao ordenadas por pontuacao.
+ * - Constantes sentinela em tempo de compilacao: static constexpr define
+ *   LEAGUE_TABLE_INVALID e LEAGUE_TABLE_ELEMENT_INVALID a partir de tipos
+ *   fortes de ID (StrongType), evitando numeros magicos no codigo.
+ * - Enum com tipo subjacente explicito (C++11+): enum LinkType : uint8_t
+ *   fixa o tamanho em 1 byte e usa to_underlying(::LinkType::...) para
+ *   espelhar sem duplicacao numerica os valores da enum class interna do
+ *   OpenTTD para a API Squirrel (que gera bindings automaticamente via
+ *   anotacoes Doxygen no cabecalho).
+ * - Ponteiros Text*: aceitam tanto strings cruas quanto objetos ScriptText
+ *   localizaveis, permitindo textos opcionais via ponteiro nulo (nullptr).
+ */
+
 /**
  * Class that handles league table related functions.
  *

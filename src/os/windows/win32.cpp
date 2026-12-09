@@ -35,6 +35,18 @@
 
 #include "../../safeguards.h"
 
+/*
+ * [ESTUDO - CAMADA DE ABSTRACAO DE SO (PAL) PARA WINDOWS E WIN32 API]
+ * Este arquivo concentra a adaptacao das chamadas especificas do Windows para
+ * as funcoes portateis usadas pelo resto do OpenTTD: caixas de erro nativas
+ * (MessageBox), abertura de URLs (ShellExecute), enumeracao de unidades
+ * (GetLogicalDriveStrings), atributos/espaco em disco e alocacao de console
+ * (AllocConsole + redirecionamento de stdin/stdout/stderr em apps GUI).
+ * Em C++17, observe o uso de OTTD2FS() para converter strings UTF-8 internas
+ * para UTF-16 (wchar_t) exigido pela Win32, std::filesystem::path, std::size(),
+ * e std::optional<uint64_t> em FiosGetDiskFreeSpace para sinalizar falha de E/S
+ * com seguranca de tipos enquanto SetErrorMode suprime pop-ups de disco ausente.
+ */
 static bool _has_console;
 static bool _cursor_disable = true;
 static bool _cursor_visible = true;

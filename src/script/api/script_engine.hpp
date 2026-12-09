@@ -16,6 +16,23 @@
 #include "script_airport.hpp"
 #include "script_date.hpp"
 
+/* [ESTUDO - INTERFACE DE CATÁLOGO DE VEÍCULOS E TIPOS DE DOMÍNIO]
+ * ScriptEngine centraliza, em uma Fachada (Facade) puramente estática, todas as
+ * consultas sobre modelos de veículos (trens, caminhões, navios e aeronaves)
+ * identificados por EngineID.
+ *
+ * Conceitos de C++ e arquitetura de software presentes nesta interface:
+ * - Tipagem expressiva de domínio: em vez de usar apenas int, as assinaturas
+ *   empregam EngineID, CargoType, Money, ScriptDate::Date e enums de subdomínio
+ *   (ScriptVehicle::VehicleType, ScriptRail::RailType), além de std::optional
+ *   para resultados potencialmente ausentes (GetName).
+ * - Contratos explícitos (@pre) e semântica temporal: note como propriedades
+ *   tecnológicas (GetDesignDate, GetMaxAge) referenciam Calendar-Time, enquanto
+ *   custos recorrentes (GetRunningCost) seguem Economy-Time.
+ * - Controle de visibilidade: IsValidEngine() e IsBuildable() diferenciam o que
+ *   uma AI pode inspecionar do catálogo global acessível a Game Scripts (Deity).
+ */
+
 /**
  * Class that handles all engine related functions.
  * @api ai game

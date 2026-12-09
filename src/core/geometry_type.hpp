@@ -7,6 +7,20 @@
 
 /** @file geometry_type.hpp All geometry types in OpenTTD. */
 
+/*
+ * [ESTUDO - GEOMETRIA 2D & API FLUENTE IMUTÁVEL (`geometry_type.hpp`)]
+ * Todo cálculo de janelas, widgets, cliques do mouse e área de desenho na tela
+ * usa os tipos leves deste arquivo: `Coord2D<T>` (`Point = Coord2D<int>`),
+ * `Coord3D<T>`, `Dimension`, `RectPadding` e `Rect`.
+ *
+ * Curiosidades úteis de C++ multiplataforma logo abaixo:
+ * - `#if defined(__APPLE__)`: os headers antigos do macOS já definem `Rect` e
+ *   `Point` no escopo global! Renomear com `#define` evita colisão de nomes;
+ * - `inline const RectPadding RectPadding::zero{};` (C++17): variáveis `inline`
+ *   permitem definir uma constante estática diretamente no arquivo `.h` sem
+ *   causar erro de "definição múltipla" na linkagem!
+ */
+
 #ifndef GEOMETRY_TYPE_HPP
 #define GEOMETRY_TYPE_HPP
 
@@ -148,6 +162,19 @@ struct RectPadding {
 
 inline const RectPadding RectPadding::zero{};
 
+/*
+ * [ESTUDO - DESIGN DE API EM C++: `Rect` Imutável com `[[nodiscard]]` e Bordas Inclusivas]
+ * Dois detalhes importantíssimos para estudar na `struct Rect`:
+ * 1. **Coordenadas Inclusivas**: `Width() = right - left + 1`! Um retângulo com
+ *    `left = 0, right = 0` tem largura `1` pixel (não `0`). Conhecer essa
+ *    convenção evita o clássico erro "off-by-one" (fora por 1 pixel) em GUIs!
+ * 2. **Estilo Fluente Imutável + `[[nodiscard]]`**: métodos como `Shrink`,
+ *    `Expand`, `Translate` e `WithHeight` são `const` (NÃO alteram `this`) e
+ *    retornam um NOVO `Rect`, permitindo encadear:
+ *      `Rect r2 = r.Shrink(4).Translate(10, 0).WithHeight(20);`
+ *    O atributo `[[nodiscard]]` (C++17) faz o compilador emitir aviso caso o
+ *    programador escreva `r.Shrink(4);` sozinho achando que modificou `r`!
+ */
 /** Specification of a rectangle with absolute coordinates of all edges */
 struct Rect {
 	int left = 0;

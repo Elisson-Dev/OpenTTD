@@ -31,6 +31,20 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - OPERADOR SPACESHIP (C++20), STRUCTURED BINDINGS E FLATSET NA GUI]
+ * Implementa o calculo de layout de colunas, renderizacao de icones/listas de
+ * nomes e menus suspensos de filtro para Badges NewGRF na interface:
+ * 1. Comparacao de tres vias (C++20 operator<=>): define ordenacao lexicografica
+ *    noexcept para GUIBadgeClasses::Element (column_group, sort_order, label) em
+ *    poucas linhas, consumida diretamente por std::sort.
+ * 2. Structured bindings e algoritmos STL: const auto [config, sort_order] =
+ *    GetBadgeClassConfigItem(...) desempacota o par retornado, enquanto
+ *    std::accumulate soma as larguras escaladas (ScaleGUITrad) de cada coluna.
+ * 3. FlatSet e composicao de strings: DrawBadgeNameList usa FlatSet<BadgeClassID>
+ *    (conjunto ordenado sobre vetor contiguo, amigavel ao cache) para deduplicar
+ *    classes e respeitar flags de formatacao (NameListSkip, NameListFirstOnly, Stop).
+ */
+
 static constexpr uint MAX_BADGE_HEIGHT = 12; ///< Maximal height of a badge sprite.
 static constexpr uint MAX_BADGE_WIDTH = MAX_BADGE_HEIGHT * 2; ///< Maximal width.
 

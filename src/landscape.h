@@ -7,6 +7,18 @@
 
 /** @file landscape.h Functions related to OTTD's landscape. */
 
+/*
+ * [ESTUDO - MATEMÁTICA DE JOGOS ISOMÉTRICOS: Projeção 3D <-> 2D e Relevo]
+ * Este header reúne duas peças essenciais do terreno do OpenTTD:
+ * 1. **Altitudes, inclinações (`Slope`) e fundações**: `GetSlopePixelZ(x, y)`
+ *    calcula a altura exata em pixels de qualquer ponto `(x, y)` sobre uma
+ *    ladeira (interpolando entre os 4 cantos do tile) — usado para desenhar
+ *    veículos subindo morros suavemente;
+ * 2. **Projeção Isométrica (`RemapCoords` e `InverseRemapCoords`)**: as duas
+ *    fórmulas algébricas clássicas que transformam o mundo 3D `(x, y, z)` nos
+ *    losangos 2:1 da tela 2D e convertem cliques do mouse de volta para tiles!
+ */
+
 #ifndef LANDSCAPE_H
 #define LANDSCAPE_H
 
@@ -70,6 +82,24 @@ inline std::tuple<Slope, int> GetFoundationPixelSlope(TileIndex tile)
 	return {s, z * TILE_HEIGHT};
 }
 
+/*
+ * [ESTUDO - ÁLGEBRA LINEAR EM 2 LINHAS: Projeção Isométrica 2:1 (`RemapCoords`)]
+ * Como o mapa quadriculado `(x, y)` com altura `z` vira o clássico losango
+ * isométrico (2 pixels de largura para cada 1 pixel de altura)?
+ *   - Eixo `X` do mundo cresce para o Sudoeste (esquerda e baixo -> `-sx, +sy`);
+ *   - Eixo `Y` do mundo cresce para o Sudeste  (direita e baixo  -> `+sx, +sy`);
+ *   - Eixo `Z` (altitude) sobe direto para o Norte (`-sy`).
+ *
+ * Daí nascem as duas linhas famosas:
+ *   `pt.x = (y - x) * 2 * ZOOM_BASE;`  (fator 2 cria o losango 2:1!)
+ *   `pt.y = (y + x - z) * ZOOM_BASE;`
+ *
+ * Logo abaixo, `InverseRemapCoords` resolve o sistema linear inverso (para `z = 0`):
+ *   `2 * sy - sx = 4 * x * ZOOM_BASE`  ->  `>> (2 + ZOOM_BASE_SHIFT)` devolve `x`!
+ *   `2 * sy + sx = 4 * y * ZOOM_BASE`  ->  `>> (2 + ZOOM_BASE_SHIFT)` devolve `y`!
+ * E para terrenos montanhosos (`z != 0`), `InverseRemapCoords2` corrige
+ * iterativamente pela altura real do relevo para acertar o tile clicado pelo mouse!
+ */
 /**
  * Map 3D world or tile coordinate to equivalent 2D coordinate as used in the viewports and smallmap.
  * @param x X world or tile coordinate (runs in SW direction in the 2D view).

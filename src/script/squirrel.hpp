@@ -7,6 +7,25 @@
 
 /** @file squirrel.hpp Defines the Squirrel class. */
 
+/*
+ * [ESTUDO - ARQUITETURA: Embutindo uma Linguagem de Script em C++ (Squirrel VM)]
+ * O OpenTTD usa a linguagem **Squirrel** (sintaxe parecida com C++/JavaScript,
+ * inspirada em Lua) para que a comunidade possa programar IAs (`ScriptType::AI`)
+ * e GameScripts (`ScriptType::GS` — missões, tutoriais e regras de cenário).
+ *
+ * A classe `Squirrel` é um **Wrapper C++** em torno da API em C da Máquina
+ * Virtual Squirrel (`HSQUIRRELVM`). Ela resolve 4 desafios reais de engenharia:
+ * 1. **Sandbox de CPU (Orçamento de Opcodes)**: limita quantas instruções de
+ *    bytecode (`suspend` / `overdrawn_ops`) um script pode rodar por tick. Se
+ *    uma IA cair em `while (true) {}`, a VM a pausa automaticamente em vez de
+ *    travar o jogo!
+ * 2. **Sandbox de Memória (`ScriptAllocator`)**: contabiliza cada byte alocado
+ *    pelo script para impedir que uma IA defeituosa consuma toda a RAM do PC.
+ * 3. **Ponte C <-> C++**: callbacks da biblioteca C (que não conhecem `this`)
+ *    usam métodos `static` + ponteiro estrangeiro (`sq_getforeignptr`).
+ * 4. **Registro de APIs**: expõe classes, constantes e enums do C++ para Squirrel.
+ */
+
 #ifndef SQUIRREL_HPP
 #define SQUIRREL_HPP
 
@@ -55,6 +74,14 @@ private:
 	void Uninitialize();
 
 protected:
+	/*
+	 * [ESTUDO - C++: Integrando Callbacks de Bibliotecas C (`static` + `void *`)]
+	 * A API interna do Squirrel foi escrita em estilo C: suas funções de erro e
+	 * impressão recebem um `HSQUIRRELVM vm`, e NÃO um ponteiro de objeto C++ `this`.
+	 * Por isso, `CompileError`, `RunError`, `PrintFunc` e `ErrorPrintFunc` precisam
+	 * ser métodos `static` (funções sem `this` implícito). Para recuperar o objeto
+	 * C++ dono da VM, guarda-se um `void *` dentro da VM (veja `GetGlobalPointer`).
+	 */
 	/**
 	 * The CompileError handler.
 	 * @param vm The virtual machine the error occurred for.
@@ -149,6 +176,16 @@ public:
 	 */
 	void AddConst(std::string_view var_name, int value) { this->AddConst(var_name, (SQInteger)value); }
 
+	/*
+	 * [ESTUDO - C++20: Template Abreviado com Concept (`ConvertibleThroughBase auto`)]
+	 * Observe a assinatura abaixo: em vez de escrever o tradicional
+	 * `template <typename T> requires ConvertibleThroughBase<T> void AddConst(...)`,
+	 * o C++20 permite colocar o nome do **Concept** (`ConvertibleThroughBase`)
+	 * diretamente antes de `auto` no parâmetro!
+	 * Isso faz o compilador aceitar automaticamente qualquer Strong Typedef ou
+	 * `PoolID` que tenha o método `.base()` (como `StationID`, `CompanyID`, etc.),
+	 * convertendo-o para `SQInteger` para o script.
+	 */
 	/**
 	 * Adds a const to the stack. Depending on the current state this means
 	 *  either a const to a class or to the global space.
@@ -197,6 +234,17 @@ public:
 	 */
 	void AddScopedEnumEnd();
 
+	/*
+	 * [ESTUDO - VM DE SCRIPT: Execução com Orçamento de Opcodes e Garbage Collector]
+	 * - `Resume(int suspend)`: continua executando o script de onde parou, dando
+	 *   um limite máximo de `suspend` opcodes (instruções da VM) antes de pausá-lo
+	 *   novamente. Assim o tempo de CPU é fatiado de forma justa a cada tick!
+	 * - `CollectGarbage()`: diferente de C++ (onde gerenciamos memória manualmente
+	 *   ou com RAII), Squirrel tem coletor de lixo (Garbage Collector) para
+	 *   liberar objetos que o script não referencia mais.
+	 * - `InsertResult(...)`: devolve o resultado de uma ação assíncrona (como
+	 *   `DoCommand`) no topo da pilha da VM antes de retomar o script.
+	 */
 	/**
 	 * Resume a VM when it was suspended via a throw.
 	 * @param suspend The number of opcodes that are allowed before suspending.
@@ -432,6 +480,20 @@ public:
 };
 
 
+/*
+ * [ESTUDO - C++ RAII: `ScriptAllocatorScope` (Guarda de Escopo para Alocador)]
+ * Como a biblioteca Squirrel chama funções globais de alocação (`sq_vm_malloc`),
+ * o OpenTTD mantém um ponteiro global `_squirrel_allocator` indicando QUAL
+ * script está rodando neste exato momento para debitar a memória da conta dele.
+ *
+ * `ScriptAllocatorScope` aplica o padrão **RAII** (mesma ideia de `AutoRestoreBackup`
+ * da Etapa 2):
+ * - Ao entrar em um bloco `{ ScriptAllocatorScope scope(engine); ... }`, o
+ *   construtor salva o alocador anterior (`old_allocator`) e ativa o do `engine`;
+ * - Ao sair do bloco — seja por `return` normal OU por uma exceção (`Script_Suspend`,
+ *   `Script_FatalError`) — o destrutor `~ScriptAllocatorScope()` restaura
+ *   automaticamente `_squirrel_allocator = this->old_allocator`!
+ */
 extern ScriptAllocator *_squirrel_allocator;
 
 class ScriptAllocatorScope {

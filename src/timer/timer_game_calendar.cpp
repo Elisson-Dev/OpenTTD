@@ -72,6 +72,13 @@ uint16_t TimerGameCalendar::sub_date_fract = {};
 	TimerGameCalendar::month = ymd.month;
 }
 
+/* [ESTUDO - ESPECIALIZAÇÃO TOTAL DE TEMPLATES E DESACOPLAMENTO DE RELÓGIOS]
+ * A sintaxe `template <>` define especializações totais dos templates genéricos `IntervalTimer`,
+ * `TimeoutTimer` e `TimerManager` para o relógio `TimerGameCalendar`. Na arquitetura do OpenTTD,
+ * o relógio de calendário controla a evolução histórica/tecnológica (novos veículos, linha de
+ * neve, inflação) separadamente da economia — podendo inclusive avançar mais devagar ou ficar
+ * congelado (`FROZEN_MINUTES_PER_YEAR`) usando o acumulador fracionário `sub_date_fract`.
+ */
 template <>
 void IntervalTimer<TimerGameCalendar>::Elapsed(TimerGameCalendar::TElapsed trigger)
 {
@@ -161,6 +168,13 @@ bool TimerManager<TimerGameCalendar>::Elapsed(TimerGameCalendar::TElapsed)
 	return true;
 }
 
+/* [ESTUDO - CÓPIA DEFENSIVA DE TIMERS E VALIDAÇÃO DE DETERMINISMO]
+ * Em `TimerManager<TimerGameCalendar>::Elapsed`, o vetor de timers é copiado antes do laço
+ * (`auto timers = GetTimers()`) para que callbacks possam criar ou destruir outros timers sem
+ * invalidar iteradores em andamento. Abaixo, o bloco `#ifdef WITH_ASSERT` compila a verificação
+ * `Validate()` em builds de depuração: ela proíbe dois timers na mesma combinação de gatilho e
+ * prioridade, garantindo ordem de execução 100% determinística (vital para multiplayer).
+ */
 #ifdef WITH_ASSERT
 template <>
 void TimerManager<TimerGameCalendar>::Validate(TimerGameCalendar::TPeriod period)

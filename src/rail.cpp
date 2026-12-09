@@ -19,6 +19,20 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - ARITMETICA DE PONTEIROS, FECHO TRANSITIVO E BITSETS DE FERROVIAS]
+ * Implementa consultas de dominio sobre tipos ferroviarios (RailType): descoberta
+ * do tipo em qualquer tile, disponibilidade por empresa e introducao por data.
+ * - Aritmetica de ponteiros para indice: em RailTypeInfo::Index(), a diferenca
+ *   (this - _railtypes) calcula o deslocamento no array estatico global sem
+ *   armazenar um campo redundante de ID na struct, validado por assert().
+ * - Recursao de ponto fixo: AddDateIntroducedRailTypes() resolve dependencias
+ *   transitivas de tipos introduzidos por data (NewGRFs), repetindo a varredura
+ *   ate que o conjunto de bits estabilize (rts == current).
+ * - Recursos modernos de C++: iteradores seguros com EnumRange() e
+ *   Engine::IterateType(), metodo template VehInfo<RailVehicleInfo>() e bitsets
+ *   tipados (RailTypes) com Test/Reset/Any/All/Set.
+ */
+
 /**
  * Get the RailType for this RailTypeInfo.
  * @return RailType in static RailTypeInfo definitions.

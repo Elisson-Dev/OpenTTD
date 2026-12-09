@@ -12,6 +12,19 @@
 
 #include "core/enum_type.hpp"
 
+/* [ESTUDO - CABECALHOS *_type.h, FORWARD DECLARATION E ENUMBITSET]
+ * No OpenTTD, arquivos terminados em `_type.h` expoem apenas tipos fundamentais, aliases e
+ * enumeracoes de um subsistema (aqui, casas e edificios urbanos), minimizando dependencias
+ * entre cabecalhos e reduzindo drasticamente o tempo de recompilacao do projeto.
+ * Conceitos de C++ em destaque:
+ * 1) Forward declaration (`struct HouseSpec;`): permite que outros cabecalhos declarem
+ *    ponteiros ou referencias para `HouseSpec` sem precisar incluir sua definicao completa.
+ * 2) `enum class HouseRandomTrigger : uint8_t`: enumeracao fortemente tipada (nao vaza nomes
+ *    para o escopo global nem converte implicitamente para `int`) com tamanho fixo de 1 byte.
+ * 3) `EnumBitSet<HouseRandomTrigger, uint8_t>`: template proprio do OpenTTD que substitui
+ *    flags inteiras propensas a erro por um conjunto de bits tipado para gatilhos aleatorios
+ *    do ciclo de tiles (usado inclusive por edificios NewGRF multi-tile).
+ */
 typedef uint16_t HouseID; ///< OpenTTD ID of house types.
 typedef uint16_t HouseClassID; ///< Classes of houses.
 

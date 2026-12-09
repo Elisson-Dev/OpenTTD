@@ -13,6 +13,20 @@
 #include "tile_cmd.h"
 #include "road_type.h"
 
+/* [ESTUDO - CABECALHO INTERNO DE ESTRADAS]
+ * Arquivos com sufixo "_internal.h" no OpenTTD delimitam uma fronteira de
+ * encapsulamento em nivel de modulo: declaram funcoes compartilhadas apenas
+ * entre unidades de traducao (.cpp) do subsistema de estradas, evitando expor
+ * detalhes de implementacao no cabecalho publico do restante do codigo.
+ * Conceitos de C++ em destaque:
+ * - Const-correctness: "const TileInfo *ti" garante que a rotina de desenho da
+ *   catenaria le os dados do tile sem poder modifica-los.
+ * - Argumento padrao ("bool town_check = true"): simplifica chamadas comuns
+ *   sem precisar criar sobrecargas extras de CheckAllowRemoveRoad.
+ * - Retorno CommandCost: encapsula tanto o custo monetario quanto eventuais
+ *   erros de validacao do padrao Command usado pela simulacao deterministica.
+ */
+
 RoadBits CleanUpRoadBits(const TileIndex tile, RoadBits org_rb);
 
 CommandCost CheckAllowRemoveRoad(TileIndex tile, RoadBits remove, Owner owner, RoadTramType rtt, DoCommandFlags flags, bool town_check = true);

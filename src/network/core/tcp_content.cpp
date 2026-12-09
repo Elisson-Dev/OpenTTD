@@ -24,6 +24,19 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - PROTOCOLO BANANAS, STD::OPTIONAL, STD::BYTESWAP E THROTTLING DE UI]
+ * Arquitetura: Implementa operacoes auxiliares de ContentInfo (busca de arquivos
+ * de texto/licenca e subdiretorios) e o despachante de pacotes TCP do servico
+ * online de conteudo do OpenTTD (BaNaNaS: NewGRFs, IAs, GameScripts, BaseSets).
+ * Recursos de C++17/23 e engenharia de interface:
+ * - std::optional<std::string> e std::nullopt em GetTextfile() modelam ausencia
+ *   de arquivo sem strings vazias ambiguas ou ponteiros nulos.
+ * - std::byteswap (C++23) inverte a ordem dos bytes do unique_id (GRF ID) para
+ *   compatibilizar o formato do servidor de conteudo com FindGRFConfig().
+ * - ReceivePackets() limita o lote por ciclo (MAX_PACKETS_TO_RECEIVE = 42) para
+ *   manter a GUI responsiva enquanto milhares de itens e dependencias sao recebidos.
+ */
+
 /**
  * Is the state either selected or autoselected?
  * @return true iff that's the case

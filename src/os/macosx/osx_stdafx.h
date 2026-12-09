@@ -10,6 +10,21 @@
 #ifndef MACOS_STDAFX_H
 #define MACOS_STDAFX_H
 
+/* [ESTUDO - COMPATIBILIDADE DE SDK MACOS, VALIDACAO DE ABI E PRE-PROCESSADOR]
+ * Incluido por stdafx.h em compilacoes para macOS, este cabecalho adapta macros,
+ * tipos fundamentais e headers do sistema antes de qualquer codigo do OpenTTD.
+ *
+ * Pontos-chave de C/C++ e portabilidade:
+ * - Assercao de compilacao (#error): verifica que a macro de arquitetura __LP64__
+ *   corresponde exatamente a POINTER_IS_64BIT, prevenindo builds incoerentes.
+ * - Isolamento de simbolos do SDK: envolve CoreServices e ApplicationServices com
+ *   pares #define/#undef (Rect, Point, WindowClass, ScriptOrder, Palette, GlyphID)
+ *   e remove redefinicoes de bool/true/false, evitando conflitos com tipos do jogo.
+ * - Portabilidade 32/64 bits: define typedefs de fallback para NSInteger,
+ *   NSUInteger e CGFloat conforme __LP64__, e ativa HAVE_NON_CONST_ICONV devido
+ *   a assinatura historica de iconv() no macOS.
+ */
+
 
 #include <AvailabilityMacros.h>
 

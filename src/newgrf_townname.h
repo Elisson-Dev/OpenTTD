@@ -13,6 +13,15 @@
 #include "newgrf_type.h"
 #include "strings_type.h"
 
+/* [ESTUDO - ESTRUTURA HIERARQUICA DE GERADORES DE NOMES]
+ * Define o modelo de dados em árvore/grafo da Action 0F: cada GRFTownName guarda
+ * os estilos visíveis ao jogador (TownNameStyle) e até MAX_LISTS (128) listas de
+ * fragmentos (NamePartList), cada qual contendo alternativas ponderadas (NamePart).
+ * Em C++, observe a composição por valor com std::vector e std::string, eliminando
+ * ponteiros manuais e vazamentos de memória (RAII automático ao limpar o vetor global).
+ * Em NamePart, o bit 7 do campo prob atua como tag compacta de discriminação entre
+ * folha literal (text) e nó recursivo (id), refletindo o formato binário do NewGRF.
+ */
 struct NamePart {
 	std::string text; ///< If probability bit 7 is clear
 	uint8_t id;          ///< If probability bit 7 is set

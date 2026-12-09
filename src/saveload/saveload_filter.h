@@ -7,6 +7,24 @@
 
 /** @file saveload_filter.h Declaration of filters used for saving and loading savegames. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO: PADRÃO DECORATOR E std::shared_ptr]
+ * Como o OpenTTD suporta salvar/carregar em múltiplos formatos de compressão (sem compressão, zlib,
+ * LZMA, LZO) E também enviar um save inteiro pela rede para um novo jogador no multiplayer sem
+ * duplicar código de serialização?
+ *
+ * Usando o padrão **Decorator / Cadeia de Filtros**:
+ * - `LoadFilter` (leitura) e `SaveFilter` (escrita) são interfaces abstratas (`= 0`).
+ * - Cada filtro guarda um ponteiro `chain` para o próximo filtro da cadeia.
+ *   Exemplo ao salvar: `Motor SaveLoad -> LZMASaveFilter (comprime) -> FileWriter (grava no disco)`
+ *   Exemplo na rede:   `Motor SaveLoad -> LZMASaveFilter (comprime) -> PacketWriter (envia via TCP)`!
+ *
+ * [ESTUDO - std::shared_ptr vs std::unique_ptr]
+ * Diferente do `std::unique_ptr` (1 único dono), `std::shared_ptr<T>` permite posse COMPARTILHADA
+ * usando um contador de referências interno: o objeto só é destruído automaticamente quando o ÚLTIMO
+ * `shared_ptr` que aponta para ele sair de escopo. `std::make_shared<T>(...)` cria objeto + contador
+ * em uma única alocação de memória!
+ */
 #ifndef SAVELOAD_FILTER_H
 #define SAVELOAD_FILTER_H
 

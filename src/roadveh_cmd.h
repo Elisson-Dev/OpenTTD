@@ -14,6 +14,20 @@
 #include "engine_type.h"
 #include "vehicle_type.h"
 
+/* [ESTUDO - PADRAO COMMAND E METADADOS COM DEF_CMD_TRAIT]
+ * Este cabecalho declara as operacoes de controle e os comandos de simulacao
+ * para veiculos rodoviarios, conectando a interface do jogo ao motor de rede
+ * deterministico do OpenTTD.
+ * Conceitos de C++ e arquitetura:
+ * - Padrao Command + Traits ("DEF_CMD_TRAIT"): a macro especializa uma struct
+ *   de metadados em tempo de compilacao associando o identificador do comando
+ *   (Commands::TurnRoadVehicle) a funcao executavel (CmdTurnRoadVeh), suas
+ *   flags (CommandFlag::Location) e categoria (CommandType::VehicleManagement).
+ * - Parametro de saida por ponteiro duplo ("Vehicle **v") em CmdBuildRoadVehicle:
+ *   permite devolver o ponteiro do veiculo recem-criado enquanto o valor de
+ *   retorno principal permanece reservado ao CommandCost (custo ou erro).
+ */
+
 bool RoadVehLeaveDepot(RoadVehicle *v, bool first);
 bool IndividualRoadVehicleController(RoadVehicle *v, const RoadVehicle *prev);
 bool RoadVehiclesAreBuilt();

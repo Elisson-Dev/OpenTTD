@@ -14,6 +14,21 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - SERIALIZACAO BINARIA, ENDIANNESS E STD::SPAN EM PACKET]
+ * Arquitetura: Packet e a unidade basica de enquadramento (framing) de todos os
+ * protocolos de rede do OpenTTD. Cada pacote reserva 2 bytes iniciais para o
+ * tamanho total, espaco opcional para MAC (autenticacao criptografica) e 1 byte
+ * de tipo, preenchidos em PrepareToSend() antes do envio.
+ * Recursos de C++17/20 e redes:
+ * - Independecia de arquitetura: inteiros sao serializados manualmente em ordem
+ *   Little-Endian com GB() (bit extraction), evitando problemas de endianness e
+ *   alinhamento de structs entre CPUs diferentes.
+ * - std::span (C++20) fornece visoes contiguas sem copia tanto para criptografar
+ *   fatias do buffer (MAC + payload) quanto para envio fatiado via subspan() em Send_bytes().
+ * - std::string_view evita alocacoes ao serializar strings terminadas em '\0', e
+ *   buffer.shrink_to_fit() libera capacidade excedente antes de enfileirar o pacote.
+ */
+
 /**
  * Create a packet that is used to read from a network socket.
  * @param cs                The socket handler associated with the socket we are reading from.

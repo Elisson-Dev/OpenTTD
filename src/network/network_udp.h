@@ -10,6 +10,16 @@
 #ifndef NETWORK_UDP_H
 #define NETWORK_UDP_H
 
+/* [ESTUDO - FACHADA DE MÓDULO E OCULTAMENTO DE INFORMAÇÃO (INFORMATION HIDING)]
+ * Cabeçalho propositalmente minimalista que expõe apenas a fachada procedural do subsistema
+ * UDP (inicialização, busca em LAN, escuta do servidor, loop de fundo e encerramento).
+ * - Zero `#include` adicionais: nenhum tipo de socket do sistema operacional nem classe
+ *   `NetworkUDPSocketHandler` vaza para quem inclui este arquivo.
+ * - Benefício arquitetural: reduz fortemente o tempo de recompilação (baixo acoplamento de
+ *   cabeçalhos) e permite alterar toda a implementação interna em `network_udp.cpp` sem
+ *   afetar os módulos chamadores.
+ */
+
 void NetworkUDPInitialize();
 void NetworkUDPSearchGame();
 void NetworkUDPClose();

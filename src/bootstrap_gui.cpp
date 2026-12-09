@@ -32,6 +32,17 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - INTERFACE DE BOOTSTRAP, WIDGETS CONSTEXPR E COMPILACAO CONDICIONAL]
+ * Quando o OpenTTD inicia sem um conjunto grafico base instalado, ainda nao ha
+ * sprites disponiveis (nem mesmo o icone de fechar janela). Este modulo fornece
+ * uma GUI minima de bootstrap para baixar graficos via BaNaNaS usando fontes do
+ * sistema — por isso o codigo fica protegido por `#if defined(WITH_FREETYPE) || ...`.
+ * Os layouts sao descritos declarativamente como `static constexpr std::initializer_list<NWidgetPart>`
+ * e ligados a `WindowDesc`, evitando alocacoes dinamicas para a estrutura estatica.
+ * As janelas (`BootstrapBackground`, `BootstrapErrorWindow` e a subclasse
+ * `BootstrapContentDownloadStatusWindow`) especializam `Window` via `override`
+ * para desenhar primitivas (`GfxFillRect`) e conduzir a transicao para `GameMode::Menu`.
+ */
 /** Widgets for the background window to prevent smearing. */
 static constexpr std::initializer_list<NWidgetPart> _background_widgets = {
 	NWidget(WWT_PANEL, Colours::DarkBlue, WID_BB_BACKGROUND), SetResize(1, 1),

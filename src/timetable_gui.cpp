@@ -7,6 +7,18 @@
 
 /** @file timetable_gui.cpp GUI for time tabling. */
 
+/* [ESTUDO - DESACOPLAMENTO DE GUI, UNIDADES DE TEMPO E PREVISÃO DE HORÁRIOS]
+ * Este arquivo implementa a janela de horários dos veículos, separando a camada de
+ * apresentação (GUI) da simulação em timetable_cmd.cpp: todas as alterações do
+ * usuário são enviadas como comandos (Command<Commands::*>) em vez de mutar dados.
+ * - Adaptação de unidade: GetTimetableParameters() retorna std::pair com a string e
+ *   o valor convertido conforme a preferência local do cliente (dias, segundos ou
+ *   ticks), sem afetar o determinismo da simulação.
+ * - Projeção cíclica: FillTimetableArrivalDepartureTable() percorre as ordens em
+ *   anel (do-while) ignorando ordens implícitas e acumulando durações de viagem e
+ *   espera num std::vector<TimetableArrivalDeparture> para exibir chegadas/partidas.
+ */
+
 #include "stdafx.h"
 #include "command_func.h"
 #include "gui.h"

@@ -60,6 +60,18 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - POOL DE ENTIDADES, FLATSET E ALGORITMOS STL]
+ * Este arquivo centraliza a simulacao, construcao e ciclo de vida das industrias do OpenTTD.
+ * Conceitos de C++ e arquitetura em destaque:
+ * 1) Pool Allocator (`IndustryPool` + `INSTANTIATE_POOL_METHODS`): armazena todas as
+ *    industrias em blocos contiguos gerenciados por IDs estaveis (`IndustryID`), garantindo
+ *    determinismo em multiplayer, facil serializacao em savegames e baixa fragmentacao.
+ * 2) Indice cache-friendly: `std::array<FlatSet<IndustryID>, NUM_INDUSTRYTYPES>` agrupa IDs
+ *    por tipo de industria em vetores ordenados (muito mais rapidos de iterar que `std::set`).
+ * 3) Flyweight / Especificacoes: `_industry_specs` e `_industry_tile_specs` guardam dados
+ *    compartilhados por tipo (imutaveis via ponteiros `const` em `GetIndustrySpec`), sendo
+ *    reinicializados com `std::copy` e `std::fill` em `ResetIndustries()` conforme o clima.
+ */
 IndustryPool _industry_pool("Industry");
 INSTANTIATE_POOL_METHODS(Industry)
 
@@ -147,6 +159,13 @@ const IndustryTileSpec *GetIndustryTileSpec(IndustryGfx gfx)
 }
 
 /** Remove any reference to this industry from the game. */
+/* [ESTUDO - DESTRUTOR SEGURO EM POOL E OBJETOS PARCIALMENTE INICIALIZADOS]
+ * Em um sistema baseado em Pool, o destrutor `~Industry()` pode ser chamado em tres cenarios:
+ * remocao normal durante o jogo, limpeza total do pool ao carregar/encerrar um mapa
+ * (`CleaningPool()`) ou descarte de uma industria cuja construcao falhou no meio (`location.w == 0`).
+ * Os retornos antecipados (guard clauses) evitam corromper o mapa, decrementar contadores
+ * indevidamente ou executar trabalho desnecessario durante o reset completo da simulacao.
+ */
 Industry::~Industry()
 {
 	if (CleaningPool()) return;

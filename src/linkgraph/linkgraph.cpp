@@ -13,6 +13,19 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - GRAFO DE CONEXOES (POOL), DECAIMENTO EXPONENCIAL E FUSAO]
+ * `LinkGraph` representa um componente conexo de estacoes para um tipo de
+ * carga no CargoDist, gerenciado pelo alocador de pool do OpenTTD
+ * (`LinkGraphPool` + `INSTANTIATE_POOL_METHODS`), que fornece IDs compactos
+ * e gerenciamento de ciclo de vida deterministico.
+ * - `Compress()` aplica decaimento exponencial dividindo `supply`, `capacity`,
+ *   `usage` e `travel_time_sum` pela metade e avancando `last_compression` ate
+ *   o ponto medio: isso evita overflow de inteiros e da maior peso ao trafego
+ *   recente.
+ * - `Merge()` une dois grafos reescalando capacidades e ofertas conforme a
+ *   idade relativa (`age` vs `other_age`) antes de liberar o grafo absorvido.
+ */
+
 /* Initialize the link-graph-pool */
 LinkGraphPool _link_graph_pool("LinkGraph");
 INSTANTIATE_POOL_METHODS(LinkGraph)
@@ -109,6 +122,16 @@ void LinkGraph::Merge(LinkGraph *other)
 	}
 	delete other;
 }
+
+/* [ESTUDO - REMOCAO SWAP-AND-POP, LISTA ORDENADA E STRUCTURED BINDINGS C++17]
+ * `RemoveNode()` remove um no sem invalidar todos os indices das estacoes:
+ * - Usa swap-and-pop em O(1): sobrescreve `nodes[id]` com `nodes.back()` e
+ *   atualiza apenas o indice da estacao que ocupava `last_node`.
+ * - Como cada `BaseNode::edges` e mantido ordenado por `dest_node`, usa
+ *   busca binaria `std::equal_range` com structured bindings de C++17
+ *   (`auto [first, last] = ...`) para remover arestas ao no apagado e reinserir
+ *   a aresta renomeada de `last_node` na posicao exata que preserva a ordem.
+ */
 
 /**
  * Remove a node from the link graph by overwriting it with the last node.

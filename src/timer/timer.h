@@ -7,6 +7,23 @@
 
 /** @file timer.h Definition of Interval and OneShot timers. */
 
+/*
+ * [ESTUDO - PADRÃO OBSERVER + RAII: Timers Sem Ponteiros Pendentes (`timer.h`)]
+ * Como agendar código periódico (ex: "rodar a cada 30 segundos" ou "toda virada
+ * de mês") sem correr o risco de um objeto ser destruído e o timer tentar chamar
+ * um callback apontando para memória liberada (*dangling pointer*)?
+ *
+ * A solução moderna em C++ usa **RAII** em `BaseTimer<TTimerType>`:
+ * - No construtor, o timer se registra sozinho no `TimerManager<TTimerType>`;
+ * - No destrutor (`~BaseTimer`), ele se desregistra automaticamente!
+ * Assim, basta declarar um `IntervalTimer` ou `TimeoutTimer` como membro de uma
+ * janela ou classe: quando a janela fecha, o timer some sem vazamento nem crash!
+ *
+ * Repare no `[[nodiscard]]` nos construtores abaixo: se alguém escrever
+ * `IntervalTimer<...>(...);` sem guardar em uma variável, o objeto nasceria e
+ * morreria na mesma linha! `[[nodiscard]]` faz o compilador avisar na hora!
+ */
+
 #ifndef TIMER_H
 #define TIMER_H
 

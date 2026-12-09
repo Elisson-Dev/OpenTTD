@@ -10,6 +10,21 @@
 #ifndef TRACK_TYPE_H
 #define TRACK_TYPE_H
 
+/*
+ * [ESTUDO - MODELAGEM DE TRILHOS EM UM TILE: Track vs TrackBits vs Trackdir]
+ * Em um unico quadrado do mapa (tile), o OpenTTD permite ate 6 segmentos de
+ * trilho diferentes: dois retos (`X`, `Y`) e quatro diagonais nos cantos
+ * (`Upper`, `Lower`, `Left`, `Right`).
+ *
+ * Para lidar com cruzamentos e sentidos de viagem, ha 3 tipos complementares:
+ * - `Track` (0..5): identifica UM trilho sem sentido (mais `Wormhole` para
+ *   ponte/tunel e `Depot` para garagem).
+ * - `TrackBits` (`EnumBitSet<Track, uint8_t>`): conjunto de varios trilhos
+ *   simultaneos no mesmo tile (ex.: `TRACK_BIT_CROSS` combina `X` e `Y`).
+ * - `Trackdir` (0..15): combina trilho + SENTIDO de deslocamento! Os valores
+ *   0..5 representam um sentido e 8..13 o sentido oposto (diferenca exata de
+ *   8 = bit 3, permitindo inverter o sentido com um simples `^ 8`!).
+ */
 #include "core/enum_type.hpp"
 
 /**
@@ -101,6 +116,13 @@ static constexpr TrackdirBits TRACKDIR_BIT_MASK{
 /** Marker for an invalid TrackdirBits value. */
 static constexpr TrackdirBits INVALID_TRACKDIR_BIT{UINT16_MAX};
 
+/*
+ * [ESTUDO - `TrackStatus`: RESULTADO COMPACTO DE CONSULTA DE TRILHOS]
+ * Ao perguntar "por onde um veiculo pode andar neste tile?", o jogo retorna
+ * apenas 4 bytes (`TrackStatus`): dois bitsets de 16 bits (`TrackdirBits`), um
+ * com os caminhos fisicamente existentes e outro com os sentidos bloqueados por
+ * sinais vermelhos.
+ */
 /** Track status of a tile. */
 struct TrackStatus {
 	TrackdirBits trackdirs; ///< Trackdirs present on the tile.

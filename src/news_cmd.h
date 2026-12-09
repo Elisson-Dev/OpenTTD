@@ -14,6 +14,16 @@
 #include "company_type.h"
 #include "news_type.h"
 
+/* [ESTUDO - COMANDO DE NOTICIAS E TRAITS DE COMANDO]
+ * Declara o comando de jogo CmdCustomNewsItem, permitindo que scripts de cenário
+ * (Game Scripts com permissão CommandFlag::Deity) criem notícias personalizadas de
+ * forma determinística e replicável via rede.
+ * Arquiteturalmente, o OpenTTD utiliza o padrão Command combinado com type traits
+ * gerados pela macro DEF_CMD_TRAIT: ela vincula em tempo de compilação o identificador
+ * Commands::CreateCustomNewsItem à assinatura da função, às flags de validação
+ * (StrCtrl para códigos de controle de texto e Deity) e à categoria do comando,
+ * permitindo empacotamento genérico de parâmetros (incluindo const EncodedString &).
+ */
 CommandCost CmdCustomNewsItem(DoCommandFlags flags, NewsType type, CompanyID company, NewsReference reference, const EncodedString &text);
 
 DEF_CMD_TRAIT(Commands::CreateCustomNewsItem, CmdCustomNewsItem, CommandFlags({CommandFlag::StrCtrl, CommandFlag::Deity}), CommandType::OtherManagement)

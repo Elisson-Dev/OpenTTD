@@ -9,6 +9,21 @@
 
 /* This file exists purely for doxygen purposes. */
 
+/*
+ * [ESTUDO - HEADER DE CONTRATO PURAMENTE DOCUMENTAL (SCRIPT METADATA)]
+ * Este arquivo nunca e compilado pelo compilador C++ (note tipos como `string`
+ * sem `std::` e ausencia de include guards): ele existe exclusivamente para o
+ * Doxygen gerar a documentacao oficial do contrato `ScriptInfo` em Squirrel.
+ * Conceitos de arquitetura de software e plugins em destaque:
+ * 1) Protocolo de descoberta e metadados (Plugin Manifest): define os metodos
+ *    obrigatorios (`GetAuthor`, `GetName`, `GetShortName` de 4 bytes ASCII,
+ *    `GetVersion`, `CreateInstance`) e opcionais (`MinVersionToLoad`,
+ *    `UseAsRandomAI`, `IsDeveloperOnly`) que scripts implementam em `info.nut`.
+ * 2) Controle de versao e compatibilidade: permite ao OpenTTD identificar
+ *    scripts no sistema de conteudo (BaNaNaS), verificar compatibilidade de
+ *    savegames e filtrar recursos exclusivos de AI (`@api -game`) ou GS (`@api -ai`).
+ */
+
 /**
  * 'Abstract' class of the Scripts use to register themselves.
  *

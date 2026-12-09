@@ -48,6 +48,22 @@
 
 #include "safeguards.h"
 
+/*
+ * [ESTUDO - MOTOR DE TRADUCAO (i18n), `std::visit` E `EncodedString`]
+ * Este arquivo e o coracao da internacionalizacao do OpenTTD: carrega arquivos
+ * `.lng`, resolve casos gramaticais/generos/plurais de dezenas de idiomas e
+ * formata textos com parametros dinamicos (`StringParameters`).
+ *
+ * Destaques de C++17/20 na pratica logo nas primeiras funcoes:
+ * - `std::visit(v, param.data)` em `GetEncodedStringWithArgs`: aplica o padrao
+ *   Visitor sobre um `std::variant` (`std::monostate`, `uint64_t`, `std::string`)
+ *   usando uma struct local com sobrecargas de `operator()`.
+ * - `auto [len, c] = DecodeUtf8(value)` (structured bindings, C++17) e
+ *   `if (auto r = ...; r.has_value())` (if com inicializador, C++17) em
+ *   `ReplaceParam`, reduzindo o escopo de variaveis temporarias.
+ * - `throw std::out_of_range`: protege contra acesso fora dos limites ou tipo
+ *   incompativel ao consumir parametros em strings malformadas/NewGRFs.
+ */
 std::string _config_language_file;                ///< The file (name) stored in the configuration.
 LanguageList _languages;                          ///< The actual list of language meta data.
 const LanguageMetadata *_current_language = nullptr; ///< The currently loaded language.

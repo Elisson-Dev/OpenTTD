@@ -12,6 +12,19 @@
 
 #include "core/pool_type.hpp"
 
+/* [ESTUDO - TIPAGEM FORTE COM PHANTOM TAG, ENUMBITSET E CONSTEXPR]
+ * Cabecalho de tipos fundamentais do subsistema de industrias, projetado para ser incluido em
+ * dezenas de modulos sem arrastar a definicao completa de `struct Industry`.
+ * Conceitos de C++ modernos em destaque:
+ * 1) Strong Type / Phantom Tag (`PoolID<uint16_t, struct IndustryIDTag, 64000, 0xFFFF>`):
+ *    `struct IndustryIDTag` e uma tag incompleta que torna `IndustryID` um tipo distinto de
+ *    `TownID` ou `StationID`, impedindo trocas acidentais de IDs em tempo de compilacao sem
+ *    custo adicional em tempo de execucao (zero-cost abstraction).
+ * 2) `EnumBitSet`: encapsula gatilhos aleatorios e de animacao (`IndustryRandomTrigger`,
+ *    `IndustryAnimationTrigger`) em bitmasks seguras com checagem de tipo.
+ * 3) `static constexpr`: define indices graficos (`GFX_*`) e valores sentinela (`UINT16_MAX`)
+ *    avaliados em tempo de compilacao, sem ocupar armazenamento em memoria estatica.
+ */
 using IndustryID = PoolID<uint16_t, struct IndustryIDTag, 64000, 0xFFFF>;
 
 typedef uint16_t IndustryGfx;

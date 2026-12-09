@@ -7,6 +7,17 @@
 
 /** @file yapf_road.cpp The road pathfinding. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO: EXEMPLO COMPLETO DE A* E DIJKSTRA NO YAPF]
+ * Este arquivo monta de ponta a ponta o pathfinder para caminhões, ônibus e bondes combinando
+ * as peças que estudamos em `yapf_base.hpp`, `yapf_common.hpp` e `nodelist.hpp`:
+ * 1. `CYapfCostRoadT`: política de custos `g(n)` (curvas, ladeiras, passagens de nível, paradas ocupadas).
+ * 2. `CYapfDestinationAnyDepotRoadT`: busca o depósito mais próximo (A* com `h(n) = 0`, ou seja, **Dijkstra**!).
+ * 3. `CYapfDestinationTileRoadT`: busca estação/destino conhecido (A* com heurística **Octil**).
+ * 4. `CYapfFollowRoadT`: expande vizinhos, reconstrói o caminho via `parent` e gerencia o `path_cache`.
+ * 5. No final do arquivo, `CYapfRoad` e `CYapfRoadAnyDepot` montam as duas variantes em 1 linha cada!
+ */
+
 #include "../../stdafx.h"
 #include "yapf.hpp"
 #include "yapf_node_road.hpp"
@@ -110,6 +121,15 @@ public:
 		this->max_cost = max_cost;
 	}
 
+	/*
+	 * [ESTUDO - CONTRAINDO SEGMENTOS EM UM ÚNICO NÓ (`PfCalcCost`)]
+	 * O laço `for (;;)` percorre a estrada tile por tile somando os custos (`OneTileCost`, ladeiras,
+	 * limite de velocidade e túneis) SEM criar novos nós na Open List enquanto houver apenas 1 caminho
+	 * possível (`follower_local.new_td_bits.Count() == 1`).
+	 * Ele só para e devolve o nó para o A* quando encontra: o destino, um depósito, fim da rua,
+	 * um cruzamento (`Count() > 1`) ou o limite `max_cost`.
+	 * Repare também na detecção de ciclo fechado sem saídas: se voltou ao próprio início do segmento, retorna `false`.
+	 */
 	/** @copydoc CYapfBaseT::PfCalcCostFunc */
 	inline bool PfCalcCost(Node &n, [[maybe_unused]] const TrackFollower *follower)
 	{
@@ -183,6 +203,18 @@ public:
 };
 
 
+/*
+ * [ESTUDO - A* COM HEURÍSTICA ZERO = ALGORITMO DE DIJKSTRA!]
+ * Ao procurar o depósito mais próximo (`CYapfDestinationAnyDepotRoadT`), não sabemos de antemão
+ * em que direção está o depósito mais perto — então não podemos usar distância até um alvo fixo.
+ * Repare em `PfCalcEstimate`: `n.estimate = n.cost;` (ou seja, `h(n) = 0`).
+ * Pela teoria dos grafos, o algoritmo A* com `h(n) = 0` torna-se exatamente o **Algoritmo de Dijkstra**,
+ * expandindo em ondas de custo crescente até tocar o primeiro depósito alcançável!
+ *
+ * Já na classe logo abaixo (`CYapfDestinationTileRoadT`), temos um destino conhecido, então
+ * `PfCalcEstimate` soma `OctileDistanceCost(...)` -> **Algoritmo A* clássico**! Note o
+ * `assert(n.estimate >= n.parent->estimate)` garantindo que a heurística nunca diminui o `f(n)`.
+ */
 template <class Types>
 class CYapfDestinationAnyDepotRoadT {
 public:
@@ -365,6 +397,15 @@ public:
 		/* find the best path */
 		path_found = Yapf().FindPath(v);
 
+		/* [ESTUDO - RECONSTRUÇÃO DO CAMINHO (BACKTRACKING) E CACHE DE ROTA]
+		 * Quando `FindPath` termina, `node` aponta para o destino (ou o nó mais próximo).
+		 * O laço `while (node->parent != nullptr)` caminha de trás para frente pelos ponteiros `parent`
+		 * até chegar ao nó inicial, descobrindo qual `Trackdir` o veículo deve pegar agora (`next_trackdir`)
+		 * e salvando os primeiros cruzamentos (`GetIsChoice()`) em `path_cache` para reutilizar depois!
+		 *
+		 * Logo abaixo, `std::find_if(..., [&non_cached_area](const auto &pc) { ... })` usa uma
+		 * expressão **lambda** capturando `non_cached_area` por referência (`&`) para podar o final
+		 * do cache perto da estação — permitindo escolher uma parada livre caso a primeira lote! */
 		/* if path not found - return Trackdir::Invalid */
 		Trackdir next_trackdir = Trackdir::Invalid;
 		Node *node = Yapf().GetBestNode();
@@ -435,6 +476,18 @@ public:
 	}
 };
 
+/*
+ * [ESTUDO - TEMPLATE-TEMPLATE PARAMETER E MONTAGEM FINAL DAS VARIANTES]
+ * `template <class Tpf_, template <class Types> class Tdestination>`:
+ * O segundo parâmetro (`Tdestination`) não é um tipo pronto — é um **template passado como argumento**
+ * para outro template! Assim `CYapfRoad_TypesT` consegue instanciar `Tdestination<Types>` lá dentro.
+ *
+ * Com isso, bastam 2 linhas para criar dois pathfinders completos e totalmente otimizados:
+ * - `CYapfRoad`: usa `CYapfDestinationTileRoadT` (A* para uma estação/tile específico).
+ * - `CYapfRoadAnyDepot`: usa `CYapfDestinationAnyDepotRoadT` (Dijkstra para o depósito mais próximo).
+ * E as duas funções finais (`YapfRoadVehicleChooseTrack` e `YapfRoadVehicleFindNearestDepot`)
+ * implementam exatamente a fachada declarada em `yapf.h`!
+ */
 template <class Tpf_, template <class Types> class Tdestination>
 struct CYapfRoad_TypesT {
 	typedef CYapfRoad_TypesT<Tpf_, Tdestination>  Types;

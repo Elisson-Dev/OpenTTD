@@ -15,6 +15,17 @@
 #include "station_type.h"
 #include "newgrf_station.h"
 
+/* [ESTUDO - SEPARACAO DE CABECALHOS (*_FUNC.H) E MODULARIDADE]
+ * Expoe apenas a fachada enxuta de funcoes utilitarias de waypoints (remocao de boia, deducao de
+ * eixo de construcao, abertura de janela e desenho de sprite), sem expor detalhes internos da
+ * classe Waypoint nem implementacoes de comandos.
+ * - Arquitetura de headers do OpenTTD: separar tipos (*_type.h), classes (*_base.h), comandos
+ *   (*_cmd.h) e funcoes livres (*_func.h) reduz o acoplamento entre modulos, previne inclusoes
+ *   circulares e diminui o tempo de recompilacao quando detalhes internos mudam.
+ * - Uso de ponteiro const (const Waypoint *wp) em ShowWaypointWindow sinaliza na assinatura que
+ *   a abertura da janela nao altera diretamente o objeto passado pelo chamador.
+ */
+
 CommandCost RemoveBuoy(TileIndex tile, DoCommandFlags flags);
 
 Axis GetAxisForNewRailWaypoint(TileIndex tile);

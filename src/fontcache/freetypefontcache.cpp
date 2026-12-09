@@ -30,6 +30,21 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - PONTE C/C++ COM RAII, PONTO FIXO 26.6 E RASTERIZACAO DE GLIFOS]
+ * Compilado condicionalmente sob #ifdef WITH_FREETYPE, FreeTypeFontCache e um
+ * adaptador polimorfico que herda de TrueTypeFontCache (usando override para
+ * garantir a assinatura virtual correta) e encapsula a biblioteca C FreeType:
+ * - Gerenciamento de recurso (RAII): o handle C FT_Face e liberado no destrutor
+ *   via FT_Done_Face(this->face), zerando o ponteiro antes de ClearFontCache()
+ *   para evitar recarregamento durante a destruicao do objeto.
+ * - Metricas e fallback de tamanho: consulta a tabela SFNT 'head' para o menor
+ *   tamanho recomendado (Lowest_Rec_PPEM), trata fontes bitmap de tamanho fixo
+ *   via FT_Select_Size() e converte unidades de ponto fixo 26.6 (1/64 px) com
+ *   deslocamento de bits (>> 6) para obter ascender e descender em pixels.
+ * - Rasterizacao para Sprite: copia bitmaps FreeType (tons de cinza com alpha
+ *   ou monocromatico empacotado em bits lidos por HasBit) para SpriteCollection.
+ */
+
 /** Font cache for fonts that are based on a freetype font. */
 class FreeTypeFontCache : public TrueTypeFontCache {
 private:

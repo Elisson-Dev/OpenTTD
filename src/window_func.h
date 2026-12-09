@@ -7,6 +7,17 @@
 
 /** @file window_func.h %Window functions not directly related to making/drawing windows. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO: DESACOPLAMENTO ENTRE SIMULAÇÃO E INTERFACE (DIRTY / INVALIDATE)]
+ * Uma regra essencial de arquitetura de jogos: a simulação (cidades, trens, economia) NUNCA deve
+ * desenhar diretamente na tela nem manipular widgets internos das janelas!
+ * Em vez disso, ela usa dois mecanismos assíncronos declarados aqui:
+ * 1. `SetWindowDirty` / `SetWindowWidgetDirty`: apenas marca a região da janela como "suja" (precisa
+ *    ser redesenhada no próximo frame). Se um trem mudar 10 vezes em 1 frame, redesenha apenas 1 vez!
+ * 2. `InvalidateWindowData` / `InvalidateWindowClassesData`: envia uma notificação leve de que os DADOS
+ *    mudaram (ex.: um veículo foi comprado/vendido). A janela recebe `OnInvalidateData()` no momento seguro
+ *    (`gui_scope`) para recalcular listas, filtros e barras de rolagem!
+ */
 #ifndef WINDOW_FUNC_H
 #define WINDOW_FUNC_H
 

@@ -7,6 +7,11 @@
 
 /** @file economy_type.h Types related to the economy. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO]
+ * Define a representação de dinheiro (`Money`), o estado macroeconômico (`Economy`),
+ * os preços base de tudo no jogo (`Price`) e as categorias de despesas/receitas (`ExpensesType`).
+ */
 #ifndef ECONOMY_TYPE_H
 #define ECONOMY_TYPE_H
 
@@ -14,6 +19,16 @@
 #include "core/enum_type.hpp"
 #include "core/pool_type.hpp"
 
+/*
+ * [ESTUDO - POR QUE DINHEIRO NUNCA É float/double (E POR QUE OverflowSafeInt64?)]
+ * Duas lições clássicas de programação presentes nesta única linha:
+ * 1. Nunca use `float`/`double` para dinheiro: ponto flutuante não representa decimais com exatidão
+ *    (ex.: `0.1 + 0.2 != 0.3` em binário) e pode arredondar diferente entre CPUs. Dinheiro usa INTEIROS!
+ * 2. Por que `OverflowSafeInt64` em vez de `int64_t` puro? Em C++, estourar o limite de um inteiro
+ *    com sinal (`signed overflow`) é comportamento indefinido (pode transformar bilhões de lucro em
+ *    dívida negativa!). `OverflowSafeInt64` sobrecarrega `+`, `-`, `*` para SATURAR (travar no teto/piso)
+ *    com segurança caso chegue ao limite de 64 bits.
+ */
 typedef OverflowSafeInt64 Money;
 
 /** Type of the game economy. */
@@ -40,6 +55,15 @@ static const int MAX_CARGO_SCALE = 300;
 /** Default value of town_cargo_scale/industry_cargo_scale. */
 static const int DEF_CARGO_SCALE = 100;
 
+/*
+ * [ESTUDO - ARITMÉTICA DE PONTO FIXO (FIXED-POINT) NA INFLAÇÃO]
+ * Repare nos campos `inflation_prices` e `inflation_payment` ("16 bit fractional part"):
+ * Como representar taxas como `1,04` (4% de inflação) sem usar `double`?
+ * Guardamos o número multiplicado por `2^16 = 65536` em um inteiro de 64 bits!
+ * - Os bits altos (16..63) são a parte inteira; os 16 bits baixos (0..15) são a parte fracionária.
+ * - Para multiplicar um preço pela inflação, fazemos `(preco * inflation_prices) >> 16`.
+ * Resultado: precisão fracionária + 100% de determinismo em qualquer máquina!
+ */
 /** Data of the economy. */
 struct Economy {
 	Money max_loan;                       ///< NOSAVE: Maximum possible loan
@@ -210,6 +234,12 @@ static const int64_t INITIAL_LOAN = 100000;
 /** The max amount possible to configure for a max loan of a company. */
 static const int64_t MAX_LOAN_LIMIT = 2000000000;
 
+/*
+ * [ESTUDO - SUFIXO LITERAL ull (unsigned long long)]
+ * Na linha `1ull << (63 - 32)`: o sufixo `ull` garante que o número `1` tenha 64 bits sem sinal
+ * ANTES do deslocamento `<< 31`. Se escrevêssemos apenas `1 << 31`, `1` seria um `int` de 32 bits
+ * com sinal e deslocar até o bit de sinal causaria overflow!
+ */
 /**
  * Maximum inflation (including fractional part) without causing overflows in int64_t price computations.
  * This allows for 32 bit base prices (21 are currently needed).

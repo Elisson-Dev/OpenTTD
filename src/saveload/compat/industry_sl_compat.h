@@ -12,6 +12,19 @@
 
 #include "../saveload.h"
 
+/*
+ * [ESTUDO - REFATORACAO DE ARRAYS PARALELOS PARA STRUCTS DE CARGA EM INDUSTRIAS]
+ * Industrias evoluiram drasticamente desde o TTD original (que suportava apenas 2 cargas
+ * produzidas e 3 aceitas). Este arquivo registra tanto as sub-tabelas estruturadas modernas
+ * (`_industry_accepts_sl_compat`, `_industry_produced_sl_compat`, `_industry_produced_history_sl_compat`)
+ * quanto o layout historico achatado de `_industry_sl_compat`.
+ * - Evolucao de schema visivel nas versoes: os `SLC_NULL` em `ExtendIndustryCargoSlots` e
+ *   `IndustryCargoReorganise` mostram o crescimento de slots de carga e a reorganizacao de
+ *   arrays paralelos (`produced_cargo`, `production_rate`, `accepts_cargo`) em structs coesas.
+ * - Note tambem `"last_cargo_accepted_at[0]"` seguido de `"last_cargo_accepted_at"`: ilustra a
+ *   migracao de um unico campo escalar para um array completo, preservando leituras antigas.
+ * - `"psa"` referencia o `PersistentStorage` usado por scripts NewGRF de industrias customizadas.
+ */
 const SaveLoadCompat _industry_accepts_sl_compat[] = {
 	SLC_VAR("cargo"),
 	SLC_VAR("waiting"),
@@ -73,6 +86,15 @@ const SaveLoadCompat _industry_sl_compat[] = {
 	SLC_NULL(32, SaveLoadVersion::VehicleCurrencyStationChanges, SaveLoadVersion::ReorderUnmovableRemoveReserved),
 };
 
+/*
+ * [ESTUDO - SEPARACAO ENTRE INSTANCIAS NO MAPA E ESTADO DO GERADOR DE INDUSTRIAS]
+ * Alem das industrias existentes, o savegame precisa persistir o estado interno do algoritmo
+ * que decide quando e qual nova industria fundar ao longo dos anos (`IndustryBuildData`):
+ * - `_industry_builder_sl_compat`: guarda a meta global (`wanted_inds`).
+ * - `_industrytype_builder_sl_compat`: guarda por tipo de industria os parametros de sorteio
+ *   (`probability`, `min_number`, `target_count`, `max_wait`, `wait_count`), garantindo
+ *   reprodutibilidade deterministica apos salvar e recarregar a partida.
+ */
 /** Original field order for _industry_builder_desc. */
 const SaveLoadCompat _industry_builder_sl_compat[] = {
 	SLC_VAR("wanted_inds"),

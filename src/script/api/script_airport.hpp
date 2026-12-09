@@ -14,6 +14,20 @@
 #include "../../airport.h"
 #include "../../station_type.h"
 
+/* [ESTUDO - FACHADA ESTATICA DE AEROPORTOS NA API SQUIRREL]
+ * `ScriptAirport` herda de `ScriptObject` e expoe uma Fachada (Facade) composta
+ * exclusivamente por metodos `static` para que scripts AI e Game Scripts (Squirrel)
+ * consultem e construam aeroportos sem acessar estruturas internas do motor.
+ * - Mapeamento de enums de fronteira: `AirportType` espelha constantes globais via
+ *   operador de resolucao de escopo (`::AT_SMALL`, etc.), desacoplando a API de script
+ *   de detalhes internos e garantindo estabilidade para o gerador de bindings (`squirrel_export`).
+ * - `PlaneType` traduz valores numericos internos sem enum proprio para constantes nomeadas.
+ * - Tipagem de ponte: `SQInteger`, `TileIndex`, `StationID`, `TownID` e `Money` conectam
+ *   tipos fortemente tipados do C++ aos valores dinamicos da VM Squirrel.
+ * - Contratos em Doxygen (`@pre`, `@post`, `@exception`, `@api ai game`) guiam tanto a
+ *   documentacao quanto a validacao de pre-condicoes no lado `.cpp`.
+ */
+
 /**
  * Class that handles all airport related functions.
  * @api ai game

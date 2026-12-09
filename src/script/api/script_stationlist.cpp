@@ -16,6 +16,19 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - LAMBDAS, RAII E TEMPLATES POR VALOR DE ENUM]
+ * Este arquivo implementa listas filtraveis de estacoes para scripts Squirrel.
+ * ScriptStationList usa ScriptList::FillList<Station> com uma expressao lambda
+ * capturando [is_deity, owner, station_type] para filtrar o pool de estacoes,
+ * enquanto ScriptStationList_Vehicle usa range-based for sobre v->Orders().
+ * Os construtores genericos delegam para subclasses especificas e transferem o
+ * resultado via SwapList(this), evitando copias desnecessarias dos dados.
+ * A classe interna CargoCollector ilustra dois recursos importantes de C++17:
+ * 1) RAII: seu destrutor ~CargoCollector() garante o registro do ultimo acumulo;
+ * 2) Template parametrizado por valor de enum (template <CargoSelector Tselector>)
+ *    combinado com [[fallthrough]] no switch para especializar agrupamentos de carga.
+ */
+
 ScriptStationList::ScriptStationList(ScriptStation::StationType station_type)
 {
 	EnforceDeityOrCompanyModeValid_Void();

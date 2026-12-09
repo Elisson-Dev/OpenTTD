@@ -17,6 +17,20 @@
 
 #include "table/strings.h"
 
+/* [ESTUDO - CRTP, PARAMETROS DE TEMPLATE NAO-TIPO E MULTIPLEXACAO SELECT()]
+ * Arquitetura: TCPListenHandler e um servidor TCP generico que aceita conexoes,
+ * valida lista de banimentos/limite de clientes e multiplexa leitura/escrita via
+ * select() nao-bloqueante (timeval = 0), reutilizado tanto pelo servidor de jogo
+ * quanto pela Admin Port sem duplicar codigo de sockets.
+ * Recursos avancados de C++:
+ * - Polimorfismo estatico (CRTP / Policy-based Design): recebe a classe concreta
+ *   Tsocket e parametros de template nao-tipo (EnumPacketType Tfull_packet, Tban_packet),
+ *   resolvendo Tsocket::AllowConnection(), AcceptConnection() e Iterate() em tempo de
+ *   compilacao sem custo de vtable.
+ * - sockaddr_storage em AcceptClient() suporta enderecos IPv4 e IPv6 de forma agnostica,
+ *   e o membro static SocketList sockets e instanciado por especializacao do template.
+ */
+
 /**
  * Template for TCP listeners.
  * @param Tsocket The class we create sockets for.

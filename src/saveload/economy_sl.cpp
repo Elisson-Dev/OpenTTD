@@ -19,6 +19,18 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - CHUNKS OBSOLETOS E RESOLUÇÃO DE PONTEIROS EM DUAS FASES]
+ * Este arquivo gerencia o estado econômico global (ECMY), os pagamentos de carga em
+ * andamento (CAPY) e a compatibilidade com chunks removidos (PRIC e CAPR).
+ * - Descarte compatível (ChunkType::ReadOnly): PRIC e CAPR não são mais salvos, mas
+ *   continuam registrados apenas para pular exatamente o número de bytes antigos com
+ *   SlSkipBytes(), variando o cálculo conforme SaveLoadVersion (32 vs 64 bits e 12/32/64 cargas).
+ * - Ponteiros serializados (SaveLoad::Reference<SLRefType::Vehicle>): ponteiros de memória
+ *   não podem ser gravados literalmente em disco; são salvos como índices numéricos.
+ * - FixPointers(): executado em uma segunda passagem após todos os pools serem carregados,
+ *   converte de volta os índices em ponteiros válidos (CargoPayment::front).
+ */
+
 /** Prices in pre 126 savegames */
 struct PRICChunkHandler : ChunkHandler {
 	PRICChunkHandler() : ChunkHandler("PRIC", ChunkType::ReadOnly) {}

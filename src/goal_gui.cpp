@@ -30,6 +30,22 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - INTERFACE DE METAS, HERANCA DE WINDOW E ARVORE DE WIDGETS]
+ * Implementa as janelas graficas da lista de metas (GoalListWindow) e de
+ * perguntas interativas de GameScripts. Conceitos principais de C++ e GUI:
+ * - Heranca e polimorfismo com override: GoalListWindow herda de Window e
+ *   sobrescreve ganchos de ciclo de vida (GetWidgetString, OnClick, etc.),
+ *   permitindo que o gerenciador de janelas despache eventos de forma generica.
+ * - Composicionamento por arvore de widgets (NWidget): CreateNestedTree e
+ *   FinishInitNested constroem o layout; NWidgetStacked alterna dinamicamente
+ *   entre planos de botoes (metas globais vs. metas da empresa).
+ * - Iteracao segura com range-based for sobre Goal::Iterate(), filtrando por
+ *   window_number (usado aqui para guardar o CompanyID ou Invalid para global).
+ * - Navegacao contextual: HandleClick inspeciona GoalType com switch e abre a
+ *   janela da empresa, livro de historia ou centraliza a camera (com Ctrl
+ *   abrindo uma viewport auxiliar).
+ */
+
 /** Goal list columns. */
 enum GoalColumn : uint8_t {
 	GC_GOAL = 0, ///< Goal text column.

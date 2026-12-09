@@ -37,6 +37,23 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - ARVORE HIERARQUICA EM LISTA PLANA, RANGES::SORT E WIDGETS]
+ * Implementa a janela de gerenciamento de grupos de veiculos, combinando
+ * navegacao hierarquica a esquerda com a lista filtravel de veiculos a direita.
+ * Recursos de C++20 e padroes de interface em destaque:
+ * - Layout declarativo em tempo de compilacao: _nested_group_widgets usa
+ *   static constexpr std::initializer_list<NWidgetPart> para compor paineis,
+ *   matrizes com rolagem e barras de botoes de forma hierarquica.
+ * - std::ranges::sort (C++20) com lambda otimizada: SortGUIGroupList captura um
+ *   pequeno cache de 2 posicoes (std::array<std::pair<const Group *, std::string>, 2>)
+ *   para evitar reconstruir strings repetidamente durante a ordenacao natural
+ *   (StrNaturalCompare).
+ * - Achatamento recursivo de arvore (GuiGroupListAddChildren): percorre os
+ *   filhos de cada grupo respeitando o estado dobrado (folded) e insere itens
+ *   via emplace_back com o nivel de indentacao, permitindo renderizar uma
+ *   arvore em um widget de matriz linear.
+ */
+
 static constexpr std::initializer_list<NWidgetPart> _nested_group_widgets = {
 	NWidget(NWID_HORIZONTAL), // Window header
 		NWidget(WWT_CLOSEBOX, Colours::Grey),

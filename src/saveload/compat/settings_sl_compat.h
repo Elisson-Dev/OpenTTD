@@ -12,6 +12,19 @@
 
 #include "../saveload.h"
 
+/*
+ * [ESTUDO - CONFIGURACOES HIERARQUICAS E FUSAO HISTORICA `OPTS` -> `PATS`]
+ * Este e um dos maiores arquivos de compatibilidade do OpenTTD por concentrar centenas de
+ * configuracoes de jogo organizadas em sub-estruturas nomeadas com notacao pontuada
+ * (`difficulty.*`, `construction.*`, `economy.*`, `linkgraph.*`, `vehicle.*`, `pf.yapf.*`,
+ * `game_creation.*`, `locale.*`).
+ * - `_gameopt_sl_compat` corresponde ao antigo chunk `OPTS` (opcoes basicas de dificuldade,
+ *   moeda e clima) antes de ser fundido ao chunk unificado `_settings_sl_compat` (`PATS`, marco
+ *   `SaveLoadVersion::MergeOptsPats`).
+ * - Manter essas tabelas declarativas em `const SaveLoadCompat[]` com `std::string_view`
+ *   permite que `settings_sl.cpp` reordene ou remova configuracoes livremente no codigo moderno
+ *   sem quebrar o carregamento de savegames antigos.
+ */
 /** Original field order for _gameopt. */
 const SaveLoadCompat _gameopt_sl_compat[] = {
 	SLC_VAR("diff_custom"),
@@ -178,6 +191,15 @@ const SaveLoadCompat _settings_sl_compat[] = {
 	SLC_VAR("pf.wait_for_pbs_path"),
 	SLC_VAR("pf.reserve_paths"),
 	SLC_VAR("pf.path_backoff_interval"),
+	/*
+	 * [ESTUDO - DEPRECIACAO EM MASSA DE PATHFINDERS E MOTIVACAO PARA `TableChunks`]
+	 * Este bloco denso de `SLC_NULL` (3, 32, 8, 16, 4, 8, 4 e 1 bytes) corresponde a dezenas de
+	 * parametros dos antigos buscadores de caminho (NTP e NPF) removidos quando o YAPF
+	 * (`pf.yapf.*` logo abaixo) tornou-se o algoritmo padrao. Ele ilustra na pratica por que o
+	 * OpenTTD migrou para `SaveLoadVersion::TableChunks` (cabecalhos com nomes de campos):
+	 * em formatos posicionais puros, remover recursos antigos exige manter para sempre o mapa
+	 * exato de bytes descartados em cada faixa de versao.
+	 */
 	SLC_NULL(3, SaveLoadVersion::MinVersion, SaveLoadVersion::RemoveOldPathfinder),
 	SLC_NULL(32, SaveLoadVersion::MinVersion, SaveLoadVersion::TableChunks),
 	SLC_NULL(8, SaveLoadVersion::Yapp, SaveLoadVersion::TableChunks),

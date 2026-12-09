@@ -14,6 +14,20 @@
 #include "../../engine_type.h"
 #include "../../group_type.h"
 
+/* [ESTUDO - CONSOLIDACAO DE ERROS, CONSTEXPR E MODELAGEM DE VEICULOS]
+ * Declara ScriptVehicle como a fachada principal da API Squirrel para criar,
+ * inspecionar e controlar frotas (trens, rodoviarios, navios e aeronaves).
+ * - Mapeamento N-para-1 de erros: no enum ErrorMessages, varias strings de erro
+ *   especificas de cada modal (ex.: trem, navio, aviao nos comentarios
+ *   [STR_ERROR_...]) sao agrupadas em codigos unificados de script sob o prefixo
+ *   ERR_VEHICLE_BASE, simplificando o tratamento de falhas por IAs.
+ * - Constante em tempo de compilacao (static constexpr): VEHICLE_INVALID
+ *   reutiliza diretamente ::VehicleID::Invalid(), preservando seguranca de tipo
+ *   sem custo em tempo de execucao e mantendo compatibilidade com o motor.
+ * - Modelagem de dominio: diferencia veiculos primarios (IsPrimaryVehicle,
+ *   liderados por locomotiva/motor) de vagoes livres (IsValidVehicle), alem de
+ *   expor estados (VehicleState) e tipos (VehicleType) com sentinelas 0xFF.
+ */
 /**
  * Class that handles all vehicle related functions.
  * @api ai game

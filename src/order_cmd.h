@@ -14,6 +14,16 @@
 #include "order_base.h"
 #include "misc/endian_buffer.hpp"
 
+/* [ESTUDO - COMANDOS DE ORDENS E SERIALIZACAO COM OPERATOR<</>>]
+ * Declara os comandos de gerenciamento de rotas (inserir, modificar, mover, pular,
+ * excluir, refit, clonar/compartilhar ordens e limpar backup) e registra seus traits.
+ * Em C++, além do padrão Command (DEF_CMD_TRAIT diferenciando CommandFlag::Location
+ * para rotas e CommandFlag::ClientID para backups por jogador), observe a serialização
+ * de rede customizada para o tipo composto Order:
+ * - operator<< (template em EndianBufferWriter) e operator>> (EndianBufferReader)
+ *   empacotam e desempacotam cada campo na mesma ordem exata, abstraindo a endianness
+ *   da arquitetura para permitir passagem direta de "const Order &" em comandos de rede.
+ */
 CommandCost CmdModifyOrder(DoCommandFlags flags, VehicleID veh, VehicleOrderID sel_ord, ModifyOrderFlags mof, uint16_t data);
 CommandCost CmdSkipToOrder(DoCommandFlags flags, VehicleID veh_id, VehicleOrderID sel_ord);
 CommandCost CmdDeleteOrder(DoCommandFlags flags, VehicleID veh_id, VehicleOrderID sel_ord);

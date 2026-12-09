@@ -10,6 +10,20 @@
 #ifndef BITMAP_TYPE_HPP
 #define BITMAP_TYPE_HPP
 
+/*
+ * [ESTUDO - AREA ESPARSA COM `std::vector<bool>`, STRUCTURED BINDINGS E SENTINEL C++20]
+ * `BitmapTileArea` representa um conjunto arbitrario (nao necessariamente
+ * retangular) de tiles dentro de uma caixa delimitadora `OrthogonalTileArea`.
+ *
+ * Destaques C++ modernos neste cabecalho:
+ * - `std::vector<bool> data`: especializacao compacta da STL que armazena
+ *   1 bit por tile (8x menos memoria que `std::vector<uint8_t>`).
+ * - `const auto [x, y] = TileIndexToTileIndexDiffC(...)`: structured bindings
+ *   (C++17) para desempacotar coordenadas relativas `(x, y)` em 1 linha.
+ * - `iterator` filtrante com `std::default_sentinel_t` (C++20): `end()` retorna
+ *   um tipo sentinela leve em vez de construir um iterador completo, e `operator++`
+ *   pula automaticamente todos os tiles cujo bit esta desligado!
+ */
 #include "tilearea_orthogonal.h"
 
 /** Represents a tile area containing containing individually set tiles.

@@ -7,6 +7,17 @@
 
 /** @file tilearea_orthogonal.h Type for storing and iterating orthogonal tile areas. */
 
+/* [ESTUDO - REGIÃO RETANGULAR E ITERADOR INLINE DE ALTA PERFORMANCE]
+ * OrthogonalTileArea é uma das estruturas espaciais mais usadas do OpenTTD,
+ * delimitando áreas retangulares como estações, aeroportos e zonas de despejo.
+ * Armazena apenas 8 bytes (TileIndex + uint16_t w + uint16_t h) e oferece métodos
+ * inline simples (IsEmpty, Clear, GetCentreTile) para custo zero de chamada.
+ * Seu iterator aninhado implementa o protocolo de forward iterator com sentinela
+ * std::default_sentinel_t (C++20) e avança em memória linearmente linha por linha:
+ * incrementa tile++ dentro da linha e salta de linha com TileDiffXY(1 - w, 1),
+ * maximizando a localidade de cache ao varrer grandes áreas do mapa.
+ */
+
 #ifndef TILEAREA_ORTHOGONAL_H
 #define TILEAREA_ORTHOGONAL_H
 

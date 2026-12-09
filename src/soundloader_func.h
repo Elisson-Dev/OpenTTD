@@ -12,6 +12,20 @@
 
 #include "sound_type.h"
 
+/* [ESTUDO - CABECALHO DE FUNCOES (*_func.h) E SEPARACAO DE INTERFACES]
+ * Seguindo a convencao modular do OpenTTD (`*_type.h` para tipos, `*_func.h`
+ * para operacoes), este cabecalho declara os dois pontos de entrada para carga
+ * de efeitos sonoros: `LoadSound` (despacho por origem: baseset ou NewGRF) e
+ * `LoadSoundData` (decodificacao e reamostragem de um fluxo ja posicionado).
+ *
+ * Destaques de C++ e Arquitetura:
+ * - Parametros por referencia (`SoundEntry &` e `const std::string &`): evita
+ *   copias desnecessarias e deixa claro qual objeto e preenchido (saida) e qual
+ *   e apenas leitura (`const`).
+ * - Fronteira desacoplada: chamadores nao precisam conhecer codecs especificos
+ *   nem o `ProviderManager`, apenas os tipos definidos em `sound_type.h`.
+ */
+
 bool LoadSound(SoundEntry &sound, SoundID sound_id);
 bool LoadSoundData(SoundEntry &sound, bool new_format, SoundID sound_id, const std::string &name);
 

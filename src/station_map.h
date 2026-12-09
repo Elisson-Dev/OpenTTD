@@ -15,6 +15,21 @@
 #include "water_map.h"
 #include "rail.h"
 
+/* [ESTUDO - ACESSORES DE MAPA E BIT-PACKING DE TILES DE ESTAÇÃO]
+ * No OpenTTD, o grid do mapa armazena dados de forma compacta em campos por tile
+ * (`m1`..`m8`). Este cabeçalho encapsula o layout binário de tiles do tipo
+ * `TileType::Station` (estações de trem, paradas de ônibus/caminhão, aeroportos,
+ * docas, bóias e waypoints), escondendo o acesso bruto aos bits do mapa.
+ * Práticas de C++ e desempenho presentes aqui:
+ * 1. Funções `inline` de custo zero: leem `m2()` (`StationID`), `m5()` (`StationGfx`)
+ *    e fatias de bits com `GB(t.m6(), 3, 4)` (`StationType`), sendo expandidas pelo
+ *    compilador diretamente nas rotinas quentes de renderização e pathfinding.
+ * 2. Programação por contrato: `assert(IsTileType(t, TileType::Station))` valida
+ *    pré-condições em builds de depuração sem custo em release.
+ * 3. Pares de predicados: `IsRailStation(t)` assume que `t` já é estação, enquanto
+ *    `IsRailStationTile(t)` combina a checagem de tipo com curto-circuito (`&&`).
+ */
+
 typedef uint8_t StationGfx; ///< Index of station graphics. @see _station_display_datas
 
 /**

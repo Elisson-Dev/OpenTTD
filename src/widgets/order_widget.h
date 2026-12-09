@@ -10,6 +10,19 @@
 #ifndef WIDGETS_ORDER_WIDGET_H
 #define WIDGETS_ORDER_WIDGET_H
 
+/* [ESTUDO - INTERFACE ADAPTATIVA DE ORDENS DE VEICULOS]
+ * Define os identificadores (WidgetID) da janela OrdersWindow, responsavel
+ * por editar rotas, horarios e condicoes dos veiculos no OpenTTD.
+ * - Enum com tipo subjacente (C++11): `enum OrderWidgets : WidgetID` mapeia
+ *   cada controle (botoes, listas, dropdowns e barra de rolagem) a um indice
+ *   unico usado para despacho de cliques (OnClick) e atualizacao de estado.
+ * - Composicao dinamica com NWID_SELECTION: os prefixos `WID_O_SEL_*` marcam
+ *   paineis seletores ("pilhas de planos") que alternam widgets visiveis em
+ *   tempo de execucao conforme o contexto — por exemplo, trens vs. outros
+ *   veiculos, ordens de estacao, acoes de deposito (unbunching) ou saltos
+ *   condicionais (variavel, comparador e valor) sem duplicar a janela inteira.
+ */
+
 /** Widgets of the #OrdersWindow class. */
 enum OrderWidgets : WidgetID {
 	WID_O_CAPTION,                   ///< Caption of the window.

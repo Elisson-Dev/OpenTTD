@@ -36,6 +36,14 @@ TimerGameEconomy::Date TimerGameEconomy::date = {};
 TimerGameEconomy::DateFract TimerGameEconomy::date_fract = {};
 uint TimerGameEconomy::days_since_last_month = {};
 
+/* [ESTUDO - TEMPO ECONÔMICO: MODO CALENDÁRIO VS. WALLCLOCK]
+ * `TimerGameEconomy` governa o ritmo econômico da simulação (produção de indústrias, juros,
+ * manutenção e estatísticas financeiras), desacoplado do ano histórico. Quando o jogo usa
+ * unidades de calendário (`!UsingWallclockUnits()`), delega às rotinas gregorianas comuns;
+ * já no modo Wallclock (baseado em minutos reais), simplifica o calendário econômico para
+ * meses fixos de 30 dias e anos de 360 dias, calculando ano/mês/dia via divisão e módulo sobre
+ * o inteiro subjacente `date.base()` do tipo forte `TimerGameEconomy::Date`.
+ */
 /**
  * Converts a Date to a Year, Month & Day.
  * @param date the date to convert from
@@ -118,6 +126,13 @@ void TimeoutTimer<TimerGameEconomy>::Elapsed(TimerGameEconomy::TElapsed trigger)
 	}
 }
 
+/* [ESTUDO - GATILHOS PERIÓDICOS E PROTEÇÃO CONTRA OVERFLOW DE MAX_YEAR]
+ * Diferente do calendário, o relógio econômico nunca congela durante a partida e dispara cinco
+ * granularidades de eventos: `Day`, `Week` (a cada 7 dias), `Month`, `Quarter` (trimestre) e
+ * `Year`. Repare no final da função o tratamento de `MAX_YEAR + 1`: para evitar overflow em
+ * partidas milenares, o jogo recua um ano e propaga esse deslocamento (`ShiftDates`) a todos os
+ * objetos `Vehicle` e `LinkGraph` ativos, mantendo idades e estatísticas consistentes.
+ */
 template <>
 bool TimerManager<TimerGameEconomy>::Elapsed(TimerGameEconomy::TElapsed)
 {

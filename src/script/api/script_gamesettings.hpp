@@ -12,6 +12,17 @@
 
 #include "script_vehicle.hpp"
 
+/* [ESTUDO - CONTROLE GRANULAR DE API (@api -ai) E TIPAGEM NA PONTE SQUIRREL]
+ * ScriptGameSettings expoe leitura de configuracoes para AIs e Game Scripts
+ * (@api ai game), mas restringe escrita usando a diretiva @api -ai em SetValue(),
+ * impedindo que IAs alterem regras da partida enquanto permite que Game Scripts
+ * o facam. Os parametros usam const std::string & (referencia constante sem copia)
+ * e SQInteger (tipo inteiro nativo da VM Squirrel).
+ * Do ponto de vista arquitetural, buscar configuracoes por nome em string cria um
+ * acoplamento dinamico ao openttd.cfg/savegame sem garantia de estabilidade de API,
+ * motivo pelo qual o contrato exige validar com IsValid() antes de ler ou gravar.
+ */
+
 /**
  * Class that handles all game settings related functions.
  * @api ai game

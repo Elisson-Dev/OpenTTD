@@ -14,6 +14,21 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - SOLVER MULTI-COMMODITY-FLOW (MCF) E DESIGN BASEADO EM POLITICAS]
+ * Este arquivo implementa o algoritmo Multi-Commodity-Flow do CargoDist, que reparte
+ * a demanda de cargas entre múltiplos caminhos da rede usando buscas estilo Dijkstra.
+ * - Especialização por políticas (sem custo de `virtual` no laço crítico): em vez de
+ *   duplicar o Dijkstra, o código parametriza métricas de caminho via classes leves
+ *   que herdam de `Path` (`DistanceAnnotation` para menor distância e `CapacityAnnotation`
+ *   para maior razão de capacidade, esta última mantendo cache em `cached_annotation`).
+ * - Functors de comparação (`struct Comparator { bool operator()(...) const; }`):
+ *   permitem ordenar ponteiros de anotações em contêineres associativos da STL.
+ * - Iteradores dedicados (`GraphEdgeIterator` e `FlowEdgeIterator`): abstraem a origem
+ *   das arestas (grafo bruto via `std::vector::const_iterator` ou fluxos existentes via
+ *   `FlowStat::SharesMap`). `FlowEdgeIterator` pré-computa uma tabela de busca rápida
+ *   `TypedIndexContainer<std::vector<NodeID>, StationID>` mapeando estações a nós.
+ */
+
 typedef std::map<NodeID, Path *> PathViaMap;
 
 /**

@@ -7,6 +7,18 @@
 
 /** @file industrytype.h %Industry type specs. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO: PADRÃO "TYPE OBJECT" / FLYWEIGHT EM JOGOS]
+ * Por que o OpenTTD NÃO tem subclasses C++ como `class MinaDeCarvao` ou `class Serraria`?
+ * Porque criar uma classe por indústria impediria mods (NewGRFs) de inventar novas indústrias sem
+ * recompilar o jogo, além de duplicar dados estáticos na RAM!
+ *
+ * Solução clássica de arquitetura de jogos (**Type Object / Flyweight**):
+ * - `IndustrySpec` (neste arquivo): guarda a "ficha técnica" compartilhada de cada TIPO de indústria
+ *   (layouts de tiles, cargas produzidas/aceitas, custos, regras de posicionamento e `IndustryBehaviours`).
+ * - `Industry` (em `src/industry.h`): cada instância construída no mapa guarda apenas um índice `type`
+ *   apontando para seu `IndustrySpec`, mais os dados que mudam de uma instância para outra!
+ */
 #ifndef INDUSTRYTYPE_H
 #define INDUSTRYTYPE_H
 

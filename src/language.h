@@ -21,6 +21,19 @@ static const uint8_t CASE_GENDER_LEN = 16; ///< The (maximum) length of a case/g
 static const uint8_t MAX_NUM_GENDERS =  8; ///< Maximum number of supported genders.
 static const uint8_t MAX_NUM_CASES   = 16; ///< Maximum number of supported cases.
 
+/* [ESTUDO - LAYOUT BINARIO, STATIC_ASSERT, STD::RANGES (C++20) E HERANCA DE METADADOS]
+ * Descreve o cabecalho binario dos pacotes de idioma compilados (`.lng`) e os metadados de
+ * internacionalizacao (i18n), incluindo generos gramaticais, casos e separadores numericos.
+ * Conceitos de C++17/20 e arquitetura em destaque:
+ * 1) Contrato binario + `static_assert`: `LanguagePackHeader` espelha o formato em disco
+ *    (com magic number `IDENT = "LANG"` e `pad[3]` para alinhamento); `static_assert` valida
+ *    em tempo de compilacao que o tamanho da struct e multiplo de 4 bytes.
+ * 2) C++20 `std::ranges::find`: `GetGenderIndex` e `GetCaseIndex` pesquisam arrays nativos
+ *    diretamente sem passar pares `begin/end`, usando `std::distance` para calcular o indice.
+ * 3) Separacao disco vs runtime: `LanguageMetadata` herda `LanguagePackHeader` e adiciona o
+ *    caminho `std::filesystem::path`, enquanto `#ifdef WITH_ICU_I18N` integra opcionalmente
+ *    ordenacao alfabetica sensivel ao idioma via `std::unique_ptr<icu::Collator>`.
+ */
 /** Header of a language file. */
 struct LanguagePackHeader {
 	static const uint32_t IDENT = 0x474E414C; ///< Identifier for OpenTTD language files, big endian for "LANG"

@@ -28,6 +28,22 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - SISTEMA DE ARQUIVOS VIRTUAL (VFS), STD::FILESYSTEM E PORTABILIDADE]
+ * Implementa a camada multiplataforma de E/S e descoberta de arquivos do OpenTTD,
+ * unificando caminhos de busca do SO (`_searchpaths`), subdiretorios padronizados
+ * (`save`, `baseset`, `newgrf`, `lang`, etc.) e arquivos compactados `.tar`
+ * (`_tar_list`, `_tar_filelist`) em uma unica interface logica.
+ *
+ * Recursos de C++17 e Boas Praticas:
+ * - `<filesystem>` sem excecoes (`std::filesystem::exists(OTTD2FS(filename), ec)`):
+ *   usa sobrecarga com `std::error_code` para lidar com erros de disco/permissao
+ *   sem o custo ou riscos de excecoes nao tratadas em codigo de motor de jogo.
+ * - `std::string_view` nas APIs de consulta (`FileExists`, `FioFindFullPath`):
+ *   aceita literais, `std::string` e fatias sem copias desnecessarias.
+ * - `EnumIndexArray` + `EnumRange(Searchpath::End)` e deduplicacao via `std::set`
+ *   para montar `_valid_searchpaths`, com fallback insensivel a maiusculas em POSIX.
+ */
+
 /** Whether the working directory should be scanned. */
 static bool _do_scan_working_directory = true;
 

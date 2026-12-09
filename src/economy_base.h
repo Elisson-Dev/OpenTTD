@@ -7,6 +7,17 @@
 
 /** @file economy_base.h Base classes related to the economy. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO: TRANSFERÊNCIAS E PAGAMENTO DE CARGA]
+ * Quando um veículo para em uma estação para descarregar, o OpenTTD cria um objeto `CargoPayment`
+ * (gerenciado em pool, igual a empresas e veículos) para acumular o lucro daquela parada.
+ *
+ * Por que existem `route_profit`, `visual_profit` e `visual_transfer` separados?
+ * No OpenTTD, uma carga pode fazer baldeação (ex.: caminhão leva carvão da mina até um porto, e um
+ * navio leva até a usina). O caminhão recebe um "crédito de transferência" (`visual_transfer`)
+ * estimado, mas o dinheiro REAL só entra no banco (`route_profit`) quando o navio faz a entrega final
+ * (`PayFinalDelivery`). O destrutor `~CargoPayment()` fecha a conta e dispara o texto flutuante na tela!
+ */
 #ifndef ECONOMY_BASE_H
 #define ECONOMY_BASE_H
 

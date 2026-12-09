@@ -14,6 +14,18 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - ACTION 0x10: ROTULOS GOTO E ESTAGIO LABELSCAN]
+ * A Action 0x10 define um rotulo (label) de destino para saltos condicionais
+ * (Actions 0x07/0x09) dentro da linguagem de bytecode NFO dos NewGRFs.
+ * - Especializacao seletiva por estagio: entre os 6 estagios de
+ *   GrfActionHandler<0x10>, apenas LabelScan() executa DefineGotoLabel(); todos
+ *   os demais sao funcoes vazias (no-op), mostrando como o carregador separa a
+ *   coleta de metadados de controle de fluxo da execucao efetiva.
+ * - Construcao in-place: labels.emplace_back(nfo_label, nfo_line, file->GetPos())
+ *   grava diretamente no vetor o identificador do rotulo, a linha NFO e o
+ *   deslocamento binario no arquivo, permitindo saltos rapidos nas fases seguintes.
+ */
+
 /**
  * Action 0x10 - Define goto label.
  * @param buf Reader of the NewGRF.

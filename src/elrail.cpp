@@ -68,6 +68,23 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - CATENÁRIA FERROVIÁRIA, BITMASKS E OTIMIZAÇÃO C++20]
+ * Este arquivo implementa o desenho de postes (pylons) e fios de contato
+ * (catenary) sobre trilhos eletrificados, combinando regras geométricas com
+ * tabelas pré-calculadas em `table/elrail_data.h` (abordagem data-driven).
+ *
+ * - Ligação interna (`static` / `static inline`): restringe funções auxiliares
+ *   como `GetTileLocationGroup` e `MaskWireBits` a esta unidade de tradução,
+ *   permitindo ao compilador inlining agressivo sem poluir o linker.
+ * - Aritmética de bits e bitsets tipados: `GB(TileX(t), 0, 1)` classifica a
+ *   paridade (X, Y) em 4 grupos (`TileLocationGroup`), enquanto `TrackBits`,
+ *   `TrackdirBits` e `DiagDirections` encapsulam máscaras de bits com segurança
+ *   de tipos (`.Count()`, `.Any()`, `.Test()`, `.Flip()`).
+ * - C++ moderno no hot path: `[[likely]]` (C++20) informa ao compilador que a
+ *   maioria dos ladrilhos tem no máximo um trilho, otimizando predição de
+ *   desvios, e `EnumRange(DiagDirection::End)` habilita range-based `for` limpo.
+ */
+
 /**
  * Get the tile location group of a tile.
  * @param t The tile to get the tile location group of.

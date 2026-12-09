@@ -16,6 +16,20 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - RESOLVER DE SPRITES NEWGRF E OPERACOES BITWISE PARA CANAIS]
+ * Este arquivo implementa a resolucao de sprites e callbacks NewGRF para canais, rios e eclusas.
+ *
+ * Arquitetura e conceitos de C++ em destaque:
+ * 1. Padrao Strategy / Polimorfismo por heranca (ScopeResolver e ResolverObject):
+ *    CanalScopeResolver expoe variaveis do tile (altura 0x80, terreno 0x81, mapa de diques 0x82
+ *    e bits aleatorios 0x83) sob demanda para o avaliador de VarAction2 do NewGRF, enquanto
+ *    CanalResolverObject conecta o escopo ao SpriteGroup raiz de _water_feature.
+ * 2. Mascaras de bits (bitwise shift <<): na variavel 0x82 (dike map), os 8 vizinhos ao redor
+ *    do tile sao compactados em um unico inteiro de 8 bits para decidir quais margens desenhar.
+ * 3. Uso de override, [[maybe_unused]] (C++17) e std::span<int32_t> (C++20) para passagem
+ *    nao-proprietaria de registradores de retorno (regs100) sem alocacao dinamica.
+ */
+
 /** Table of canal 'feature' sprite groups */
 EnumIndexArray<WaterFeature, CanalFeature, CanalFeature::End> _water_feature;
 

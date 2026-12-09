@@ -14,6 +14,18 @@
 #include "../../tile_type.h"
 #include "../../track_type.h"
 
+/* [ESTUDO - POLICY-BASED DESIGN, NULL OBJECT E INVALIDACAO POR CONTADOR]
+ * O YAPF usa composicao por templates (Policy-Based Design) para escolher em
+ * tempo de compilacao se o pathfinder tera cache de custos de segmentos:
+ * - `CYapfSegmentCostCacheNoneT` implementa o padrao Null Object: fornece o
+ *   mesmo metodo `PfNodeCacheFetch()`, mas retorna `false` sem custo algum.
+ * - `CSegmentCostCacheBase` centraliza um contador estatico compartilhado
+ *   (`s_rail_change_counter`) que funciona como numero de versao global:
+ *   alteracoes nos trilhos apenas incrementam esse inteiro em O(1), e o
+ *   descarte real do cache (`Flush`) ocorre de forma preguicosa (lazy) no
+ *   proximo acesso.
+ */
+
 /**
  * CYapfSegmentCostCacheNoneT - the formal only yapf cost cache provider that implements
  * PfNodeCacheFetch(). Used when nodes don't have CachedData
@@ -93,6 +105,19 @@ struct CSegmentCostCacheT : public CSegmentCostCacheBase {
 		return *item;
 	}
 };
+
+/* [ESTUDO - ESTABILIDADE DE PONTEIROS (std::deque), CRTP E SINGLETON LOCAL]
+ * `CSegmentCostCacheT` combina uma `HashTable` intrusiva (busca O(1)) com um
+ * `std::deque<Tsegment>` como arena de armazenamento: diferente de
+ * `std::vector`, `std::deque::emplace_back()` nunca invalida referencias ou
+ * ponteiros para elementos ja inseridos, mantendo a tabela hash segura.
+ * Ja `CYapfSegmentCostCacheGlobalT` aplica:
+ * - CRTP (`static_cast<Tpf *>(this)` em `Yapf()`): polimorfismo estatico que
+ *   invoca `CanUseGlobalCache()` e `ConnectNodeToCachedData()` na classe
+ *   derivada sem sobrecarga de funcoes virtuais (`vtable`).
+ * - Meyers' Singleton (`static Cache C` em `stGetGlobalCache()`): instancia
+ *   unica sob demanda que sincroniza com `s_rail_change_counter`.
+ */
 
 /**
  * CYapfSegmentCostCacheGlobalT - the yapf cost cache provider that adds the segment cost

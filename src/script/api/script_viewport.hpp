@@ -14,6 +14,19 @@
 #include "script_client.hpp"
 #include "script_company.hpp"
 
+/* [ESTUDO - SEGREGACAO DE API (@api game) E ESCOPOS DE VIEWPORT]
+ * Declara ScriptViewport para permitir que Game Scripts direcionem a camera
+ * (viewport) dos jogadores humanos para eventos relevantes no mapa.
+ * - Controle de permissoes por anotacao (@api game): diferentemente de classes
+ *   marcadas com @api ai game, esta fachada e exposta somente a Game Scripts,
+ *   impedindo que IAs adversarias interfiram na camera do jogador.
+ * - Granularidade de entrega: oferece quatro niveis de escopo — janela local
+ *   em single-player (ScrollTo), broadcast global (ScrollEveryoneTo), todos os
+ *   clientes de uma companhia (ScrollCompanyClientsTo) e unicast para um
+ *   cliente especifico em rede (ScrollClientTo).
+ * - Contratos claros: cada metodo documenta pre-condicoes de modo Deity,
+ *   multiplayer e validacao de identificadores antes do envio do comando.
+ */
 /**
  * Class that manipulates the user's viewport.
  * @api game

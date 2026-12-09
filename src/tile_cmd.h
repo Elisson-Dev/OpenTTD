@@ -20,6 +20,15 @@
 #include "tile_map.h"
 #include "timer/timer_game_calendar.h"
 
+/* [ESTUDO - METADADOS DE TILE E TIPOS MODERNOS EM STRUCTS]
+ * Este cabecalho concentra os tipos genericos compartilhados por todos os tipos
+ * de tile do mapa: VehicleEnterTileStates usa EnumBitSet para combinar estados
+ * de entrada de veiculos com seguranca de tipos; TileInfo estende Coord3D<int>
+ * por heranca para passar coordenadas e inclinacao ao renderizador; e TileDesc
+ * agrega os dados da ferramenta "Informacao da area" combinando std::array de
+ * tamanho fixo, std::optional (std::nullopt) para campos ausentes como NewGRF e
+ * inicializadores padrao de membros (C++11/17) para evitar lixo de memoria.
+ */
 /** Flags to describe several special states upon entering a tile. */
 enum class VehicleEnterTileState : uint8_t {
 	EnteredStation, ///< The vehicle entered a station
@@ -207,6 +216,17 @@ using TerraformTileProc = CommandCost(TileIndex tile, DoCommandFlags flags, int 
  */
 using CheckBuildAboveProc = CommandCost(TileIndex tile, DoCommandFlags flags, Axis axis, int height);
 
+/* [ESTUDO - POLIMORFISMO ORIENTADO A DADOS: VTABLE MANUAL DE TILES]
+ * Como um mapa do OpenTTD pode ter milhoes de tiles, armazenar um ponteiro de
+ * vtable C++ em cada tile desperdicaria dezenas de megabytes. Em vez disso, o
+ * jogo implementa polimorfismo por tabela de despacho (Strategy/vtable manual):
+ * TileTypeProcs agrupa ponteiros de funcao para cada operacao (desenho, altura,
+ * limpeza, carga, animacao, terraformacao), usando lambdas sem captura como
+ * implementacoes padrao inline (convertidas implicitamente para ponteiros de
+ * funcao). A tabela global _tile_type_procs (EnumIndexArray) indexa essas
+ * operacoes por TileType em O(1), permitindo aos wrappers inline abaixo
+ * (AddAcceptedCargo, AnimateTile, ClickTile) despachar cada acao sem heranca.
+ */
 /**
  * Set of callback functions for performing tile operations of a given tile type.
  * @see TileType

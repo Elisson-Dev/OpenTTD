@@ -10,6 +10,18 @@
 #ifndef ARTICULATED_VEHICLES_H
 #define ARTICULATED_VEHICLES_H
 
+/*
+ * [ESTUDO - VEICULOS ARTICULADOS E ALGEBRA DE CONJUNTOS EM BITMASKS]
+ * Um veiculo articulado (ex.: bonde ou trem multi-vagao criado por NewGRF) e
+ * modelado como varios objetos `Vehicle` encadeados via `Next()` que agem como
+ * uma unidade inseparavel.
+ *
+ * Observe `GetArticulatedRefitMasks(..., CargoTypes *union_mask, CargoTypes *intersection_mask)`:
+ * cada parte do veiculo pode aceitar um subconjunto diferente de cargas. O jogo
+ * calcula a UNIAO (cargas aceitas por pelo menos uma parte, via operador `|`) e
+ * a INTERSECAO (cargas aceitas por todas as partes, via operador `&`) para
+ * decidir quais opcoes de reequipamento (refit) oferecer ao jogador.
+ */
 #include "vehicle_type.h"
 #include "engine_type.h"
 

@@ -37,6 +37,19 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - JANELA DE AUTOSUBSTITUICAO, STD::ARRAY, FLATSET E RANGES]
+ * `ReplaceVehicleWindow` herda de `Window` para gerenciar dois paineis simetricos
+ * (veiculos atuais a esquerda, substitutos a direita), usando `std::array<T, 2>`
+ * com inicializadores padrao de membro (`{}`) para evitar pares de variaveis
+ * duplicadas (`sel_engine`, `engines`, `vscroll`).
+ * Em `GenerateReplaceVehList`, `FlatSet<EngineID>` registra variantes-pai sem
+ * duplicatas (`variants.insert(parent).second`), `emplace_back` constroi itens
+ * diretamente no vetor e `std::ranges::find` (C++20) usa ponteiro-para-membro
+ * (`&GUIEngineListItem::engine_id`) como projecao de busca.
+ * As funcoes `InvalidateAutoreplaceWindow` e `AddRemoveEngineFrom...` aplicam
+ * invalidacao orientada a eventos (`InvalidateWindowData`), mantendo a simulacao
+ * desacoplada dos detalhes de redesenho da interface.
+ */
 /** Compare the (NewGRF) list position. @copydoc GUIList::Sorter. */
 static bool EngineNumberSorter(const GUIEngineListItem &a, const GUIEngineListItem &b)
 {

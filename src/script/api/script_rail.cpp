@@ -24,6 +24,18 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - PRE-CONDICOES, ESCOPO GLOBAL :: E DESPACHO DE COMANDOS]
+ * ScriptRail faz a ponte entre scripts AI/GS e o subsistema ferroviario do OpenTTD.
+ * Observe quatro padroes centrais da arquitetura de scripts presentes aqui:
+ * 1) Desambiguacao com o operador de resolucao de escopo global (::RailType,
+ *    ::IsValidTile) para distinguir tipos e funcoes do nucleo dos homonimos da classe.
+ * 2) Retorno opcional (std::optional<std::string> e std::nullopt, C++17) em GetName().
+ * 3) Validacao defensiva via macros EnforceCompanyModeValid / EnforcePrecondition,
+ *    que checam modo de empresa e validade de tiles antes de alterar o estado do jogo.
+ * 4) Execucao via ScriptObject::Command<Commands::...>::Do(...), encaminhando acoes
+ *    pela fila deterministica de comandos (suportando multiplayer e ScriptTestMode).
+ */
+
 /* static */ std::optional<std::string> ScriptRail::GetName(RailType rail_type)
 {
 	if (!IsRailTypeAvailable(rail_type)) return std::nullopt;

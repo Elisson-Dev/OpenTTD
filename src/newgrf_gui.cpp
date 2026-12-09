@@ -42,6 +42,22 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - INTERFACE DE CONFIGURACAO NEWGRF, C++17 INIT-IF E BUFFERS NA PILHA]
+ * Este arquivo implementa as janelas da GUI para listar, ativar, ordenar, editar parametros
+ * (Action 14), salvar predefinicoes (presets) e exibir erros/metadados de pacotes NewGRF.
+ *
+ * Conceitos de C++17/20 e arquitetura em destaque:
+ * 1. std::array dimensionado em tempo de compilacao (3 + std::tuple_size_v<decltype(error.param_value)>):
+ *    em ShowNewGRFInfo(), os parametros de formatacao de erro ficam inteiramente na pilha,
+ *    evitando alocacoes dinamicas durante o desenho de cada frame da janela.
+ * 2. if com inicializador (C++17: if (auto desc = c.GetDescription(); desc.has_value() && ...)):
+ *    restringe o escopo da variavel std::optional desc ao bloco do if e transfere o texto via
+ *    std::move(*desc) sem copia extra.
+ * 3. Arquitetura de janelas (NewGRFParametersWindow : public Window): separa o modelo de
+ *    configuracao (referencia GRFConfig &grf_config) do estado visual de interacao (linha
+ *    clicada, dropdown aberto, scrollbar).
+ */
+
 /**
  * Show the first NewGRF error we can find.
  */

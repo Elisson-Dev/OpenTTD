@@ -10,6 +10,19 @@
 #ifndef DEBUG_H
 #define DEBUG_H
 
+/*
+ * [ESTUDO - LOGGING COM AVALIACAO PREGUICOSA, __VA_OPT__ E PROFILER thread_local]
+ * Este arquivo traz duas ferramentas essenciais para depuracao e desempenho:
+ * 1. A macro `Debug(facility, severity, format_string, ...)`:
+ *    - Usa `do { ... } while (false)` para se comportar como uma unica instrucao
+ *      segura dentro de qualquer `if/else`.
+ *    - So formata a string com `fmt::format` se o nivel de log estiver ativo
+ *      (lazy evaluation): quando o debug esta desligado, o custo e quase zero!
+ *    - Usa `__VA_OPT__(,)` (C++20) para omitir a virgula quando nao ha argumentos
+ *      extras apos `format_string`, alem de `FMT_STRING(...)` para validar os
+ *      marcadores `{}` em tempo de compilacao.
+ * 2. A struct `TicToc`: cronometro RAII de alta precisao (`std::chrono`).
+ */
 #include <chrono>
 #include "debug_type.h"
 #include "core/enum_type.hpp"
@@ -53,6 +66,15 @@ std::string GetDebugString();
  * --Do your code--
  */
 struct TicToc {
+	/*
+	 * [ESTUDO - `thread_local`, `std::erase` (C++20) E MEDICAO RAII]
+	 * `thread_local static States s_states;` cria uma copia independente do vetor
+	 * para cada thread, permitindo registrar cronometros `TicToc::State` sem
+	 * precisar de `std::mutex` (zero contencao entre threads).
+	 * No destrutor `~State()`, `std::erase(GetStates(), this)` (C++20) substitui
+	 * o antigo idioma verboso `erase(remove(...))`. Ja `TicToc` grava o instante
+	 * inicial no construtor e soma os microssegundos decorridos no destrutor.
+	 */
 	/** Persistent state for TicToc profiling. */
 	struct State {
 		const std::string_view name;

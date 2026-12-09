@@ -19,6 +19,22 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - JANELA DE WIDGETS ANINHADOS, RTTI E OCULTACAO TEMPORARIA]
+ * Este arquivo implementa a janela de menu para acionar os diferentes modos
+ * de captura de tela, seguindo a arquitetura declarativa de GUI do OpenTTD.
+ * Conceitos de C++ em destaque:
+ * - Arvore declarativa em tempo de compilacao ("static constexpr
+ *   std::initializer_list<NWidgetPart>"): descreve o layout hierarquico de
+ *   botoes (NWID_HORIZONTAL/NWID_VERTICAL) consumido por WindowDesc.
+ * - Polimorfismo com "override" e atributo C++17 "[[maybe_unused]]" nos
+ *   parametros nao utilizados de OnClick(), mantendo compilacao limpa com -Wall.
+ * - "dynamic_cast<ScreenshotWindow *>(FindWindowById(...))": downcast seguro
+ *   em tempo de execucao que retorna nullptr se a janela nao estiver aberta.
+ * - Truque de ocultacao sem destruir a janela: SetScreenshotWindowVisibility()
+ *   desloca "scw->left" para fora da tela (+2 * _screen.width) durante a
+ *   captura e restaura a posicao ao terminar, evitando que a GUI apareca na foto.
+ */
+
 struct ScreenshotWindow : Window {
 	ScreenshotWindow(WindowDesc &desc) : Window(desc)
 	{

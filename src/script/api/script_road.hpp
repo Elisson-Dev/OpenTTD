@@ -14,6 +14,18 @@
 #include "../squirrel_helper_type.hpp"
 #include "../../station_type.h"
 
+/* [ESTUDO - TIPO SUBJACENTE DE ENUM, BITMASKS ROAD/TRAM E CONTEXTO ATUAL]
+ * ScriptRoad unifica estradas e bondes (trams) sob uma fachada estatica para Squirrel.
+ * Pontos de destaque na modelagem da API:
+ * - enum RoadTramTypes : uint8_t fixa o tipo inteiro subjacente (C++11) e extrai os
+ *   bits base via ::RoadTramTypes{RoadTramType::...}.base(), permitindo combinar
+ *   estradas e bondes como bitmask (ex.: em ScriptRoadTypeList).
+ * - RoadType espelha os tipos padrao ::ROADTYPE_ROAD e ::ROADTYPE_TRAM, somando o
+ *   sentinela ROADTYPE_INVALID = -1 (outros tipos podem vir de NewGRFs).
+ * - GetCurrentRoadType() / SetCurrentRoadType() guardam o tipo de via ativo no
+ *   contexto da instancia do script, evitando repetir esse parametro em cada metodo.
+ */
+
 /**
  * Class that handles all road related functions.
  * @api ai game

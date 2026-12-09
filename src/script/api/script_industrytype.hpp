@@ -13,6 +13,20 @@
 #include "script_list.hpp"
 #include "../../industry_type.h"
 
+/*
+ * [ESTUDO - SEPARACAO TIPO VS. INSTANCIA E SENTINELAS HEXADECIMAIS]
+ * Este header declara `ScriptIndustryType`, que modela a camada de definicao
+ * (especificacao/fabrica) dos tipos de industria, complementar a `ScriptIndustry`
+ * (que opera sobre instancias construidas no mapa).
+ * Conceitos de C++ e arquitetura presentes aqui:
+ * 1) Valores sentinela em enumeracao: `SpecialIndustryType` usa constantes
+ *    hexadecimais explicitas (`0xFE` e `0xFF`) compatibilizadas com o protocolo
+ *    interno de NewGRF para representar tipo desconhecido ou cidade.
+ * 2) Fabrica estatica e metadados: combina consultas somente-leitura (`Money`,
+ *    `std::optional<std::string>`, `ScriptList *`) com operacoes de criacao
+ *    (`BuildIndustry`, `ProspectIndustry`) documentadas por contexto via `@ai` e `@game`.
+ */
+
 /**
  * Class that handles all industry-type related functions.
  * @api ai game

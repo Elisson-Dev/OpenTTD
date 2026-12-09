@@ -16,6 +16,25 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - CLASSE BASE TRUETYPE, DESPACHO NO DESTRUTOR E MOVE SEMANTICS]
+ * `TrueTypeFontCache` e a classe base intermediaria compartilhada por todos os
+ * backends de fonte vetorial (FreeType, Win32/DirectWrite, CoreText/macOS).
+ * Ela centraliza o cache de glifos ja rasterizados (`glyph_to_sprite_map`) para
+ * nao precisar desenhar o mesmo caractere a partir do arquivo TTF a cada frame.
+ *
+ * Pontos importantes de C++ neste bloco:
+ * - Lista de inicializacao no construtor (`: FontCache(fs), req_size(pixels)`):
+ *   constroi a classe base e inicializa membros diretamente, antes de entrar no
+ *   corpo do construtor.
+ * - Chamada qualificada no destrutor (`this->TrueTypeFontCache::ClearFontCache()`):
+ *   em C++, dentro de um destrutor, chamadas virtuais NUNCA descem para classes
+ *   derivadas (pois a parte derivada ja foi destruida). Qualificar o nome da
+ *   classe torna esse comportamento estatico explicito para quem le o codigo.
+ * - Referencia rvalue (`GlyphEntry &&glyph`) e `std::move(glyph)` em `SetGlyphPtr`:
+ *   transfere a posse dos recursos (como o buffer de bitmap do glifo) para o
+ *   mapa de cache sem copiar os pixels na memoria (semantica de movimentacao, C++11).
+ */
+
 /**
  * Create a new TrueTypeFontCache.
  * @param fs     The font size that is going to be cached.
@@ -61,6 +80,20 @@ bool TrueTypeFontCache::GetDrawGlyphShadow()
 {
 	return this->fs == FontSize::Normal && GetFontAAState();
 }
+
+/* [ESTUDO - DELEGACAO PARA FONTE PAI E LAZY LOADING DE GLIFOS]
+ * `GetGlyphWidth` e `GetGlyph` exibem dois padroes arquiteturais classicos:
+ * 1. Cadeia de delegacao (`this->parent`): se o `GlyphID` tiver o bit
+ *    `SPRITE_GLYPH` ligado (`(key & SPRITE_GLYPH) != 0`), trata-se de um icone
+ *    ou glifo especial do jogo (como simbolos de trem ou setas) que nao existe
+ *    no arquivo TTF; entao a chamada e delegada para `this->parent` (geralmente
+ *    o `SpriteFontCache`).
+ * 2. Cache sob demanda (Lazy Loading / Memoization): busca-se primeiro no mapa
+ *    interno com `GetGlyphPtr(key)`. Se o ponteiro for `nullptr` ou ainda nao
+ *    tiver pixels (`glyph->data == nullptr`), `InternalGetGlyph` (metodo virtual
+ *    implementado por cada SO/biblioteca) rasteriza o glifo uma unica vez e o
+ *    armazena para usos futuros.
+ */
 
 uint TrueTypeFontCache::GetGlyphWidth(GlyphID key)
 {

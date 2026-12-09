@@ -7,6 +7,23 @@
 
 /** @file ini_type.h Types related to reading/writing '*.ini' files. */
 
+/*
+ * [ESTUDO - ARQUITETURA DE CONFIGURAÇÃO: Parser `.ini` que Preserva Comentários]
+ * Todas as configurações do usuário (`openttd.cfg`), metadados de pacotes
+ * gráficos (`*.obs`) e listas de mods usam o formato `.ini` organizado em
+ * hierarquia: `IniLoadFile` -> `std::list<IniGroup>` -> `std::list<IniItem>`.
+ *
+ * Boas decisões de engenharia e C++ visíveis neste arquivo:
+ * 1. **Preservação fiel (Round-Trip)**: cada `IniItem`, `IniGroup` e o arquivo
+ *    guardam seu próprio campo `comment`, para que ao salvar `openttd.cfg` de
+ *    volta no disco o jogo NÃO apague comentários que o usuário escreveu à mão!
+ * 2. **Por que `std::list` em vez de `std::vector`?** Porque `std::list` preserva
+ *    a ordem original das linhas e garante **estabilidade de ponteiros/referências**:
+ *    inserir novos itens nunca invalida ponteiros `IniItem *` ou `IniGroup *`!
+ * 3. **`std::optional<std::string> value`**: diferencia claramente "chave sem
+ *    valor" (`std::nullopt`) de "chave com string vazia" (`""`).
+ */
+
 #ifndef INI_TYPE_H
 #define INI_TYPE_H
 
@@ -46,6 +63,16 @@ struct IniGroup {
 	void Clear();
 };
 
+/*
+ * [ESTUDO - C++: `std::initializer_list` e Separação Leitura (`IniLoadFile`) vs Escrita (`IniFile`)]
+ * - `using IniGroupNameList = std::initializer_list<const std::string_view>;`
+ *   permite passar listas literais entre chaves direto no construtor, ex:
+ *   `IniFile({"newgrf", "newgrf-static"})`;
+ * - Separar `IniLoadFile` (somente leitura, com `OpenFile` e `ReportFileError`
+ *   virtuais puros `= 0`) de `IniFile` (que adiciona `SaveToDisk`) permite que
+ *   leitura de metadados em `.tar` reutilize o mesmo parser sem precisar de
+ *   lógica de escrita em disco!
+ */
 /** Ini file that only supports loading. */
 struct IniLoadFile {
 	using IniGroupNameList = std::initializer_list<const std::string_view>;

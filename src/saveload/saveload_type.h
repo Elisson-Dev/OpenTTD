@@ -7,6 +7,15 @@
 
 /** @file saveload_type.h Types often used outside the saveload code related to saving and loading games. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO]
+ * Repare nos dois níveis de erro em `SaveLoadResult`:
+ * - `Error`: falhou ANTES de modificar o jogo em andamento (ex.: arquivo inexistente ou versão incompatível);
+ *   basta mostrar o erro e continuar jogando.
+ * - `ReInit`: falhou NO MEIO do carregamento (save corrompido), quando os pools/mapa anteriores já foram
+ *   limpos — obriga `SafeLoad()` (em `openttd.cpp`) a recarregar o menu ou gerar um novo mundo!
+ * `SaveLoadTable` (`std::span<const struct SaveLoad>`) é uma visão somente leitura da tabela de campos de um chunk.
+ */
 #ifndef SAVELOAD_TYPE_H
 #define SAVELOAD_TYPE_H
 

@@ -10,6 +10,22 @@
 #ifndef WIDGETS_VEHICLE_WIDGET_H
 #define WIDGETS_VEHICLE_WIDGET_H
 
+/* [ESTUDO - CONTRATO UNIFICADO DE WIDGETS DE VEICULOS]
+ * Reune em um unico cabecalho os enums tipados (`: WidgetID`, C++11) das quatro
+ * janelas centrais do ciclo de vida de veiculos: visualizacao/controle individual
+ * (VehicleViewWindow), adaptacao de carga (RefitWindow), detalhes tecnicos
+ * (VehicleDetailsWindow) e listagem/gestao de frotas (VehicleListWindow).
+ *
+ * Padroes arquiteturais de GUI no OpenTTD:
+ * - Seletores de painel (ex.: `WID_VV_SELECT_DEPOT_CLONE`, `WID_VL_CAPTION_SELECTION`):
+ *   controlam widgets empilhados (NWidgetStacked) para adaptar o mesmo layout a
+ *   diferentes modalidades (trens, caminhoes, navios, aeronaves) ou contextos
+ *   (ordens compartilhadas vs. lista geral) sem duplicar definicoes de janela.
+ * - Widget puramente logico (`WID_VV_HONK_HORN`): demonstra como um WidgetID pode
+ *   existir apenas para despachar acoes de atalho de teclado (hotkey) sem precisar
+ *   possuir representacao visual desenhada na tela.
+ */
+
 /** Widgets of the #VehicleViewWindow class. */
 enum VehicleViewWidgets : WidgetID {
 	WID_VV_CAPTION,            ///< Caption of window.

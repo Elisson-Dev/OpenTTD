@@ -14,6 +14,17 @@
 
 #include "../../object_type.h"
 
+/* [ESTUDO - API SQUIRREL PARA TIPOS DE OBJETOS E C++17 OPTIONAL]
+ * ScriptObjectType expoe como fachada estatica (apenas metodos static, sem estado
+ * de instancia) a consulta e construcao de objetos NewGRF no mapa para scripts AI/GS.
+ * A heranca de ScriptObject integra a classe ao sistema de registro e tratamento de
+ * erros da camada Squirrel. Em GetName(), std::optional<std::string> (C++17) modela
+ * retornos que podem falhar sem recorrer a ponteiros nulos ou strings sentinela.
+ * Ja ResolveNewGRFID() ilustra uma indirection fundamental do OpenTTD: traduz o ID
+ * local fixo dentro de um NewGRF (grfid + grf_local_id) para o ObjectType dinamico
+ * atribuido na partida atual, usando SQInteger na fronteira com a VM Squirrel.
+ */
+
 /**
  * Class that handles all object-type related functions.
  * @api ai game

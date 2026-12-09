@@ -12,6 +12,16 @@
 
 #include "music_driver.hpp"
 
+/*
+ * [ESTUDO - CONTRATO POLIMORFICO DE DRIVER DE MUSICA E FABRICA COM PRIORIDADE]
+ * MusicDriver_Win32 implementa a interface abstrata MusicDriver para Windows,
+ * usando override em todos os metodos virtuais (Start, Stop, PlaySong,
+ * SetVolume). Destaque para o retorno de Start(): std::optional<std::string_view>
+ * comunica erro de inicializacao apenas quando presente (std::nullopt indica
+ * sucesso), sem recorrer a codigos numericos ambiguos nem excecoes. Logo abaixo,
+ * FMusicDriver_Win32 herda de DriverFactoryBase registrando tipo, prioridade (5)
+ * e nome ("win32"), e instancia o driver via std::make_unique<MusicDriver_Win32>().
+ */
 /** The Windows music player. */
 class MusicDriver_Win32 : public MusicDriver {
 public:

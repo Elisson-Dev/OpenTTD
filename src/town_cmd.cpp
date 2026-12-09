@@ -7,6 +7,19 @@
 
 /** @file town_cmd.cpp Handling of town tiles. */
 
+/* [ESTUDO - POOL DE ENTIDADES, ÍNDICE ESPACIAL K-D TREE E CICLO DE VIDA]
+ * Este é o núcleo de simulação de cidades (Town) e tiles de casas (TileType::House):
+ * crescimento urbano, geração de edifícios, avaliação de autoridade local e comandos.
+ * - Object Pool: _town_pool e INSTANTIATE_POOL_METHODS(Town) gerenciam alocação
+ *   contígua por TownID com iteração rápida (Town::Iterate()) e limpeza em lote.
+ * - Índice Espacial: _town_kdtree acelera buscas pela cidade mais próxima de um tile;
+ *   RebuildTownKdtree() reconstrói a árvore a partir dos IDs ativos ao carregar mapas.
+ * - Invariantes no destrutor (~Town): ignora trabalho redundante durante shutdown via
+ *   CleaningPool(), fecha janelas associadas e, em builds com WITH_ASSERT, verifica
+ *   em tempo de depuração que nenhuma indústria, objeto ou tile ficou com referência
+ *   órfã para a cidade removida.
+ */
+
 #include "stdafx.h"
 #include "bridge.h"
 #include "misc/history_type.hpp"

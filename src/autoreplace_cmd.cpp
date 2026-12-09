@@ -36,6 +36,18 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - EXECUCAO DE AUTOREPLACE, TEMPLATES DE METADADOS E TRANSFERENCIA DE CARGA]
+ * Enquanto `autoreplace.cpp` guarda as regras, este arquivo executa a troca real
+ * de veiculos no deposito, garantindo invariantes da simulacao.
+ * Em `CheckAutoreplaceValidity`, o metodo template `Engine::VehInfo<T>()` extrai
+ * com seguranca de tipos os dados especificos de cada modal (trilhos, estradas,
+ * aeronaves) armazenados em `Engine`, combinando bitsets (`Any`, `None`) para
+ * validar compatibilidade de trilhos, vias e tipos de carga (inclusive articulados).
+ * Em `CheckCargoCapacity` e `TransferCargo`, pre-condicoes sao checadas por
+ * `assert`, e a carga e migrada entre listas encadeadas de veiculos (`Next()`)
+ * via `VehicleCargoList::Shift`/`Truncate` sem perder a parcela de alimentacao
+ * (`feeder share`), notificando janelas e viewports quando o `VehicleID` muda.
+ */
 extern void ChangeVehicleViewports(VehicleID from_index, VehicleID to_index);
 extern void ChangeVehicleNews(VehicleID from_index, VehicleID to_index);
 extern void ChangeVehicleViewWindow(VehicleID from_index, VehicleID to_index);

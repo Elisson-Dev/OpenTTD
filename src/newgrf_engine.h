@@ -17,6 +17,23 @@
 #include "engine_type.h"
 #include "newgrf_spritegroup.h"
 
+/* [ESTUDO - COMPOSICAO DE ESCOPOS DE CADEIA DE VEICULOS E CRTP/ESPECIALIZACAO]
+ * Este header declara os resolvers e a API publica de integracao NewGRF para veiculos
+ * (sprites customizados, rotores de helicoptero, propriedades dinamicas via CB 36 e triggers).
+ *
+ * Conceitos de C++ e arquitetura em destaque:
+ * 1. SpecializedResolverObject<VehicleRandomTriggers>: classe base parametrizada por tipo
+ *    de gatilho aleatorio que compartilha o algoritmo de re-randomizacao entre features
+ *    distintas mantendo forte tipagem dos bits de trigger.
+ * 2. Multiplos escopos compostos em VehicleResolverObject (self_scope, parent_scope e
+ *    relative_scope): um trem ou veiculo articulado precisa consultar variaveis do proprio
+ *    vagao, da locomotiva-mae (parent) ou de qualquer vagao relativo na composicao sem
+ *    alocar objetos na heap a cada resolucao de sprite.
+ * 3. enum class aninhada (WagonOverride) e std::optional<bool> (TestVehicleBuildProbability):
+ *    evitam poluicao do namespace global e distinguem claramente resposta negativa de falha
+ *    ou ausencia de callback.
+ */
+
 /** Resolver for a vehicle scope. */
 struct VehicleScopeResolver : public ScopeResolver {
 	const struct Vehicle *v; ///< The vehicle being resolved.

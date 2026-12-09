@@ -45,6 +45,24 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - SIMULACAO E COMANDOS DE VEICULOS RODOVIARIOS]
+ * Este arquivo concentra o nucleo de comportamento, sprites e comandos dos
+ * veiculos rodoviarios e bondes (construcao, inversao, movimentacao por tick,
+ * ultrapassagem, colisoes e integracao com o pathfinder YAPF e RoadStop).
+ * Recursos de C++ e arquitetura em destaque:
+ * - "static_assert(lengthof(...) == lengthof(...))": garante em tempo de
+ *   compilacao que tabelas paralelas de sprites (_roadveh_images e
+ *   _roadveh_full_adder) permaneçam sincronizadas.
+ * - Especializacao explicita de template ("template <> bool IsValidImageIndex
+ *   <VehicleType::Road>"): despacho estatico por tipo de veiculo sem custo de
+ *   polimorfismo dinamico.
+ * - "static constexpr DiagDirectionIndexArray<Trackdir>": tabela de inversao
+ *   indexada por direcao diagonal avaliada em tempo de compilacao.
+ * - "to_underlying(direction)": converte enum class para inteiro com seguranca
+ *   ao calcular deslocamentos de SpriteID, com fallback caso sprites NewGRF
+ *   customizados nao sejam validos.
+ */
+
 static const uint16_t _roadveh_images[] = {
 	0xCD4, 0xCDC, 0xCE4, 0xCEC, 0xCF4, 0xCFC, 0xD0C, 0xD14,
 	0xD24, 0xD1C, 0xD2C, 0xD04, 0xD1C, 0xD24, 0xD6C, 0xD74,

@@ -22,6 +22,21 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - ACTION 0 DE INDUSTRIAS E TILES: DOIS HANDLERS EM UM MODULO]
+ * Este arquivo centraliza a Action 0x00 para duas features estreitamente acopladas
+ * no dominio do jogo: IndustryTiles (ladrilhos individuais) e Industries (cadeias
+ * produtivas completas), especializando GrfChangeInfoHandler::Activation() para ambas.
+ * - Clonagem de especificacao e posse RAII: tanto tiles quanto industrias novas
+ *   sao instanciados sob demanda com std::make_unique<...>(...) copiando uma
+ *   definicao original (_industry_tile_specs / _origin_industry_specs), e entao
+ *   registrados nos gerenciadores de IDs (_industile_mngr / _industry_mngr).
+ * - Tolerancia a definicoes parciais: funcoes Ignore*Property() consomem bytes
+ *   no ByteReader caso uma propriedade chegue antes do substituto (prop 0x08).
+ * - Tipagem de dominio: aceitacao de cargas usa GetCargoTranslation() e Clamp(),
+ *   enquanto declives, mascaras de callback e gatilhos de animacao usam tipos
+ *   fortes (Slope, IndustryTileCallbackMasks, AnimationStatus).
+ */
+
 /** Extern declaration for _origin_industry_specs in table/build_industry.h */
 extern const IndustrySpec _origin_industry_specs[NEW_INDUSTRYOFFSET];
 

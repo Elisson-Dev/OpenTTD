@@ -10,6 +10,19 @@
 #ifndef CONTAINER_FUNC_HPP
 #define CONTAINER_FUNC_HPP
 
+/*
+ * [ESTUDO - ALGORITMOS GENERICOS DE CONTAINER E O FAMOSO `Slide` COM `std::rotate`]
+ * Tres utilitarios genericos sobre containers da STL usando C++20 (`std::ranges::find`):
+ * 1. `include(container, item)`: insere no final (`emplace_back`) apenas se o
+ *    item ainda nao existir (evita duplicatas em vetores pequenos).
+ * 2. `find_index(container, item)`: devolve o indice inteiro via `std::distance`
+ *    ou `-1` se nao encontrar.
+ * 3. `Slide(first, last, position)` (famoso algoritmo da palestra "C++ Seasoning"
+ *    de Sean Parent!): move uma faixa contigua `[first, last)` para outra
+ *    posicao (ex.: arrastar e soltar itens em uma lista da GUI) em apenas 2
+ *    chamadas de `std::rotate`, sem alocacao extra! Note tambem a sintaxe de
+ *    tipo de retorno pos-fixado (`auto Slide(...) -> std::pair<TIter, TIter>`).
+ */
 /**
  * Helper function to append an item to a container if it is not already contained.
  * The container must have a \c emplace_back function.

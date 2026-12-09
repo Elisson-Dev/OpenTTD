@@ -12,6 +12,23 @@
 
 #include "32bpp_simple.hpp"
 
+/* [ESTUDO - LAYOUT DE SPRITE COM FLEXIBLE ARRAY MEMBER (32BPP OPTIMIZED)]
+ * Este cabeçalho define `Blitter_32bppOptimized`, que herda de `Blitter_32bppSimple` e
+ * substitui o formato bruto de pixels por um layout compactado em memória contígua.
+ *
+ * Recursos de C++ e estruturas de dados em destaque:
+ * 1. Flexible Array Member (`uint8_t data[]` em `SpriteData`): técnica herdada do C onde
+ *    o cabeçalho (`offset[2]`) e os bytes de todos os níveis de zoom são alocados em um
+ *    único bloco contíguo de memória via `SpriteAllocator`, reduzindo indireções e falhas
+ *    de cache (cache misses).
+ * 2. Indexação por nível de zoom (`SpriteCollMap<uint32_t> offset[2]`): guarda os
+ *    deslocamentos em bytes dentro de `data[]` para os dois fluxos (cores RGBA e canal de
+ *    remapeamento/RLE) em cada `ZoomLevel`.
+ * 3. Encapsulamento `protected` com templates (`EncodeInternal<Tpal_to_rgb>` e `Draw`):
+ *    permite que subclasses como `Blitter_32bppAnim` reutilizem o mesmo núcleo genérico
+ *    mudando apenas o parâmetro booleano em tempo de compilação.
+ */
+
 /** The optimised 32 bpp blitter (without palette animation). */
 class Blitter_32bppOptimized : public Blitter_32bppSimple {
 public:

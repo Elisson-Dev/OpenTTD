@@ -10,6 +10,20 @@
 #ifndef DIRECTION_FUNC_H
 #define DIRECTION_FUNC_H
 
+/*
+ * [ESTUDO - ALGEBRA DE DIRECOES SEM ramificacoes (BRANCHLESS BIT TRICKS)]
+ * Como os enums `Direction` (0..7), `DiagDirection` (0..3) e `Axis` (0..1) tem
+ * tamanhos em potencias de 2, quase todas as conversoes e rotacoes neste arquivo
+ * viram 1 unica instrucao de CPU sem `if` ou `switch`:
+ * - Inverter `Direction`: `4 ^ d` (XOR no bit 2 soma/subtrai 4 mod 8).
+ * - Inverter `DiagDirection`: `2 ^ d` (XOR no bit 1 inverte 180 graus mod 4).
+ * - Trocar `Axis` (X <-> Y): `a ^ 1` (XOR no bit 0).
+ * - Converter `Direction` -> `DiagDirection`: `dir >> 1` (divisao inteira por 2).
+ * - Saber se e diagonal: `(dir & 1) != 0` (numeros impares sao NE, SE, SW, NW).
+ *
+ * Todas as funcoes sao `inline` para eliminar custo de chamada de funcao em
+ * loops quentes de pathfinding e movimentacao de veiculos.
+ */
 #include "direction_type.h"
 
 /**
@@ -58,6 +72,14 @@ inline Direction ReverseDir(Direction d)
 }
 
 
+/*
+ * [ESTUDO - POR QUE CONVERTER PARA `uint` ANTES DO `% 8`?]
+ * Em C++, o operador `%` sobre inteiros com sinal (`int`) pode gerar resultado
+ * negativo (ex.: `-1 % 8 == -1`), exigindo um `if` ou `+ 8` extra.
+ * Ao converter `d0 - d1` para `uint` (sem sinal), o compilador aproveita o
+ * wrap-around binario em complemento de dois e transforma `% 8` em uma simples
+ * mascara `& 7` (e `% 4` em `& 3`) em 1 ciclo de clock!
+ */
 /**
  * Calculate the difference between two directions
  *

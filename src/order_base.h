@@ -7,6 +7,19 @@
 
 /** @file order_base.h Base class for orders. */
 
+/*
+ * [ESTUDO - ARQUITETURA: `Order` (Bit-Packing Encapsulado) e `OrderList` (Compartilhamento)]
+ * Este arquivo apresenta duas classes fundamentais da simulação de frotas:
+ * 1. `Order`: representa UMA instrução de rota. Em mapas gigantes com milhares
+ *    de veículos, cada ordem precisa ser minúscula (~12 bytes!), empacotando
+ *    múltiplos campos dentro dos bits de `type`, `flags` e `dest` — mas
+ *    escondendo toda essa complexidade atrás de getters/setters limpos e
+ *    campos `private` (encapsulamento exemplar!);
+ * 2. `OrderList`: lista de ordens armazenada no pool `_orderlist_pool`. Quando
+ *    você compartilha ordens entre 50 ônibus da mesma linha, TODOS apontam para
+ *    a MESMA `OrderList` (padrão *Flyweight* / compartilhamento de estado)!
+ */
+
 #ifndef ORDER_BASE_H
 #define ORDER_BASE_H
 
@@ -44,6 +57,18 @@ private:
 	friend EndianBufferWriter<Tcont, Titer> &operator <<(EndianBufferWriter<Tcont, Titer> &buffer, const Order &data);
 	friend class EndianBufferReader &operator >>(class EndianBufferReader &buffer, Order &order);
 
+	/*
+	 * [ESTUDO - EMPACOTAMENTO DE BITS (`type`, `flags` e `dest`)]
+	 * Olhe quantas informações cabem em apenas 4 bytes (`type` + `flags` + `dest`):
+	 * - `type` (8 bits): bits 0..3 = `OrderType`; bits 4..5 = `OrderStopLocation`
+	 *   (ou bits 5..7 = comparador condicional); bits 6..7 = `OrderNonStopFlags`;
+	 * - `flags` (8 bits): carregamento (4..6), descarregamento (0..2), flags de
+	 *   horário (bits 3 e 7) — OU o índice da ordem de destino em `OT_CONDITIONAL`!
+	 * - `dest` (16 bits): ID da estação/depósito — OU 11 bits de valor + 5 bits
+	 *   de variável em ordens condicionais!
+	 * Como os campos são `private`, o resto do código só chama `GetLoadType()`,
+	 * `SetLoadType()`, etc. (usando `GB`/`SB`/`HasBit`/`AssignBit` abaixo).
+	 */
 	uint8_t type = 0; ///< The type of order + non-stop flags
 	uint8_t flags = 0; ///< Load/unload types, depot order/action types.
 	DestinationID dest{}; ///< The destination of the order.
@@ -366,6 +391,20 @@ public:
 void InsertOrder(Vehicle *v, Order &&new_o, VehicleOrderID sel_ord);
 void DeleteOrder(Vehicle *v, VehicleOrderID sel_ord);
 
+/*
+ * [ESTUDO - ESTRUTURA DE DADOS: `OrderList` — Pool, `std::span` e Lista Cíclica]
+ * Observe 3 boas práticas importantes dentro de `OrderList`:
+ * 1. **Compartilhamento de Frota**: `first_shared` aponta para o primeiro veículo
+ *    da corrente de veículos que compartilham esta lista (ligados pela lista
+ *    intrusiva em `Vehicle`, Etapa 3), e `num_vehicles` mantém a contagem em O(1);
+ * 2. **Invariantes protegidos via `std::span`**: `GetOrders()` retorna
+ *    `std::span<const Order>` (e não `std::vector<Order> &`!). Assim quem chama
+ *    pode percorrer todas as ordens, mas NÃO consegue chamar `.push_back()` ou
+ *    `.erase()` diretamente e quebrar os contadores `num_manual_orders` e
+ *    `timetable_duration` — alterações precisam passar por `InsertOrderAt`/`DeleteOrderAt`!
+ * 3. **Aritmética Modular (`GetNext`)**: `(cur + 1) % this->GetNumOrders()` faz
+ *    a última ordem voltar automaticamente para o índice `0` em uma única linha!
+ */
 /**
  * Shared order list linking together the linked list of orders and the list
  *  of vehicles sharing this order list.

@@ -12,6 +12,19 @@
 
 #include "spriteloader.hpp"
 
+/* [ESTUDO - POLIMORFISMO DE CARREGADORES E ENCAPSULAMENTO DE VERSAO DE CONTEINER]
+ * Este cabecalho enxuto exemplifica o padrao Strategy/Adapter no subsistema
+ * grafico do OpenTTD: SpriteLoaderGrf especializa a interface abstrata
+ * SpriteLoader para decodificar sprites vindos de arquivos GRF/NewGRF.
+ * - Estado minimo: guarda apenas container_ver (uint8_t, versao 1 ou 2 do
+ *   formato de conteiner GRF), inicializado via lista de inicializacao no
+ *   construtor.
+ * - O especificador override em LoadSprite() faz o compilador checar que a
+ *   assinatura bate com a classe base (incluindo parametros de saida por
+ *   referencia como SpriteCollection & e ZoomLevels & para 8bpp/32bpp),
+ *   mantendo o cache de sprites desacoplado dos detalhes binarios do formato.
+ */
+
 /** Sprite loader for graphics coming from a (New)GRF. */
 class SpriteLoaderGrf : public SpriteLoader {
 	uint8_t container_ver;

@@ -27,6 +27,25 @@
 
 #include "safeguards.h"
 
+/*
+ * [ESTUDO - ALGORITMO TRANSACIONAL: Terraplanagem Sem Alterar o Mapa Real!]
+ * Subir ou baixar 1 canto de terreno pode desencadear uma cascata em dezenas de
+ * tiles vizinhos (porque dois cantos adjacentes nunca podem diferir em mais de
+ * 1 nível de altura!). Se no 20º tile houver uma ponte, túnel ou casa que impede
+ * a obra, a operação inteira precisa falhar sem deixar o mapa pela metade!
+ *
+ * Solução brilhante (**Shadow State / Transação em Memória**):
+ * Em vez de alterar o mapa real e tentar desfazer em caso de erro, toda a
+ * simulação acontece dentro da struct local `TerraformerState ts`:
+ * - `tile_to_new_height` (`std::map<TileIndex, int>`): grava as novas alturas
+ *   provisórias (`TerraformGetHeightOfTile` consulta o mapa provisório primeiro
+ *   e só recorre a `TileHeight(tile)` se aquele tile ainda não mudou!);
+ * - `dirty_tiles` (`std::set<TileIndex>`): lista ordenada de todos os tiles
+ *   afetados que precisam ser validados e redesenhados!
+ * Somente no final, se TUDO passou e `DoCommandFlag::Execute` está ligado, é que
+ * `SetTileHeight()` grava as alturas definitivas no mapa!
+ */
+
 /** Set of tiles. */
 typedef std::set<TileIndex> TileIndexSet;
 /** Mapping of tiles to their height. */
@@ -91,6 +110,16 @@ static void TerraformAddDirtyTileAround(TerraformerState *ts, TileIndex tile)
 	TerraformAddDirtyTile(ts, tile);
 }
 
+/*
+ * [ESTUDO - RECURSÃO EM GRAFO 2D & STRUCTURED BINDINGS (`TerraformTileHeight`)]
+ * Quando subimos um canto para `height`, o laço `for (DiagDirection dir : ...)`
+ * verifica os 4 cantos vizinhos (Norte, Sul, Leste, Oeste): se `abs(height_diff) > 1`,
+ * a função chama **a si mesma recursivamente** para ajustar o vizinho até que a
+ * diferença seja exatamente 1 — propagando a pirâmide de terra automaticamente!
+ *
+ * Repare no C++17: `auto [cost, err_tile] = TerraformTileHeight(...)` desempacota
+ * os 2 campos da `std::tuple<CommandCost, TileIndex>` em variáveis locais limpas.
+ */
 /**
  * Terraform the north corner of a tile to a specific height.
  *
@@ -256,6 +285,17 @@ std::tuple<CommandCost, Money, TileIndex> CmdTerraformLand(DoCommandFlags flags,
 			const ClearedObjectArea *coa = FindClearedObject(t);
 			bool indirectly_cleared = coa != nullptr && coa->first_tile != t;
 
+			/*
+			 * [ESTUDO - DETERMINISMO MULTIPLAYER & RAII `Backup<bool>` EM AÇÃO!]
+			 * Duas lições de ouro das Etapas 2 e 8 acontecendo lado a lado aqui:
+			 * 1. `Backup<bool> old_generating_world(_generating_world);` usa RAII
+			 *    para ativar `_generating_world = true` temporariamente no Editor
+			 *    e garantir a restauração automática mesmo em `return` antecipado;
+			 * 2. **REGRA DE OURO ANTI-DESYNC**: `RandomRange(...)` SÓ pode ser
+			 *    chamado dentro de `if (flags.Test(DoCommandFlag::Execute))`!
+			 *    Se rodasse no modo Teste (ex: jogador segurando Shift para ver
+			 *    o preço), avançaria o gerador aleatório só naquele PC -> DESYNC!
+			 */
 			/* Check tiletype-specific things, and add extra-cost */
 			Backup<bool> old_generating_world(_generating_world);
 			if (_game_mode == GameMode::Editor) old_generating_world.Change(true); // used to create green terraformed land
@@ -339,6 +379,15 @@ std::tuple<CommandCost, Money, TileIndex> CmdLevelLand(DoCommandFlags flags, Til
 		default: return { CMD_ERROR, 0, INVALID_TILE };
 	}
 
+	/*
+	 * [ESTUDO - C++: Truque Unsigned em `h > map_height_limit` e `std::tie` + `std::ignore`]
+	 * 1. Como `h` é `uint` (sem sinal), se `oldh == 0` e `lm == LevelMode::Lower`,
+	 *    `h--` dá a volta para `UINT_MAX` (~4 bilhões), que dispara `h > map_height_limit`!
+	 *    Uma única comparação testa TANTO "alto demais" quanto "abaixo do nível do mar"!
+	 * 2. Dentro do laço abaixo, `std::tie(ret, std::ignore, error_tile) = ...`
+	 *    desempacota o retorno de 3 elementos de `Command<Commands::TerraformLand>::Do(...)`
+	 *    descartando explicitamente o elemento do meio com `std::ignore`!
+	 */
 	/* Check range of destination height */
 	if (h > _settings_game.construction.map_height_limit) return { CommandCost(oldh == 0 ? STR_ERROR_ALREADY_AT_SEA_LEVEL : STR_ERROR_TOO_HIGH), 0, INVALID_TILE };
 

@@ -12,6 +12,17 @@
 
 #include "../saveload.h"
 
+/* [ESTUDO - COMPATIBILIDADE PRÉ-TABELA PARA COLEÇÃO DE TILES ANIMADOS]
+ * Mesmo chunks compostos por um único campo (`"tiles"`, a lista de posições do
+ * mapa com animações ativas) mantêm uma tabela `SaveLoadCompat` dedicada:
+ * - Em savegames anteriores aos cabeçalhos tabulares, o fluxo binário não traz o
+ *   nome da coluna; `SlCompatTableHeader` usa `_animated_tile_sl_compat` para
+ *   vincular o dado posicional ao descritor nomeado `"tiles"` em `_animated_tile_desc`.
+ * - Separar esses mapeamentos legados em `src/saveload/compat/` isola o histórico
+ *   de formatos antigos da lógica principal de serialização, mantendo o pipeline
+ *   de leitura uniforme entre todos os chunks do jogo.
+ */
+
 /** Original field order for _animated_tile_desc. */
 const SaveLoadCompat _animated_tile_sl_compat[] = {
 	SLC_VAR("tiles"),

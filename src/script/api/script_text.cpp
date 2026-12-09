@@ -21,6 +21,17 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - INTEROPERABILIDADE COM PILHA SQUIRREL, STD::STRING_VIEW E C++20]
+ * Este arquivo implementa RawText e ScriptText (exposto como GSText), responsaveis
+ * por construir textos traduziveis com parametros tipados na VM Squirrel.
+ * Observe a manipulacao direta da pilha C da VM (sq_gettop, sq_push, sq_pop,
+ * sq_instanceof, sq_getinstanceup) para suportar construtores variadicos,
+ * encadeamento fluente em AddParam() e atribuicao dinamica via metametodo _set().
+ * Em C++17/20, destaca-se std::string_view (leitura sem copia), str.starts_with()
+ * (C++20), ParseInteger<int32_t> retornando std::optional e o vetor de parametros
+ * polimorficos (std::variant) aceitando string, inteiro, ScriptTextRef ou vazio {}.
+ */
+
 EncodedString RawText::GetEncodedText() const
 {
 	return ::GetEncodedString(STR_JUST_RAW_STRING, this->text);

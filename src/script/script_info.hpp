@@ -15,6 +15,13 @@
 #include "script_object.hpp"
 #include "script_config.hpp"
 
+/* [ESTUDO - ORÇAMENTO DE OPERAÇÕES (SANDBOXING) DA VM SQUIRREL]
+ * Scripts de IA e GameScript são escritos por terceiros na linguagem Squirrel e executados
+ * dentro do processo principal do OpenTTD. Para evitar que um script mal escrito ou com loop
+ * infinito trave o jogo inteiro, a engine impõe limites rígidos de instruções da máquina
+ * virtual ("opcodes") por etapa: `MAX_GET_OPS` para ler metadados simples (autor/nome),
+ * `MAX_CONSTRUCTOR_OPS` para inicialização e `MAX_SL_OPS` para salvar/carregar estado.
+ */
 /** The maximum number of operations for saving or loading the data of a script. */
 static const int MAX_SL_OPS             = 100000;
 /** The maximum number of operations for initial start of a script. */
@@ -26,6 +33,14 @@ static const int MAX_GET_OPS            =   1000;
 /** Maximum number of operations allowed for getting a particular setting. */
 static const int MAX_GET_SETTING_OPS    = 100000;
 
+/* [ESTUDO - METADADOS ESTÁTICOS E PONTE C++/SQUIRREL]
+ * `ScriptInfo` armazena os metadados estáticos lidos do arquivo `info.nut` de cada script
+ * (autor, versão, descrição e lista de configurações). Herdar de `SimpleCountedObject` habilita
+ * gerenciamento por contagem de referências entre C++ e a VM Squirrel. Observe os getters
+ * retornando `const std::string &` com qualificador `const` no método: evitam copiar strings
+ * e garantem que o chamador só leia os dados. Os tipos `HSQUIRRELVM` e `HSQOBJECT` são handles
+ * da API C da máquina virtual Squirrel, conectando o objeto C++ à instância no interpretador.
+ */
 /** All static information from an Script like name, version, etc. */
 class ScriptInfo : public SimpleCountedObject {
 public:

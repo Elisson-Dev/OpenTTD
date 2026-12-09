@@ -10,6 +10,19 @@
 #ifndef YAPF_HPP
 #define YAPF_HPP
 
+/* [ESTUDO - CABECALHO GUARDA-CHUVA (.hpp vs .h) NO YAPF]
+ * Este arquivo e o cabecalho agregador (umbrella header) interno do motor de
+ * busca de caminhos YAPF (Yet Another Pathfinder), baseado no algoritmo A*.
+ * Arquitetura de compilacao em C++:
+ * - No OpenTTD, arquivos `.h` (como `yapf.h`) expoem apenas a interface
+ *   publica minima ao restante do jogo, reduzindo acoplamento e tempo de
+ *   compilacao.
+ * - Ja `.hpp` concentra templates pesados (HashTable, BinaryHeap, lista de
+ *   nos, politicas de custo e cache) incluidos somente pelas unidades de
+ *   traducao que instanciam o pathfinder (ferrovia, rodovia, navios).
+ * - Os include guards (`#ifndef` / `#define`) evitam redefinicoes multiplas.
+ */
+
 #include "../../landscape.h"
 #include "../pathfinder_func.h"
 #include "yapf.h"

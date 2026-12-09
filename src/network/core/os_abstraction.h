@@ -10,6 +10,22 @@
 #ifndef NETWORK_CORE_OS_ABSTRACTION_H
 #define NETWORK_CORE_OS_ABSTRACTION_H
 
+/* [ESTUDO - CAMADA DE ABSTRACAO DE SO, MUTABLE E PREPROCESSADOR MULTIPLATAFORMA]
+ * Sockets de rede tem diferencas historicas entre Windows (WinSock2: `SOCKET`,
+ * `closesocket`, `WSAGetLastError`) e sistemas UNIX/Linux/macOS (POSIX: `int`,
+ * `close`, `errno`, alem de ajustes para Emscripten/WebAssembly e Haiku).
+ * Este arquivo isola essas divergencias com diretivas `#if defined(_WIN32)` e
+ * `#if defined(UNIX)` para que o restante da pilha de rede do OpenTTD seja
+ * escrito uma unica vez de forma portavel.
+ *
+ * Recurso importante de C++ em `NetworkError`:
+ * - `mutable std::string message;`: o qualificador `mutable` permite modificar
+ *   esse campo mesmo dentro de um metodo `const` (`AsString() const`). Isso e
+ *   usado para "cache preguicoso" (lazy initialization): a string descritiva do
+ *   erro do SO so e montada na primeira chamada a `AsString()`, mantendo a
+ *   constancia logica do objeto `NetworkError` para quem o consulta.
+ */
+
 /**
  * Abstraction of a network error where all implementation details of the
  * error codes are encapsulated in this class and the abstraction layer.
@@ -131,6 +147,22 @@ bool SetNonBlocking(SOCKET d);
 bool SetNoDelay(SOCKET d);
 bool SetReusePort(SOCKET d);
 NetworkError GetSocketError(SOCKET d);
+
+/* [ESTUDO - STATIC_ASSERT, FUNCTORS E PONTE ENTRE STD::SPAN (C++20) E API C]
+ * - `static_assert(sizeof(in_addr) == 4)` e `sizeof(in6_addr) == 16`: verificam
+ *   EM TEMPO DE COMPILACAO que as structs de endereco IPv4 e IPv6 do sistema
+ *   operacional possuem exatamente o tamanho esperado pelo protocolo de rede.
+ *   Se alguma plataforma violar isso, a compilacao falha imediatamente.
+ * - `SocketSender` e `SocketReceiver` sao objetos-funcao (functors): structs
+ *   que sobrecarregam `operator()` para serem passados a `Packet::TransferOut`
+ *   e `Packet::TransferIn`.
+ * - Repare na ponte segura entre C++20 e as chamadas C `send`/`recv`:
+ *   os buffers chegam tipados como `std::span<const uint8_t>` / `std::span<uint8_t>`
+ *   (carregando ponteiro e tamanho juntos) e sao convertidos explicitamente com
+ *   `reinterpret_cast` (para `const char *`/`char *`, exigido pelo WinSock) e
+ *   `static_cast<int>(buffer.size())`, retornando `std::ptrdiff_t` (inteiro com
+ *   sinal capaz de expressar bytes transferidos ou `-1` em caso de erro).
+ */
 
 /* Make sure these structures have the size we expect them to be */
 static_assert(sizeof(in_addr)  ==  4); ///< IPv4 addresses should be 4 bytes.

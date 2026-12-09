@@ -16,6 +16,18 @@
 #include "../../story_type.h"
 #include "../../story_base.h"
 
+/* [ESTUDO - CONSTEXPR, ENUMS DE TIPO FIXO E ADAPTACAO DE API]
+ * ScriptStoryPage (restrita a Game Scripts via @api game) expoe o Story Book
+ * do OpenTTD: paginas globais ou por companhia compostas por elementos verticais
+ * (texto, localizacao, metas e botoes interativos).
+ * Em C++ moderno, destaca-se o uso de static constexpr para IDs sentinela
+ * (STORY_PAGE_INVALID) avaliados em tempo de compilacao e enums com tipo base
+ * explicito (enum ... : uint8_t) que espelham enums fortemente tipados do motor
+ * via to_underlying(...) e ::StoryPageButtonFlags{...}.base() para a VM Squirrel.
+ * O typedef StoryPageButtonFormatting (uint32_t) atua como campo empacotado
+ * (bit-packing) para transportar cor, flags de layout e cursor num unico inteiro.
+ */
+
 /**
  * Class that handles story page related functions.
  *

@@ -7,6 +7,25 @@
 
 /** @file strings_type.h Types related to strings. */
 
+/*
+ * [ESTUDO - ARQUITETURA DE i18n: `StringID`, Abas (`StringTab`) e `EncodedString`]
+ * Em vez de espalhar textos em inglês fixos no código C++, o OpenTTD identifica
+ * cada frase traduzível por um número forte (`StringID`). Os arquivos de idioma
+ * (`src/lang/*.txt`, compilados para `.lng`) mapeiam cada `StringID` para o texto
+ * em Português, Inglês, Japonês, Árabe etc., com suporte a plurais, gêneros
+ * gramaticais e declinações!
+ *
+ * Observe os 3 conceitos centrais definidos aqui:
+ * 1. **`StringTab` (Segmentação em Blocos de 2048)**: os bits superiores de um
+ *    `StringID` indicam a origem do texto — jogo base (`0..31`), GameScripts
+ *    (`32..63`) ou mods NewGRF (`64+`), evitando colisões de IDs!
+ * 2. **`StringParameter`**: empacota qualquer argumento de formatação (inteiro,
+ *    string, `PoolID` ou `enum class`) dentro de um `std::variant`;
+ * 3. **`EncodedString`**: guarda um texto + parâmetros ainda NÃO traduzidos
+ *    para enviar pela rede ou salvar no savegame — assim cada jogador vê a
+ *    mesma notícia traduzida no SEU próprio idioma!
+ */
+
 #ifndef STRINGS_TYPE_H
 #define STRINGS_TYPE_H
 
@@ -72,6 +91,17 @@ static constexpr StringID SPECSTR_SILLY_NAME{0x70E5}; ///< Special string for si
 static constexpr StringID SPECSTR_ANDCO_NAME{0x70E6}; ///< Special string for Surname & Co company names.
 static constexpr StringID SPECSTR_PRESIDENT_NAME{0x70E7}; ///< Special string for the president's name.
 
+/*
+ * [ESTUDO - C++20: Construtores Polimórficos com `std::variant` e Concepts]
+ * Como uma frase como "Trem {NUM} lucrou {CURRENCY}" recebe parâmetros de tipos
+ * muito diferentes (`VehicleID`, `Money`, `std::string`, `CargoType`...),
+ * `StringParameter` usa `std::variant<std::monostate, uint64_t, std::string>` e
+ * oferece construtores sobrecarregados que aceitam quase tudo automaticamente:
+ * - `const ConvertibleThroughBase auto &data`: Concept C++20 que converte
+ *   qualquer Strong Typedef / `PoolID` via `.base()`;
+ * - `template <typename T> requires is_scoped_enum_v<T>`: cláusula `requires`
+ *   (C++20) que aceita qualquer `enum class` e extrai seu inteiro via `to_underlying`.
+ */
 using StringParameterData = std::variant<std::monostate, uint64_t, std::string>;
 
 /** The data required to format and validate a single parameter of a string. */
@@ -100,6 +130,19 @@ struct StringParameter {
 	inline StringParameter(const T &data) : data(static_cast<uint64_t>(to_underlying(data))), type(0) {}
 };
 
+/*
+ * [ESTUDO - PADRÃO DE PROJETO: Tradução Adiada + Construtor Privado (`EncodedString`)]
+ * Imagine uma partida multiplayer com um jogador brasileiro e outro alemão:
+ * quando uma notícia ou meta de GameScript é criada, o servidor cria um
+ * `EncodedString` (guardando o `StringID` + parâmetros codificados). Só na hora
+ * de desenhar na tela (`GetDecodedString()`) é que cada cliente traduz para
+ * seu próprio idioma!
+ *
+ * Repare no encapsulamento forte na seção `private`:
+ * `explicit EncodedString(std::string &&string)` é PRIVADO! Ninguém pode criar
+ * um `EncodedString` corrompido passando uma string qualquer — apenas as funções
+ * e classes autorizadas com `friend` (como `GetEncodedStringWithArgs`) conseguem.
+ */
 /**
  * Container for an encoded string, created by GetEncodedString.
  */

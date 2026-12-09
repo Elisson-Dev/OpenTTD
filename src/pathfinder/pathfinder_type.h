@@ -7,6 +7,16 @@
 
 /** @file pathfinder_type.h General types related to pathfinders. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO: CUSTOS INTEIROS NO ALGORITMO A*]
+ * O YAPF ("Yet Another Pathfinder") é o buscador de caminhos baseado no algoritmo **A*** usado no OpenTTD.
+ * No A*, cada passo no mapa tem um **custo** (penalidade). Repare nos números abaixo:
+ * - `YAPF_TILE_LENGTH = 100`: atravessar 1 tile em linha reta custa 100 unidades (escala inteira, sem `float`!).
+ * - `YAPF_TILE_CORNER_LENGTH = 71`: atravessar uma diagonal de canto tem comprimento `100 / sqrt(2) ≈ 70,71`,
+ *   arredondado para `71`! Isso evita que veículos pensem que fazer zigue-zague diagonal é mais curto que andar reto.
+ * - `YAPF_INFINITE_PENALTY = 100.000`: usado como "infinito prático" (alto o bastante para o caminho ser
+ *   evitado sempre que houver alternativa, mas baixo o bastante para não causar overflow de `int` ao somar).
+ */
 #ifndef PATHFINDER_TYPE_H
 #define PATHFINDER_TYPE_H
 

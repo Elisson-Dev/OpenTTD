@@ -12,6 +12,17 @@
 
 #include "../safeguards.h"
 
+/*
+ * [ESTUDO - AUTO-REGISTRO ESTATICO DE FABRICA E CODIFICACAO MINIMA DE SPRITES]
+ * O objeto estatico iFBlitter_Null aplica o idioma de auto-registro: seu
+ * construtor (herdado de BlitterFactory) roda na inicializacao do programa e
+ * inscreve o blitter "null" no registro global sem que o nucleo precise listar
+ * cada implementacao manualmente. Em Blitter_Null::Encode(), usado em servidores
+ * dedicados sem interface grafica, nenhum pixel e copiado ou armazenado; apenas
+ * a struct Sprite com dimensoes (width, height) e deslocamentos (x_offs, y_offs)
+ * e alocada via SpriteAllocator para que o resto do jogo ainda conheca o tamanho
+ * geometrico dos sprites com gasto minimo de RAM.
+ */
 /** Instantiation of the null blitter factory. */
 static FBlitter_Null iFBlitter_Null;
 

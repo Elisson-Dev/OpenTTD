@@ -54,6 +54,22 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - VEICULOS DE DESASTRE, RAII DE CONTEXTO E TABELAS CONSTEXPR]
+ * Controla os eventos especiais/easter eggs do jogo (dirigivel, OVNIs, caca F-15,
+ * helicoptero de combate, Skyranger e submarinos), modelando-os como entidades
+ * no mesmo pool de veiculos da simulacao, porem nao clicaveis (`VehState::Unclickable`).
+ *
+ * Recursos de C++ e Padroes de Projeto:
+ * - RAII para contexto global (`AutoRestoreBackup cur_company(_current_company, ...)`):
+ *   altera temporariamente a empresa/entidade executora (ex.: `OWNER_WATER` ou
+ *   `OWNER_NONE`) antes de disparar `Command<Commands::LandscapeClear>::Do`,
+ *   garantindo restauracao automatica ao sair do escopo mesmo em retornos precoces.
+ * - Tabelas de sprites em tempo de compilacao (`static constexpr DirectionIndexArray<SpriteID>`):
+ *   mapeiam direcao e subtipo do desastre sem sobrecarga de inicializacao em runtime.
+ * - Heranca via CRTP (`SpecializedVehicleBase`) e maquina de estados baseada em
+ *   `v->state`, onde cada tick avanca sub-alvos ate a autodestruicao da entidade.
+ */
+
 /** Delay counter for considering the next disaster. */
 uint16_t _disaster_delay;
 

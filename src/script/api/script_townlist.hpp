@@ -12,6 +12,19 @@
 
 #include "script_list.hpp"
 
+/* [ESTUDO - CONSTRUTORES VARIADICOS DE SCRIPT VIA PILHA DA VM SQUIRREL]
+ * Declara ScriptTownList e ScriptTownEffectList como especializacoes de
+ * ScriptList para enumerar cidades e efeitos de carga no mapa.
+ * - Ponte entre tipagem dinamica e estatica: em Squirrel, ScriptTownList aceita
+ *   zero argumentos ou uma funcao de filtro acompanhada de parametros variaveis
+ *   (...). No C++ real, um unico construtor recebe HSQUIRRELVM vm e le a pilha
+ *   da maquina virtual dinamicamente, evitando multiplas sobrecargas.
+ * - Compilacao condicional (#ifdef DOXYGEN_API): permite que o gerador de
+ *   documentacao publique as assinaturas ergonomicas da linguagem de script
+ *   enquanto o compilador C++ enxerga o construtor de integracao com a VM.
+ * - Reuso por heranca: ambos os tipos herdam toda a interface de filtragem,
+ *   ordenacao e iteracao de ScriptList com custo minimo de declaracao.
+ */
 /**
  * Creates a list of towns that are currently on the map.
  * @api ai game

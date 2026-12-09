@@ -12,6 +12,25 @@
 
 #include "network_internal.h"
 
+/* [ESTUDO - CONSULTA ASSINCRONA DE SERVIDORES (QUERY) E POSSE VIA UNIQUE_PTR]
+ * Antes de entrar em uma partida multiplayer, a tela de lista de servidores do
+ * OpenTTD precisa consultar cada servidor para descobrir nome, mapa, jogadores
+ * conectados, NewGRFs e se a sala esta cheia ou banida. `QueryNetworkGameSocketHandler`
+ * abre uma conexao TCP curta dedicada apenas a essa consulta (query).
+ *
+ * Conceitos de C++ e arquitetura demonstrados aqui:
+ * - Lista estatica de consultas ativas (`static std::vector<std::unique_ptr<...>> queries`):
+ *   varias consultas podem ocorrer em paralelo sem travar a interface grafica;
+ *   a cada frame, `SendReceive()` percorre esse vetor de forma nao-bloqueante.
+ * - Idioma de fabrica estatica + transferencia de posse em `QueryServer(...)`:
+ *   cria o handler na heap com `std::make_unique`, envia a requisicao inicial
+ *   (`SendGameInfo()`) e transfere a posse exclusiva para o vetor com
+ *   `std::move(query)` — pois `std::unique_ptr` nao pode ser copiado, apenas movido.
+ * - `std::string_view` no parametro do construtor inicializando o membro
+ *   `std::string connection_string`: aceita literais C, `std::string` ou fatias
+ *   de texto sem copias extras na chamada, armazenando sua propria copia interna.
+ */
+
 /** Class for handling the client side of querying a game server. */
 class QueryNetworkGameSocketHandler : public NetworkGameSocketHandler {
 private:

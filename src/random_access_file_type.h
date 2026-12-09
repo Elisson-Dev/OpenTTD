@@ -12,6 +12,20 @@
 
 #include "fileio_type.h"
 
+/* [ESTUDO - CLASSE NAO-COPIAVEL (= DELETE), DESTRUTOR VIRTUAL E BUFFER INLINE]
+ * Declara a classe RandomAccessFile, base da leitura de dados em GRFs, sons e
+ * do cache de sprites (spritecache) do OpenTTD.
+ * - Semantica nao-copiavel: construtor de copia e operador de atribuicao sao
+ *   explicitamente removidos (= delete), pois a classe gerencia um FileHandle
+ *   exclusivo (em std::optional) e ponteiros internos para o proprio buffer;
+ *   copias rasas causariam double-close ou ponteiros pendentes.
+ * - Heranca segura: virtual ~RandomAccessFile() = default garante destruicao
+ *   polimorfica correta caso subclasses especializem o leitor.
+ * - Buffer embutido (inline): static constexpr int BUFFER_SIZE = 512 permite
+ *   alocar buffer_start diretamente dentro do objeto, evitando alocacao extra
+ *   no heap; metodos de leitura de estado sao marcados como const.
+ */
+
 /**
  * A file from which bytes, words and double words are read in (potentially) a random order.
  *

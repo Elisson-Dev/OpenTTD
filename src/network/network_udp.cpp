@@ -23,6 +23,20 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - DESCOBERTA LAN VIA UDP, POLIMORFISMO E LINKAGE INTERNO]
+ * Implementa a comunicação UDP usada na descoberta de servidores em rede local (LAN)
+ * antes de qualquer conexão TCP de partida (`ClientFindServer` <-> `ServerResponse`).
+ * - Encapsulamento por unidade de tradução (`static`): estados globais (`_network_udp_server`,
+ *   `_udp_client`, `_udp_server`) e `NetworkUDPBroadCast()` têm linkage interno, impedindo
+ *   colisões de símbolos e acesso indevido por outros arquivos `.cpp`.
+ * - Especialização polimórfica de papéis: `ServerNetworkUDPSocketHandler` e
+ *   `ClientNetworkUDPSocketHandler` herdam de `NetworkUDPSocketHandler` e sobrescrevem apenas
+ *   os pacotes pertinentes ao seu papel, usando destrutor virtual `override = default`.
+ * - Wrapper RAII `UDPSocket`: gerencia `std::unique_ptr<NetworkUDPSocketHandler>` permitindo
+ *   reinicializar/fechar sockets com segurança; `NetworkBackgroundUDPLoop()` faz o polling
+ *   não bloqueante e decrementa o cooldown de broadcast (`_network_udp_broadcast = 300` ticks).
+ */
+
 static bool _network_udp_server;         ///< Is the UDP server started?
 static uint16_t _network_udp_broadcast;    ///< Timeout for the UDP broadcasts.
 

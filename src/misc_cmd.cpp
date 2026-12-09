@@ -27,6 +27,20 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - COMANDOS DETERMINISTICOS DE FINANCAS E PAUSA]
+ * Implementa comandos do jogo seguindo o padrao Command em duas fases usado pelo
+ * motor deterministico e multiplayer do OpenTTD:
+ * 1. Validacao vs. Execucao (DoCommandFlags): toda funcao Cmd* primeiro valida
+ *    regras de negocio e permissao (como OWNER_DEITY em CmdSetCompanyMaxLoan) sem
+ *    alterar estado; mutacoes reais so ocorrem se flags.Test(DoCommandFlag::Execute).
+ * 2. Prevencao de overflow aritmetico: em CmdIncreaseLoan, a checagem
+ *    (c->money > Money::max() - loan) evita estouro antes da soma, garantindo
+ *    invariantes contabeis e uso seguro de Clamp/std::min nos limites de emprestimo.
+ * 3. Integracao assincrona GUI-Comando: acoes sensiveis (como retomar apos erro)
+ *    pedem confirmacao ao usuario e despacham o comando pelo template tipado
+ *    Command<Commands::Pause>::Post(...), mantendo clientes sincronizados.
+ */
+
 /**
  * Increase the loan of your company.
  * @param flags operation to perform

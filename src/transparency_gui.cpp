@@ -19,6 +19,23 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - JANELA DE TRANSPARENCIA, BITSETS E WIDGETS DECLARATIVOS]
+ * Este arquivo define os conjuntos globais de flags de visualizacao (_transparency_opt,
+ * _transparency_lock, _invisibility_opt, _display_opt e _facility_display_opt) e a
+ * janela TransparenciesWindow, que controla transparencia, bloqueio (Ctrl+clique) e
+ * invisibilidade de camadas do mapa (arvores, casas, pontes, catenaria, textos).
+ * Do ponto de vista de C++ e arquitetura GUI do OpenTTD:
+ * - Heranca com polimorfismo via override (OnPaint, DrawWidget, OnClick,
+ *   OnInitialPosition, OnInvalidateData) especializa a classe base Window.
+ * - A arvore de layout usa static constexpr std::initializer_list<NWidgetPart>
+ *   (_nested_transparency_widgets), construindo a interface de modo declarativo.
+ * - Atributos [[maybe_unused]] silenciam avisos de parametros exigidos pela interface
+ *   virtual, enquanto static_cast<TransparencyOption>(widget - WID_TT_BEGIN) mapeia
+ *   IDs contiguos de widgets diretamente para o enum tipado de opcoes.
+ * - Invalidacao seletiva: MarkWholeScreenDirty() redesenha o viewport inteiro so
+ *   quando a mudanca realmente altera a renderizacao visivel do mundo.
+ */
+
 TransparencyOptions _transparency_opt; ///< The bits that should be transparent.
 TransparencyOptions _transparency_lock; ///< Prevent these bits from flipping with X.
 TransparencyOptions _invisibility_opt; ///< The bits that should be invisible.

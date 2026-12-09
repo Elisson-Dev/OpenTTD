@@ -15,6 +15,19 @@
 #include "../timer/timer_game_economy.h"
 #include "history_type.hpp"
 
+/* [ESTUDO - ROTACAO DE JANELA TEMPORAL, RECURSAO E STD::MOVE_BACKWARD]
+ * Este cabecalho implementa os algoritmos genericos que mantem o historico financeiro e de
+ * producao sempre atualizado a cada virada de mes, trimestre e ano na economia do jogo.
+ * - SumHistory<T> e declarado sem corpo generico para que cada tipo de metrica (dinheiro,
+ *   carga, producao) forneca sua propria especializacao (evitando overflow ou fazendo medias).
+ * - RotateHistory<T> percorre recursivamente do periodo maior (ano) ate o menor (mes):
+ *   usa std::move_backward para deslocar os registros uma posicao adiante dentro da fatia
+ *   [hr.first, hr.last) e, ao consolidar um trimestre/ano, agrega os elementos anteriores
+ *   passando um std::span{first, last} para SumHistory<T>.
+ * - GetHistory<T> faz o caminho inverso: se a idade pedida ainda esta coberta pela faixa
+ *   mais granular, soma-a sob demanda em um std::array temporario na pilha; caso contrario,
+ *   acessa diretamente o slot consolidado ja gravado.
+ */
 void UpdateValidHistory(ValidHistoryMask &valid_history, const HistoryRange &hr, uint cur_month);
 bool IsValidHistory(ValidHistoryMask valid_history, const HistoryRange &hr, uint age);
 
@@ -107,6 +120,17 @@ bool GetHistory(const HistoryData<T> &history, ValidHistoryMask valid_history, c
 	NOT_REACHED();
 }
 
+/* [ESTUDO - FOLD EXPRESSIONS, PERFECT FORWARDING E COMPRESSAO NAO-LINEAR (RX)]
+ * - FillFromHistory<N, T, Tfillers...>: recebe um pacote variadico de objetos "filler"
+ *   por referencia universal (Tfillers &&...) e usa fold expressions do C++17 como
+ *   (fillers.Fill(i, result), ...) para preencher varias series de graficos de uma so vez.
+ *   A sobrecarga que aceita ponteiro (const HistoryData<T> *) trata historicos ausentes
+ *   e usa std::forward para encaminhar os fillers sem copias extras quando o ponteiro e valido.
+ * - RxCompress / RxDecompress: tecnica classica de compressao de faixa dinamica (similar a
+ *   ponto flutuante simplificado por segmentos/joelhos RX_KNEE1 e RX_KNEE2). Valores pequenos
+ *   (<= 256) ficam exatos em uint16_t; valores maiores sofrem deslocamento de bits (>> 3 ou >> 6),
+ *   trocando precisao nos bits menos significativos para caber ate ~3,96 milhoes em apenas 2 bytes.
+ */
 /**
  * Fill some data with historical data.
  * @param history Historical data to fill from.

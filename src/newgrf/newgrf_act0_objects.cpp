@@ -16,6 +16,20 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - ACTION 0 DE OBJETOS, CLASSES DINAMICAS E LAMBDA COM INIT-CAPTURE]
+ * Este modulo implementa a Action 0x00 do NewGRF para objetos de mapa (ObjectSpec),
+ * como antenas, monumentos ou estruturas decorativas organizadas em classes.
+ * - Alocacao sob demanda e classes: ao receber a propriedade 0x08, o objeto e
+ *   alocado com std::make_unique<ObjectSpec>() e associado a uma classe via
+ *   ObjectClass::Allocate(buf.ReadLabel<ObjectClass::GlobalID>()).
+ * - Init-capture em lambda (C++14): na propriedade 0x09, a lambda
+ *   [spec = spec.get()](StringID str) captura o ponteiro bruto a partir do
+ *   unique_ptr sem transferir posse, permitindo atualizar o nome da classe de
+ *   forma assincrona quando o mapeamento de strings concluir.
+ * - Descarte seguro e extensibilidade: IgnoreObjectProperty() mantem o alinhamento
+ *   do ByteReader (incluindo SkipBadgeList para listas variaveis de badges).
+ */
+
 /**
  * Ignore properties for objects
  * @param prop The property to ignore.

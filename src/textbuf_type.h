@@ -10,6 +10,22 @@
 #ifndef TEXTBUF_TYPE_H
 #define TEXTBUF_TYPE_H
 
+/*
+ * [ESTUDO - EDITOR DE TEXTO UNICODE: BYTES vs CARACTERES vs PIXELS]
+ * `Textbuf` gerencia a logica interna de qualquer caixa de texto do jogo.
+ * Trabalhar corretamente com UTF-8 e fontes proporcionais exige separar tres
+ * unidades de medida diferentes (um erro comum de iniciantes e achar que
+ * 1 byte == 1 letra == 1 largura fixa):
+ * 1. Bytes (`max_bytes`, `caretpos`, `markpos`, `markend`): indices na `std::string`
+ *    UTF-8, onde acentos e ideogramas podem ocupar 2 a 4 bytes.
+ * 2. Caracteres (`max_chars`, `chars` + `std::unique_ptr<StringIterator>`):
+ *    limites de texto e navegacao por grafemas/palavras.
+ * 3. Pixels (`pixels`, `caretxoffs`, `markxoffs`, `marklength`): coordenadas na
+ *    tela para desenhar o cursor piscante (`caret`) e a regiao marcada (IME).
+ *
+ * Observe `explicit Textbuf(...)` impedindo conversoes implicitas de inteiros
+ * para `Textbuf` e `std::optional<size_t>` para parametros opcionais de insercao.
+ */
 #include "string_type.h"
 #include "string_base.h"
 

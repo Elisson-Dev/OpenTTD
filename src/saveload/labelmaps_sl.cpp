@@ -20,6 +20,19 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - MAPEAMENTO DE LABELS NEWGRF, ENUMRANGE E C++20 RANGES]
+ * Este arquivo salva e carrega as tabelas de labels de 4 bytes (VarFileType::Label)
+ * para tipos de ferrovia (chunk "RAIL") e rodovia/bonde (chunk "ROTT").
+ * - Papel arquitetural: permite que AfterLoadLabelMaps() remapeie IDs internos de
+ *   trilhos e estradas caso a lista de NewGRFs tenha mudado de ordem desde o save.
+ * - C++ moderno e desempenho: usa EnumRange(...) para iterar enums com range-for,
+ *   to_underlying() para converter enum class em inteiro ao serializar subtype, e
+ *   std::vector::reserve() antes do loop de leitura para evitar realocações.
+ * - Compatibilidade de endianness/ordem de bytes: em saves anteriores a
+ *   LabelOrientationUnification, std::ranges::reverse(lo.label) (C++20) inverte
+ *   os bytes do label para padronizá-los no formato atual.
+ */
+
 extern std::vector<LabelObject<RailTypeLabel>> _railtype_list;
 extern std::vector<LabelObject<RoadTypeLabel>> _roadtype_list;
 

@@ -32,6 +32,19 @@ template <typename Tpf> void DumpState(Tpf &pf1, Tpf &pf2)
 	fwrite(dmp2.output_buffer.data(), 1, dmp2.output_buffer.size(), *f2);
 }
 
+/* [ESTUDO - RESERVA TRANSACIONAL PBS (ROLLBACK), CRTP E C++ MODERNO]
+ * Este arquivo une as politicas ferroviarias do YAPF ao sistema de reserva
+ * de caminhos por sinais PBS (Path-Based Signalling):
+ * - `DumpState<Tpf>` usa literais `std::string_view` (`"yapf1.txt"sv`) e
+ *   `FileHandle::Open` retornando `std::optional` (`has_value()`, `*f1`)
+ *   para gravar diagnosticos comparativos de duas buscas.
+ * - `CYapfReserveTrack<Types>` e um mixin CRTP que reserva trilhos e
+ *   plataformas com semantica transacional (tudo-ou-nada): `ReserveSingleTrack`
+ *   marca tiles, fecha sinais PBS opostos (registrados em `signals_set_to_red`)
+ *   e dispara gatilhos NewGRF; se qualquer tile falhar, guarda `res_fail_tile`
+ *   e `UnreserveSingleTrack` desfaz (rollback) exatamente o trecho ja reservado.
+ */
+
 template <class Types>
 class CYapfReserveTrack {
 public:

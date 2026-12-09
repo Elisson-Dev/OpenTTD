@@ -7,6 +7,18 @@
 
 /** @file spritecache.h Functions to cache sprites in memory. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO: CACHE LRU DE SPRITES E std::byte]
+ * Um jogo com NewGRFs pode ter centenas de milhares de sprites em disco. Carregar tudo na RAM
+ * desperdiçaria memória; ler do disco a cada frame seria lentíssimo.
+ * Solução clássica: **Cache LRU (Least Recently Used — Menos Recentemente Usado)**!
+ * - `GetSprite()` devolve o sprite já decodificado na RAM; se ainda não estiver no cache, carrega
+ *   sob demanda do disco (`SpriteFile`).
+ * - Quando o cache atinge o limite (`_sprite_cache_size`), os sprites que não são desenhados há mais
+ *   tempo são removidos para abrir espaço (`IncreaseSpriteLRU()`, chamado no `GameLoop()` da Etapa 1!).
+ * - `std::unique_ptr<std::byte[]>` em `UniquePtrSpriteAllocator`: `std::byte` (C++17) representa
+ *   bytes brutos de memória sem confusão com texto (`char`) ou números inteiros (`uint8_t`).
+ */
 #ifndef SPRITECACHE_H
 #define SPRITECACHE_H
 

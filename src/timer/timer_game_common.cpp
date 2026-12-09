@@ -15,6 +15,14 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - TABELAS LOOKUP CONSTEXPR E EMPACOTAMENTO DE BITS]
+ * Para converter rapidamente "dia do ano (0..365)" em "(mês, dia)", o OpenTTD evita laços
+ * em tempo de execução usando a tabela `static constexpr` abaixo, avaliada na compilação.
+ * A macro local `M(a, b)` empacota mês (`a`, 0..11) e dia (`b`, 1..31) em um único `uint16_t`:
+ * desloca o mês 5 bits à esquerda (`a << 5`) e combina os 5 bits baixos do dia (`| b`).
+ * Depois, `CalendarConvertDateToYMD` extrai mês com `x >> 5` e dia com `x & 0x1F` em O(1).
+ * Logo após preencher a tabela, `#undef M` remove a macro para não poluir o restante do arquivo.
+ */
 #define M(a, b) ((a << 5) | b)
 static constexpr uint16_t _month_date_from_year_day[] = {
 	M(0, 1), M(0, 2), M(0, 3), M(0, 4), M(0, 5), M(0, 6), M(0, 7), M(0, 8), M(0, 9), M(0, 10), M(0, 11), M(0, 12), M(0, 13), M(0, 14), M(0, 15), M(0, 16), M(0, 17), M(0, 18), M(0, 19), M(0, 20), M(0, 21), M(0, 22), M(0, 23), M(0, 24), M(0, 25), M(0, 26), M(0, 27), M(0, 28), M(0, 29), M(0, 30), M(0, 31),
@@ -127,6 +135,14 @@ template <class T>
 	return DateAtStartOfYear(year) + days;
 }
 
+/* [ESTUDO - TEMPLATES EM ARQUIVOS .CPP E INSTANCIAÇÃO EXPLÍCITA]
+ * `CalendarConvertDateToYMD` e `CalendarConvertYMDToDate` são funções template parametrizadas
+ * por `T` (onde `typename TimerGame<T>::...` avisa o compilador de que `YearMonthDay` e `Date`
+ * são tipos dependentes de `T`). Em geral, templates vivem em headers `.hpp`, mas quando o
+ * conjunto de tipos possíveis é fechado e conhecido — aqui apenas `Calendar` e `Economy` —
+ * podemos manter o corpo no `.cpp` e usar instanciação explícita (`template ...;`) abaixo.
+ * Isso força o compilador a gerar exatamente essas duas versões e acelera a compilação do projeto.
+ */
 /* Create instances of the two template variants that we have.
  * This is needed, as this templated functions are not in a header-file. */
 template TimerGame<struct Calendar>::YearMonthDay TimerGame<struct Calendar>::CalendarConvertDateToYMD(Date date);

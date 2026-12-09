@@ -13,6 +13,17 @@
 #include "script_list.hpp"
 #include "script_vehicle.hpp"
 
+/* [ESTUDO - LISTA ESPECIALIZADA DE MODELOS DE VEÍCULOS]
+ * Assim como outras classes de @ingroup ScriptList, ScriptEngineList herda de
+ * ScriptList e delega toda a lógica de filtragem, valoração (Valuate) e
+ * ordenação à classe base, especializando apenas o construtor de preenchimento.
+ *
+ * Na prática de AIs em Squirrel, esta classe costuma ser o ponto de partida
+ * para seleção automática de frota: o script instancia ScriptEngineList com um
+ * ScriptVehicle::VehicleType e então aplica métodos de ScriptEngine como
+ * valuators (velocidade, potência, capacidade, custo) para ranquear candidatos.
+ */
+
 /**
  * Create a list of engines based on a vehicle type.
  * @api ai game

@@ -17,6 +17,21 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - POOL DE OBJETOS E POSSE COMPARTILHADA EM PARADAS DRIVE-THROUGH]
+ * RoadStop representa pontos de onibus e estacoes de carga rodoviarias.
+ * Arquitetura e padroes de C++ presentes neste arquivo:
+ * - Object Pool (RoadStopPool + INSTANTIATE_POOL_METHODS): aloca paradas em
+ *   blocos contiguos indexaveis, evitando fragmentacao de heap e facilitando
+ *   salvamento/carregamento deterministico do estado do jogo.
+ * - Posse manual com no-mestre ("RoadStopStatusFlag::BaseEntry"): paradas
+ *   drive-through adjacentes compartilham o mesmo ponteiro "Entries *" para
+ *   controlar filas leste/oeste, mas apenas o tile mais ao norte e dono do
+ *   recurso e o libera com "delete" no destrutor ~RoadStop() ou em remocoes.
+ * - Reconstrucao sob demanda ("Rebuild"): ao dividir uma parada longa ao meio
+ *   em ClearDriveThrough(), o codigo recalcula a ocupacao do zero em vez de
+ *   manter listas de veiculos a cada tick, trocando trabalho raro por simplicidade.
+ */
+
 /** The pool of roadstops. */
 RoadStopPool _roadstop_pool("RoadStop");
 INSTANTIATE_POOL_METHODS(RoadStop)

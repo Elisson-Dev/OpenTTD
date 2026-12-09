@@ -16,6 +16,20 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - SERIALIZAÇÃO DE SUB-STRUCTS E AMPLIAÇÃO DE TIPOS POR VERSÃO (CHUNK SUBS)]
+ * Subsídios econômicos (`Subsidy`) conectam uma origem e um destino para incentivar
+ * rotas de carga; este módulo implementa sua persistência completa no chunk `SUBS`:
+ * - `_subsidies_desc` evidencia que `SLE_OBJECT_ADDRESS` funciona também com campos
+ *   aninhados de sub-estruturas (`src.type`, `src.id`, `dst.type`, `dst.id`), preservando
+ *   a composição limpa em memória sem achatação artificial na classe `Subsidy`.
+ * - O esquema acomoda duas evoluções de largura inteira sem quebrar saves antigos:
+ *   `remaining` cresceu de `U8` para `U16` (`CustomSubsidyDuration`) e `src`/`dst`
+ *   de `U8` para `U16` (`BigMap`), além de novos campos (`awarded`, `src_type`, `dst_type`).
+ * - `SUBSChunkHandler` (`ChunkType::Table`) exemplifica o padrão mínimo idiomático de
+ *   um pool tabular: `SlTableHeader` + `Subsidy::Iterate()` em `Save()`, e
+ *   `SlCompatTableHeader` + `Subsidy::CreateAtIndex(SubsidyID(index))` em `Load()`.
+ */
+
 static const SaveLoad _subsidies_desc[] = {
 	SaveLoad::Variable<VarFileType::U8>("cargo_type", SLE_OBJECT_ADDRESS(Subsidy, cargo_type)),
 	SaveLoad::Variable<VarFileType::U8>("remaining", SLE_OBJECT_ADDRESS(Subsidy, remaining), SaveLoadVersion::MinVersion, SaveLoadVersion::CustomSubsidyDuration),

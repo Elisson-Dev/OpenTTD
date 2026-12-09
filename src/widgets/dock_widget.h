@@ -10,6 +10,16 @@
 #ifndef WIDGETS_DOCK_WIDGET_H
 #define WIDGETS_DOCK_WIDGET_H
 
+/* [ESTUDO - FAMILIA DE JANELAS HIDROVIARIAS E HIERARQUIA TOOLBAR + SUBJANELAS]
+ * Este cabecalho consolida os contratos de widgets de toda a familia de construcao
+ * hidroviaria: a barra principal (#BuildDocksToolbarWindow, com botoes de canal,
+ * eclusa, demolicao, deposito, doca, boia, rio no editor e aqueduto) e suas
+ * sub-janelas auxiliares de orientacao de deposito (#BuildDocksDepotWindow) e
+ * destaque de area de cobertura da doca (#BuildDocksStationWindow).
+ * Cada enum especifica ": WidgetID" como tipo subjacente e adota um prefixo unico
+ * (WID_BDD_, WID_BDSW_, WID_DT_) para prevenir colisoes de nomes no escopo global.
+ */
+
 /** Widgets of the #BuildDocksDepotWindow class. */
 enum BuildDockDepotWidgets : WidgetID {
 	WID_BDD_BACKGROUND, ///< Background of the window.

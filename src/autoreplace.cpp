@@ -17,6 +17,19 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - REGRAS DE AUTOSUBSTITUICAO E ALGORITMOS C++20 RANGES]
+ * Este arquivo gerencia as listas ordenadas (`EngineRenewList`) que mapeiam um
+ * modelo antigo (`from`) para um novo (`to`) por grupo ou empresa.
+ * Repare no uso de algoritmos de C++20 Ranges: `std::ranges::find_if` e
+ * `std::ranges::lower_bound(erl, engine, std::less{}, &EngineRenew::from)`.
+ * O ponteiro-para-membro `&EngineRenew::from` atua como "projection", permitindo
+ * busca binaria diretamente pelo campo `from` sem escrever um comparador manual,
+ * e `erl.emplace(it, ...)` constroi o novo registro no local exato da ordenacao.
+ * A sobrecarga de `GetEngineRenew` sobe a hierarquia de grupos (`g->parent`)
+ * respeitando `GroupFlag::ReplaceProtection` ate cair nas listas da empresa,
+ * enquanto `Add/RemoveEngineReplacement` seguem o padrao de teste e execucao
+ * controlado por `DoCommandFlag::Execute`.
+ */
 /**
  * Search within a single engine renew list for an engine to renew.
  * @param erl The engine renew list.

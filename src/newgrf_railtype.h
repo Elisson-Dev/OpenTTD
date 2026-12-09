@@ -14,6 +14,18 @@
 #include "newgrf_commons.h"
 #include "newgrf_spritegroup.h"
 
+/* [ESTUDO - RESOLVEDOR DE ESCOPO UNICO E INTERFACE DE TRADUCAO FERROVIARIA]
+ * Este cabecalho declara o subsistema NewGRF para tipos de trilho (RailTypes):
+ * - RailTypeScopeResolver encapsula o tile, o contexto de desenho (TileContext,
+ *   como trilho normal, metade superior ou sobre ponte) e a especificacao imutavel
+ *   const RailTypeInfo*.
+ * - RailTypeResolverObject demonstra o padrao minimo de ResolverObject com apenas
+ *   escopo Self (sem escopo Parent), delegando demais escopos a classe base.
+ * - As funcoes livres oferecem a ponte entre o renderizador de mapa/GUI
+ *   (GetCustomRailSprite, GetCustomSignalSprite) e a tabela bidirecional de
+ *   labels ferroviarios (GetRailTypeTranslation, ConvertRailTypes).
+ */
+
 /** Resolver for the railtype scope. */
 struct RailTypeScopeResolver : public ScopeResolver {
 	TileIndex tile;      ///< Tracktile. For track on a bridge this is the southern bridgehead.

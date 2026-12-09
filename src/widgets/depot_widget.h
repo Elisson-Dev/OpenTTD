@@ -10,6 +10,17 @@
 #ifndef WIDGETS_DEPOT_WIDGET_H
 #define WIDGETS_DEPOT_WIDGET_H
 
+/* [ESTUDO - WIDGETS SELETORES (WID_D_SHOW_*) E ADAPTACAO MULTI-MODAL EM DEPOSITOS]
+ * DepotWidgets mapeia todos os controles de #DepotWindow, uma unica classe que
+ * atende depositos de trens, rodoviarios, navios e hangares de aeronaves.
+ * Observe o padrao recorrente de pares "seletor + controle" neste enum:
+ * WID_D_SHOW_SELL_CHAIN / WID_D_SELL_CHAIN, WID_D_SHOW_H_SCROLL / WID_D_H_SCROLL
+ * e WID_D_SHOW_RENAME / WID_D_RENAME. Os IDs *_SHOW_* representam containers
+ * NWID_SELECTION que exibem ou ocultam dinamicamente seus filhos (por exemplo,
+ * venda de composicao inteira e rolagem horizontal existem apenas para trens),
+ * evitando duplicacao de classes de janela entre modos de transporte.
+ */
+
 /** Widgets of the #DepotWindow class. */
 enum DepotWidgets : WidgetID {
 	WID_D_CAPTION,         ///< Caption of window.

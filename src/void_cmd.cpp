@@ -18,6 +18,18 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - TILES DE BORDA (VOID), DESIGNATED INITIALIZERS (C++20) E LAMBDAS]
+ * Implementa o comportamento dos tiles fora da area jogavel do mapa (TileType::Void), que exibem
+ * agua infinita ou vazio preto conforme a configuracao freeform_edges.
+ * - Polimorfismo por tabela de despacho (TileTypeProcs): em vez de heranca virtual por tile (que
+ *   gastaria memoria por vptr em milhoes de tiles), o OpenTTD registra funcoes por tipo de tile.
+ * - Recursos de C++17 e C++20: usa designated initializers ('.draw_tile_proc = ...') para preencher
+ *   apenas os callbacks relevantes deixando o resto nulo, lambdas sem captura convertidas direto
+ *   em ponteiros de funcao (retornando STR_ERROR_OFF_EDGE_OF_MAP) e structured bindings
+ *   ('auto [tileh, z]') para desempacotar inclinacao e altura fora do mapa.
+ * - Integracao com agua: TileLoop_Void delega para TileLoop_Water, inundando bordas quando aplicavel.
+ */
+
 /** @copydoc DrawTileProc */
 static void DrawTile_Void(TileInfo *ti)
 {

@@ -7,6 +7,18 @@
 
 /** @file timer_game_economy.h Definition of the game-economy-timer. */
 
+/*
+ * [ESTUDO - ARQUITETURA DE SIMULAÇÃO: Relógio de Economia (`TimerGameEconomy`)]
+ * O relógio de **Economia** governa o ritmo constante dos negócios — produção
+ * de indústrias, crescimento de cidades, manutenção/idade de veículos, juros,
+ * envelhecimento de carga e datas de `join_date` do LinkGraph (Etapa 10!).
+ *
+ * Quando o jogador ativa o modo *Wallclock* (tempo em minutos reais em vez de
+ * anos de calendário), um "mês econômico" tem exatamente `DAYS_IN_ECONOMY_MONTH = 30`
+ * dias e um "ano econômico" tem `DAYS_IN_ECONOMY_YEAR = 360` dias — facilitando
+ * balancear finanças independente do ritmo do calendário!
+ */
+
 #ifndef TIMER_GAME_ECONOMY_H
 #define TIMER_GAME_ECONOMY_H
 

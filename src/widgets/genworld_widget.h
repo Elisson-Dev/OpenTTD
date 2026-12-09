@@ -10,6 +10,21 @@
 #ifndef WIDGETS_GENWORLD_WIDGET_H
 #define WIDGETS_GENWORLD_WIDGET_H
 
+/* [ESTUDO - CONVENCOES DE NOMENCLATURA E WIDGETS DE GERACAO DE MUNDO]
+ * Este arquivo centraliza os IDs de widgets das tres janelas do fluxo de criacao
+ * de mapas: `GenerateLandscapeWindow` (novo jogo/heightmap), `CreateScenarioWindow`
+ * (editor de cenarios) e `GenerateProgressWindow` (barra de progresso e cancelamento).
+ *
+ * Observe dois padroes importantes de C++ e GUI usados aqui:
+ * 1) Prefixo unico por enum (`WID_GL_`, `WID_CS_`, `WID_GP_`): como estes sao
+ *    enums sem escopo (`enum` tradicional, nao `enum class`), seus nomes entram
+ *    no escopo global. O prefixo evita colisoes de nomes mantendo conversao
+ *    implicita para `WidgetID` ao indexar arrays e vetores de widgets da janela.
+ * 2) Widgets de selecao dinamica (`WID_GL_CLIMATE_SEL_LABEL` / `_SELECTOR`):
+ *    no OpenTTD, containers `NWID_SELECTION` alternam em tempo de execucao qual
+ *    controle aparece (ex.: cobertura de neve no clima Artico vs. deserto no Tropical).
+ */
+
 /** Widgets of the #GenerateLandscapeWindow class. */
 enum GenerateLandscapeWidgets : WidgetID {
 	WID_GL_TEMPERATE,                   ///< Button with icon "Temperate".

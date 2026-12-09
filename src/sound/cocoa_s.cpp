@@ -22,6 +22,22 @@
 #include "../mixer.h"
 #include "cocoa_s.h"
 
+/* [ESTUDO - COREAUDIO NO MACOS: CALLBACK EM TEMPO REAL E C++20 ENDIANNESS]
+ * Papel arquitetural: implementa o driver de som nativo para macOS usando a API
+ * CoreAudio/AudioUnit, conectando o mixer do OpenTTD ao hardware de saida HAL.
+ * - Isolamento de nomes via pre-processador: `#define Rect OTTDRect` e `#undef`
+ *   contornam colisoes de identificadores entre tipos do OpenTTD e headers do
+ *   sistema Apple (`AudioUnit.h`).
+ * - Arquitetura orientada a callback: o CoreAudio invoca `audioCallback` em uma
+ *   thread de audio quando precisa de amostras; `mDataByteSize / 4` converte
+ *   bytes em frames (2 canais estereo x 2 bytes por amostra de 16 bits = 4 B).
+ * - C++17/20 em tempo de compilacao: `if constexpr (std::endian::native ==
+ *   std::endian::big)` seleciona a flag Big-Endian sem gerar codigo morto nem
+ *   custo em tempo de execucao em arquiteturas Little-Endian.
+ * - Tratamento de erros: cada passo da API CoreAudio valida `noErr` e retorna
+ *   mensagens estaticas via `std::optional<std::string_view>`.
+ */
+
 #define Rect        OTTDRect
 #define Point       OTTDPoint
 #include <AudioUnit/AudioUnit.h>

@@ -12,6 +12,22 @@
 
 #include "vehicle_type.h"
 
+/* [ESTUDO - VEÍCULOS DE EFEITO E FÁBRICAS DE PARTÍCULAS]
+ * Este cabeçalho segue a convenção *_func.h do OpenTTD: declara apenas a
+ * interface funcional (separada de *_type.h) para reduzir dependências de
+ * compilação entre módulos.
+ *
+ * - enum com tipo subjacente fixo (`: uint8_t`): introduzido no C++11, garante
+ *   tamanho exato de 1 byte na memória e estabilidade na serialização de
+ *   savegames, encerrando com o sentinela `EV_END` para validação de limites.
+ * - Padrão Factory Function: `CreateEffectVehicle*` instancia efeitos visuais
+ *   (fumaça, faíscas, explosões, bolhas) como entidades `EffectVehicle` no
+ *   mesmo pool de veículos, reaproveitando o loop de simulação e o desenho em
+ *   profundidade da viewport sem criar um motor de partículas separado.
+ * - `const Vehicle *v` em `CreateEffectVehicleRel`: sinaliza que o veículo de
+ *   referência é apenas consultado (const-correctness) para calcular posição.
+ */
+
 /** Effect vehicle types */
 enum EffectVehicleType : uint8_t {
 	EV_CHIMNEY_SMOKE            =  0, ///< Smoke of power plant (industry).

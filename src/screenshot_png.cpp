@@ -25,6 +25,21 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - INTEROP COM BIBLIOTECA C (LIBPNG), SETJMP E C++20 ENDIAN]
+ * Implementa o provedor padrao de screenshots (prioridade 0, formato PNG),
+ * exemplificando como integrar uma biblioteca C madura (libpng) em C++ moderno.
+ * Conceitos de C/C++ e arquitetura em destaque:
+ * - Tratamento de erros via "setjmp(png_jmpbuf(png_ptr))" / "longjmp":
+ *   mecanismo classico de C exigido pela libpng em callbacks estaticos
+ *   ("PNGAPI png_my_error"), exigindo cuidado com RAII (o FileHandle e buffers
+ *   alocados apos setjmp nao podem vazar; png_destroy_write_struct limpa a lib).
+ * - "if constexpr (std::endian::native == std::endian::little)" (C++20):
+ *   seleciona em tempo de compilacao a ordem dos canais BGR/filler sem custo
+ *   em execucao nem macros de preprocessador.
+ * - "const_cast<char *>": ponte pontual para a API C "png_text_struct" ao
+ *   embutir metadados zTXt (versao, NewGRFs e empresas) formatados com fmt::join.
+ */
+
 class ScreenshotProvider_Png : public ScreenshotProvider {
 public:
 	ScreenshotProvider_Png() : ScreenshotProvider("png", "PNG", 0) {}

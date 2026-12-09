@@ -12,6 +12,16 @@
 
 #include "script_list.hpp"
 
+/* [ESTUDO - COMPILACAO CONDICIONAL PARA DOCUMENTACAO VS BINDING REAL]
+ * ScriptSubsidyList ilustra um padrao recorrente na camada Squirrel do OpenTTD:
+ * o uso de #ifdef DOXYGEN_API para separar a assinatura logica vista pelo usuario
+ * de script (construtor padrao ou variadico com funcao de filtro) da assinatura
+ * C++ real (#else), que recebe diretamente o handle HSQUIRRELVM vm.
+ * Como Squirrel e dinamicamente tipado e suporta argumentos variadicos na pilha,
+ * o construtor C++ le os parametros em tempo de execucao via API C do Squirrel,
+ * enquanto o bloco DOXYGEN_API gera documentacao fiel para autores de scripts.
+ */
+
 /**
  * Creates a list of all current subsidies.
  * @api ai game

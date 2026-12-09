@@ -18,6 +18,20 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - DESPACHO POR TABELA (TABLE-DRIVEN) E EFEITOS COMO VEICULOS]
+ * No OpenTTD, efeitos visuais animados no mapa (fumaça de chaminé/vapor/diesel, faíscas
+ * elétricas, explosões, escavadeira e bolhas) reutilizam a infraestrutura de `Vehicle`
+ * como `EffectVehicle` (`VehState::Unclickable`), herdando ordenação espacial e
+ * renderização de viewport sem criar um motor de partículas separado.
+ * Em vez de 12 subclasses com `virtual`, o arquivo usa o padrão *Table-Driven Dispatch*:
+ * a tabela `static const std::array<EffectProcs, EV_END> _effect_procs` associa cada
+ * `EffectVehicleType` aos ponteiros `init_proc`, `tick_proc` e `transparency`, permitindo
+ * despacho em O(1) em `EffectVehicle::Tick()` e `GetTransparencyOption()`.
+ * A cada tick, máscaras de bits (`v->progress & 7`, `& 0xF`) cadenciam subida em `z_pos`
+ * e troca de sprite; ao fim da sequência (`!IncrementSprite(...)`), o efeito se remove
+ * com `delete v; return false;`.
+ */
+
 
 /**
  * Increment the sprite unless it has reached the end of the animation.

@@ -7,6 +7,24 @@
 
 /** @file engine_base.h Base class for engines. */
 
+/*
+ * [ESTUDO - `Engine`: Curva de Confiabilidade, `std::variant` e Mapeamento NewGRF]
+ * A classe `Engine` vive no pool `_engine_pool` e guarda o ciclo de vida de cada
+ * modelo disponível no jogo — incluindo sua **curva de confiabilidade em 3 fases**
+ * (`duration_phase_1`: estreia subindo até o pico; `phase_2`: maturidade;
+ * `phase_3`: envelhecimento) e ofertas de prévia exclusiva (`preview_company`).
+ *
+ * Destaques didáticos de C++17/20 neste arquivo:
+ * 1. **União Tipada (`std::variant`) no lugar de herança**: em vez de criar 4
+ *    subclasses de `Engine`, os dados específicos ficam em `std::variant<..., RailVehicleInfo, ...> vehicle_info`,
+ *    lidos com segurança via `VehInfo<T>()` (`std::get<T>`);
+ * 2. **Iterador Filtrado de Pool (`Engine::IterateType`)**: permite percorrer
+ *    apenas os modelos de um `VehicleType` específico usando o functor `EngineTypeFilter`;
+ * 3. **Chave Composta de 64 bits (`EngineIDMapping::Key`)**: combina `GrfID` (32
+ *    bits altos) + `internal_id` (32 bits baixos) em um único `uint64_t` para
+ *    ordenação e busca rápida em `EngineOverrideManager` via *Projection*!
+ */
+
 #ifndef ENGINE_BASE_H
 #define ENGINE_BASE_H
 

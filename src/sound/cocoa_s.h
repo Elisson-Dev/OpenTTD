@@ -12,6 +12,19 @@
 
 #include "sound_driver.hpp"
 
+/* [ESTUDO - CONTRATO DO DRIVER COCOA E PRIORIDADE NA FABRICA]
+ * Papel arquitetural: expoe a interface do driver de audio nativo do macOS e
+ * sua fabrica para o gerenciador generico de drivers do OpenTTD.
+ * - Ausencia de `MainLoop()`: diferentemente do driver Allegro, `SoundDriver_Cocoa`
+ *   nao sobrescreve `MainLoop()` porque o CoreAudio puxa amostras via callback
+ *   assincrono, dispensando polling no laco principal do jogo.
+ * - Prioridade de selecao: `DriverFactoryBase(..., 10, ...)` atribui prioridade
+ *   alta (10), fazendo o OpenTTD preferir o backend nativo no macOS antes de
+ *   alternativas portaveis de menor prioridade.
+ * - C++ moderno: combina `override`, `std::optional<std::string_view>`,
+ *   `std::string_view` sem copia e `std::make_unique` para ownership seguro.
+ */
+
 class SoundDriver_Cocoa : public SoundDriver {
 public:
 	std::optional<std::string_view> Start(const StringList &param) override;

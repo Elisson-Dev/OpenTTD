@@ -10,6 +10,18 @@
 #ifndef SURVEY_H
 #define SURVEY_H
 
+/*
+ * [ESTUDO - COMPOSICAO MODULAR DE TELEMETRIA JSON E ABSTRACAO EM TEMPO DE LINK]
+ * Tanto o `CrashLog` (ao travar) quanto a pesquisa anonima opt-in do jogo
+ * reutilizam estas funcoes independentes (`SurveyCompanies`, `SurveyCompiler`,
+ * `SurveyGrfs`, `SurveySettings`, etc.), cada uma preenchendo sua propria secao
+ * dentro do mesmo objeto `nlohmann::json &survey` passado por referencia.
+ *
+ * Repare no comentario de `SurveyOS`: a declaracao no `.h` e unica, mas a
+ * implementacao e escolhida pelo sistema de build (CMake) conforme o sistema
+ * operacional alvo (`os/unix/survey_unix.cpp`, `os/windows/survey_win.cpp`,
+ * `os/macosx/survey_osx.cpp`) — polimorfismo em tempo de compilacao/linkagem!
+ */
 #include "3rdparty/nlohmann/json.hpp"
 
 std::string SurveyMemoryToText(uint64_t memory);

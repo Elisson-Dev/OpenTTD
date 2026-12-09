@@ -10,6 +10,19 @@
 #ifndef DIRECTION_TYPE_H
 #define DIRECTION_TYPE_H
 
+/*
+ * [ESTUDO - SISTEMA DE DIRECOES 2.5D: 8 DIRECOES, 4 BORDAS E 2 EIXOS]
+ * O OpenTTD diferencia tres niveis de orientacao para evitar bugs de logica:
+ * 1. `Direction` (8 valores, 0..7): direcoes de movimento de veiculos na tela
+ *    (N, NE, E, SE, S, SW, W, NW), variando de 45 em 45 graus no sentido horario.
+ * 2. `DiagDirection` (4 valores, 0..3): as 4 bordas de um tile isometrico
+ *    (NE, SE, SW, NW) usadas para conectar tiles vizinhos.
+ * 3. `Axis` (2 valores, X e Y): o eixo principal de estradas, trilhos, pontes
+ *    e tuneis (X vai de NE a SW; Y vai de NW a SE).
+ *
+ * Alem disso, `DirDiff` e `DiagDirDiff` representam rotacoes relativas (ex.:
+ * virar 45 ou 90 graus) usando aritmetica modular!
+ */
 #include "core/enum_type.hpp"
 
 /**
@@ -48,6 +61,13 @@ static constexpr Directions DIRECTIONS_ALL{Direction::N, Direction::NE, Directio
 template <typename T>
 using DirectionIndexArray = EnumIndexArray<T, Direction, Direction::End>;
 
+/*
+ * [ESTUDO - ROTACOES COM ARITMETICA MODULAR (MOD 8)]
+ * Repare nos valores de `DirDiff`: girar 45 graus a esquerda vale `7` (e nao -1),
+ * porque `(dir + 7) % 8` equivale matematicamente a `(dir - 1) mod 8` sem nunca
+ * gerar numeros negativos! Do mesmo modo, `Right45 (1) + Left45 (7) = 8`, que
+ * modulo 8 resulta em `0` (`DirDiff::Same`).
+ */
 /**
  * Enumeration for the difference between two directions.
  *

@@ -14,6 +14,17 @@
 #include "strings_type.h"
 #include "table/control_codes.h"
 
+/* [ESTUDO - TEXTOS E PILHA DE STRINGS NEWGRF]
+ * Declara a API do gerenciador de textos da Action 04 (strings definidas por NewGRFs):
+ * cadastro de traduções, tradução de códigos de controle herdados do TTDPatch e
+ * formatação usando a "text stack" (pilha de parâmetros em registradores de 32 bits).
+ * Em C++17/20, destaca-se a API sem cópias desnecessárias: std::string_view para
+ * receber e retornar fatias de texto, std::optional<std::string_view> para buscas
+ * que podem falhar sem recorrer a ponteiros nulos, e std::span<const int32_t> (C++20)
+ * para passar a pilha de parâmetros de forma segura e independente do contêiner.
+ * A sobrecarga de funções (como AddGRFTextToList) adapta a mesma operação a listas
+ * diretas (GRFTextList) ou compartilhadas via ponteiro inteligente (GRFTextWrapper).
+ */
 StringID AddGRFString(GrfID grfid, GRFStringID stringid, uint8_t langid, bool new_scheme, bool allow_newlines, std::string_view text_to_add, StringID def_string);
 StringID GetGRFStringID(GrfID grfid, GRFStringID stringid);
 std::optional<std::string_view> GetGRFStringFromGRFText(const GRFTextList &text_list);

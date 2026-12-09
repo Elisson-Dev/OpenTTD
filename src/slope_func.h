@@ -15,6 +15,20 @@
 #include "direction_type.h"
 #include "tile_type.h"
 
+/* [ESTUDO - OPERACOES BITWISE, CONSTEXPR E GEOMETRIA DE TERRENO ISOMETRICO]
+ * Este cabecalho header-only fornece utilitarios rapidos para inspecionar e transformar
+ * inclinacoes de tiles (`Slope`), cuja representacao compacta usa bits para codificar os
+ * 4 cantos elevados (`W`, `S`, `E`, `N`), inclinacoes ingremes e fundacoes de meio-tile.
+ *
+ * Conceitos de C++ de alto desempenho aplicados:
+ * - Manipulacao bit a bit (`&`, `~`, `^`, `1 << to_underlying(corner)`): extrai flags,
+ *   remove mascaras e calcula o complemento de uma rampa em instrucoes unicas de CPU.
+ * - `static constexpr` e `inline`: permitem avaliacao em tempo de compilacao e eliminam
+ *   o overhead de chamada de funcao em loops criticos de renderizacao e pathfinding.
+ * - Contratos defensivos (`assert(...)` e `NOT_REACHED()`): validam pre-condicoes em
+ *   builds de debug sem penalizar builds de producao.
+ */
+
 /**
  * Rangecheck for Corner enumeration.
  *

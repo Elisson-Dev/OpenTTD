@@ -7,6 +7,15 @@
 
 /** @file cargopacket_sl.cpp Code handling saving and loading of cargo packets. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO: SERIALIZANDO UM POOL INTEIRO DE ENTIDADES]
+ * Este arquivo conecta diretamente o sistema de `Pool` (Etapa 1), `CargoPacket` (Etapa 3)
+ * e o motor de Save/Load (Etapa 6) em 3 partes muito claras:
+ * 1. `CargoPacket::AfterLoad()`: migra dados de saves antigos e reconstrói caches `NOSAVE` na RAM.
+ * 2. `GetCargoPacketDesc()`: tabela declarativa descrevendo cada campo e sua evolução de versão.
+ * 3. `CAPAChunkHandler`: salva todos os itens vivos do pool e os recria nos mesmos índices ao carregar!
+ */
+
 #include "../stdafx.h"
 
 #include "saveload.h"
@@ -117,6 +126,16 @@
 #endif /* WITH_ASSERT */
 }
 
+/*
+ * [ESTUDO - EVOLUÇÃO DE CAMPOS AO LONGO DAS VERSÕES NA TABELA `SaveLoad`]
+ * Olhe as 3 linhas de `periods_in_transit` abaixo para ver o versionamento em ação:
+ * - Saves antigos (< `MoreCargoAge`): campo chamado `"days_in_transit"`, salvo em 8 bits (`U8`).
+ * - Saves intermediários: ainda chamado `"days_in_transit"`, expandido para 16 bits (`U16`).
+ * - Saves novos (>= `PeriodsInTransitRename`): renomeado para `"periods_in_transit"` (`U16`).
+ * Com uma única tabela, o OpenTTD abre saves de todas essas eras e grava sempre no formato mais novo!
+ * Nota: `GetCargoPacketDesc()` é `friend` de `CargoPacket` (em `cargopacket.h`) justamente para poder
+ * acessar os atributos `private` via `SLE_OBJECT_ADDRESS(CargoPacket, ...)`.
+ */
 /**
  * Wrapper function to get the CargoPacket's internal structure while
  * some of the variables itself are private.
@@ -142,6 +161,16 @@ SaveLoadTable GetCargoPacketDesc()
 	return _cargopacket_desc;
 }
 
+/*
+ * [ESTUDO - SALVANDO E RECRIANDO UM POOL COM `CreateAtIndex` (`CAPAChunkHandler`)]
+ * Lembra do método `PoolItem::CreateAtIndex(index)` em `src/core/pool_type.hpp` (Etapa 1)?
+ * É AQUI que ele é usado!
+ * - `Save()`: percorre todos os pacotes vivos (`CargoPacket::Iterate()`), grava seu índice original
+ *   (`SlSetArrayIndex(cp->index)`) e serializa seus campos com `SlObject(...)`.
+ * - `Load()`: lê cada índice gravado (`while ((index = SlIterateArray()) != -1)`), recria o pacote
+ *   EXATAMENTE naquela mesma posição do pool (`CreateAtIndex`) e preenche seus campos com `SlObject`!
+ * Manter os mesmos índices garante que todas as referências (`SLRefType::CargoPacket`) continuem válidas!
+ */
 struct CAPAChunkHandler : ChunkHandler {
 	CAPAChunkHandler() : ChunkHandler("CAPA", ChunkType::Table) {}
 

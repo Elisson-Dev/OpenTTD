@@ -15,6 +15,19 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - LISTA DE SERVIDORES: RANGES COM PROJECAO E ERASE-REMOVE]
+ * Gerencia a colecao em memoria dos servidores multijogador conhecidos pelo cliente
+ * (_network_game_list) e reavalia compatibilidade de NewGRFs apos reescaneamento.
+ * - Posse com estabilidade de endereco: std::vector<std::unique_ptr<NetworkGame>>
+ *   libera memoria automaticamente ao remover itens e garante que ponteiros NetworkGame *
+ *   guardados pela UI nao sejam invalidados quando o vetor realoca sua capacidade.
+ * - C++20 std::ranges::find com projecao (&NetworkGame::connection_string): busca
+ *   diretamente por um membro interno atraves do std::unique_ptr sem escrever lambda.
+ * - Idioma Erase-Remove: NetworkGameListRemoveExpired() combina std::remove_if e
+ *   vector::erase para podar servidores obsoletos por versao (_network_game_list_version),
+ *   notificando a interface com UpdateNetworkGameWindow() e InvalidateWindowClassesData().
+ */
+
 std::vector<std::unique_ptr<NetworkGame>> _network_game_list; ///< Game list of this client.
 int _network_game_list_version = 0; ///< Current version of all items in the list.
 

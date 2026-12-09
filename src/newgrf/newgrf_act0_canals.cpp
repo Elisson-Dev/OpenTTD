@@ -14,6 +14,19 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - ACTION 0 DE CANAIS E TIPAGEM FORTE COM ENUMS]
+ * Este modulo compacto trata a Action 0x00 do NewGRF para recursos hidricos
+ * (canais, eclusas, diques e rios), gravando configuracoes locais no arquivo
+ * GRF atual (_cur_gps.grffile->canal_local_properties).
+ * - Conversao segura de enum class: to_underlying(CanalFeature::End) extrai o
+ *   valor inteiro subjacente para validar limites, enquanto static_cast<CanalFeature>
+ *   converte o indice numerico para a chave tipada do container.
+ * - Mascaras fortemente tipadas: CanalCallbackMasks e CanalFeatureFlags encapsulam
+ *   os bytes lidos via ByteReader, impedindo mistura acidental de bits entre campos.
+ * - Arquitetura desacoplada: a especializacao GrfChangeInfoHandler<GrfSpecFeature::Canals>
+ *   registra o handler na fase de ativacao sem precisar alterar o dispatcher central.
+ */
+
 /**
  * Define properties for water features
  * @param first Local ID of the first water feature.

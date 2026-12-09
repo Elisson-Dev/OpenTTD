@@ -13,6 +13,20 @@
 #include "core/bitmath_func.hpp"
 #include "map_func.h"
 
+/* [ESTUDO - EMPACOTAMENTO DE BITS EM TILES (GB/SB) E TO_UNDERLYING]
+ * O mapa do OpenTTD pode conter milhoes de tiles; por isso, cada tile guarda
+ * seus dados compactados em poucos bytes (m1..m8) usando campos de bits.
+ * Aqui, apenas 2 bits de t.m6() (posicoes 0 e 1) bastam para armazenar o estado
+ * de animacao de qualquer tile do mapa:
+ *
+ * - GB(t.m6(), 0, 2) extrai ("Get Bits") 2 bits a partir do bit 0 e converte
+ *   para o enum fortemente tipado AnimatedTileState via static_cast.
+ * - SB(t.m6(), 0, 2, to_underlying(state)) grava ("Set Bits") o valor inteiro
+ *   subjacente do enum class de volta nesses mesmos 2 bits sem afetar os
+ *   outros 6 bits de m6.
+ * - O estado intermediario Deleted (1) permite marcar remocoes adiadas com
+ *   seguranca enquanto o loop de tiles animados percorre a lista.
+ */
 /**
  * Animation state of a possibly-animated tile.
  */

@@ -10,6 +10,21 @@
 #ifndef VEHICLELIST_H
 #define VEHICLELIST_H
 
+/*
+ * [ESTUDO - TEMPLATE ABREVIADO COM CONCEPT C++20 (`ConvertibleThroughBase auto`)]
+ * `VehicleListIdentifier` descreve qualquer janela de lista de veiculos (da
+ * empresa, de uma estacao, de um deposito, de um grupo ou de ordens
+ * compartilhadas) usando um campo discriminador `type` + um `uint32_t index`.
+ *
+ * Destaques de C++20 neste arquivo:
+ * - `SetIndex(ConvertibleThroughBase auto index)` e o construtor equivalente:
+ *   esta e a sintaxe de "Abbreviated Function Template" do C++20! Em vez de
+ *   escrever `template <ConvertibleThroughBase T>`, basta colocar o concept
+ *   antes de `auto`. Assim, aceita qualquer ID forte (`CompanyID`, `StationID`,
+ *   `GroupID`, `VehicleID`) e extrai `.base()` automaticamente!
+ * - Os metodos `ToCompanyID()`, `ToStationID()`, etc. usam `assert` para
+ *   impedir interpretar o `index` com o tipo errado.
+ */
 #include "company_type.h"
 #include "group_type.h"
 #include "order_type.h"

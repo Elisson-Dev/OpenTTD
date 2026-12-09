@@ -16,6 +16,20 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - CONEXAO TCP ASSINCRONA, HAPPY EYEBALLS E RAII DE THREADS]
+ * Arquitetura: TCPConnecter e TCPServerConnecter estabelecem conexoes TCP sem
+ * travar o loop do jogo, suportando tanto enderecos diretos (DNS/IP) quanto
+ * codigos de convite via Game Coordinator (ServerAddressType::InviteCode).
+ * Redes e C++ moderno:
+ * - Algoritmo "Happy Eyeballs" em OnResolved(): intercala enderecos IPv6 e IPv4
+ *   usando std::deque para tentar conexoes em paralelo sem penalizar usuarios
+ *   com IPv6 lento ou quebrado; std::chrono::steady_clock mede intervalos monotonicos.
+ * - Resolucao DNS ocorre em thread dedicada (resolve_thread); o destrutor aplica
+ *   RAII fazendo join(), fechando sockets pendentes e liberando addrinfo (freeaddrinfo).
+ * - std::shared_ptr gerencia o ciclo de vida dos conectores ativos em TCPConnecter::connecters,
+ *   enquanto connect() nao-bloqueante trata IsConnectInProgress() sem erro fatal.
+ */
+
 /* static */ std::vector<std::shared_ptr<TCPConnecter>> TCPConnecter::connecters;
 
 /**

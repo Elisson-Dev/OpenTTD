@@ -12,6 +12,16 @@
 
 #include "window_type.h"
 
+/* [ESTUDO - HEADER DE INTERFACE MINIMA PARA A GUI DO CONSOLE]
+ * Este arquivo declara apenas os dois pontos de entrada externos da GUI do console:
+ * redimensionar a janela quando a resolucao muda (`IConsoleResize`) e alternar sua
+ * abertura/fechamento via atalho (`IConsoleSwitch`).
+ *
+ * Note que ele inclui somente `window_type.h` (que fornece a declaracao antecipada
+ * de `Window`), sem arrastar `window_gui.h` nem a classe `IConsoleWindow` — mantendo
+ * a definicao da janela encapsulada em `console_gui.cpp` e reduzindo recompilacoes.
+ */
+
 void IConsoleResize(Window *w);
 void IConsoleSwitch();
 

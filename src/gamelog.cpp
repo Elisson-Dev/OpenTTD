@@ -19,6 +19,23 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - AUDITORIA DE JOGO (GAMELOG), PIMPL E POLIMORFISMO DE LOGS]
+ * O Gamelog registra eventos críticos da vida de um savegame (troca de versão,
+ * cheats, alterações de NewGRF, bugs e saves de emergência) para diagnóstico
+ * de relatórios de bug e compatibilidade.
+ *
+ * - Idioma PIMPL concluído no `.cpp`: `Gamelog::Gamelog()` cria
+ *   `std::make_unique<GamelogInternalData>()` e `Gamelog::~Gamelog() = default;`
+ *   precisa estar aqui porque `std::unique_ptr` exige o tipo completo no ponto
+ *   em que o destrutor é instanciado.
+ * - Alocação preguiçosa (lazy): `StartAction` apenas marca `action_type`; uma
+ *   entrada só é alocada se ocorrer alguma mudança efetiva antes de `StopAction`.
+ * - Desacoplamento de saída e despacho dinâmico: `Gamelog::Print` recebe um
+ *   callback `std::function<void(const std::string &)>` (console, debug ou
+ *   crashlog) e chama `lc->FormatTo(output_iterator, ...)` polimorficamente
+ *   com `std::back_inserter` e `fmt::format_to` sobre `EnumIndexArray`.
+ */
+
 extern const SaveLoadVersion SAVEGAME_VERSION;  ///< current savegame version
 
 extern SavegameType _savegame_type; ///< type of savegame we are loading

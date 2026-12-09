@@ -14,6 +14,18 @@
 #include "script_basestation.hpp"
 #include "../../station_type.h"
 
+/* [ESTUDO - API DE ESTACOES, BITMASKS E CARGODIST]
+ * ScriptStation herda de ScriptBaseStation e funciona como fachada estatica
+ * (todos os metodos sao static) entre scripts Squirrel e as estacoes do motor.
+ * Em C++, o enum ErrorMessages usa deslocamento de bits (<<) para reservar
+ * faixas de codigos por categoria, enquanto StationType converte o conjunto
+ * tipado ::StationFacilities{...}.base() em mascaras inteiras combinaveis
+ * via operador OR binario (|) em STATION_ANY.
+ * As consultas GetCargoWaiting* e GetCargoPlanned* expoem o grafo de distribuicao
+ * de carga (CargoDist) por origem (from) e proximo salto (via), recebendo IDs
+ * fortemente tipados (StationID, TileIndex, CargoType) validados por pre-condicoes.
+ */
+
 /**
  * Class that handles all station related functions.
  * @api ai game

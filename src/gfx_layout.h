@@ -7,6 +7,21 @@
 
 /** @file gfx_layout.h Functions related to laying out the texts. */
 
+/*
+ * [ESTUDO - LAYOUT DE TEXTO COMPLEXO, `std::transform_reduce` E CACHE LRU]
+ * Desenhar texto internacional (com quebra de linha, mudança de cor no meio da
+ * frase via `colour_stack`, texto bidirecional Árabe/Hebraico e ligaduras via
+ * ICU/HarfBuzz) é uma operação cara para repetir 60 vezes por segundo!
+ *
+ * Este arquivo demonstra 3 técnicas avançadas de C++17/20:
+ * 1. **`std::transform_reduce` (C++17)**: abaixo em `std::hash<std::vector<T>>`,
+ *    combina os hashes de um vetor inteiro em estilo funcional (*map-reduce*);
+ * 2. **Hierarquia `ParagraphLayouter` -> `Line` -> `VisualRun`**: divide cada
+ *    parágrafo em linhas e trechos (*runs*) de mesma fonte/cor com `std::span`;
+ * 3. **`LRUCache` com Busca Sem Alocação (`LineCacheKey` vs `LineCacheQuery`)**:
+ *    veja a classe `Layouter` na metade inferior do arquivo!
+ */
+
 #ifndef GFX_LAYOUT_H
 #define GFX_LAYOUT_H
 
@@ -266,6 +281,19 @@ public:
 class Layouter : public std::vector<const ParagraphLayouter::Line *> {
 	std::string_view string; ///< Pointer to the original string.
 
+	/*
+	 * [ESTUDO - C++ MODERNO DE ALTA PERFORMANCE: Zero-Copy LRU + Deleter Customizado]
+	 * Observe dois truques de nível sênior dentro de `Layouter`:
+	 * 1. **Chave `std::string` vs Consulta `std::string_view`**: `LineCacheKey`
+	 *    guarda uma `std::string` dona da memória dentro do `LRUCache`, mas
+	 *    `LineCacheQuery` usa `std::string_view` + `using is_transparent = void;`
+	 *    em `LineCacheHash`/`LineCacheEqualTo` -> consultar o cache faz **ZERO
+	 *    alocações na heap**!
+	 * 2. **`std::unique_ptr<void, void(*)(void *)>` (`Buffer`)**: ponteiro
+	 *    inteligente *type-erased* com função *deleter* customizada! Permite que
+	 *    diferentes backends (UTF-16 do ICU ou UTF-32 do fallback) guardem seus
+	 *    buffers internos distintos em um único campo RAII seguro!
+	 */
 	/** Key into the linecache */
 	struct LineCacheKey {
 		FontState state_before;  ///< Font state at the beginning of the line.

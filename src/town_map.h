@@ -14,6 +14,14 @@
 #include "house.h"
 #include "timer/timer_game_calendar.h"
 
+/* [ESTUDO - COMPARTILHAMENTO DE CAMPOS ENTRE TIPOS DE TILE E BITFIELDS]
+ * town_map.h acessa tanto tiles de casas (TileType::House) quanto a associacao
+ * de estradas a cidades (GetTownIndex/SetTownIndex aceitam House ou Road que
+ * nao seja deposito, pois ambos guardam TownID em t.m2()).
+ * Note tambem o padrao "clean vs translated" em GetCleanHouseType e
+ * GetHouseType: m8 guarda o ID bruto de 12 bits (ate 4096 tipos), enquanto
+ * GetTranslatedHouseID resolve remapeamentos criados por NewGRFs.
+ */
 /**
  * Get the index of which town this house/street is attached to.
  * @param t the tile
@@ -192,6 +200,17 @@ inline void SetHouseCompleted(Tile t, bool status)
  *  different stages
  */
 
+/* [ESTUDO - REAPROVEITAMENTO TEMPORAL DE BYTES (UNION IMPLICITA EM M5)]
+ * Para economizar memoria por tile, t.m5() muda de significado ao longo do
+ * ciclo de vida de uma casa, funcionando como uma "union" controlada pelo bit
+ * IsHouseCompleted (bit 7 de m3):
+ * - Durante a construcao: bits 0..2 guardam o contador de ticks e bits 3..4 o
+ *   estagio visual. IncHouseConstructionTick usa AB(t.m5(), 0, 5, 1) (Add Bits
+ *   em 5 bits continuos), de modo que o estouro dos 3 bits inferiores carrega
+ *   automaticamente +1 para o estagio nos 2 bits superiores!
+ * - Apos concluida: o mesmo byte t.m5() e zerado (ResetHouseAge) e passa a
+ *   armazenar a idade do edificio em anos (saturada em 0xFF em IncrementHouseAge).
+ */
 /**
  * Gets the building stage of a house
  * Since the stage is used for determining what sprite to use,

@@ -13,6 +13,18 @@
 #include "misc/endian_buffer.hpp"
 #include "vehiclelist.h"
 
+/* [ESTUDO - SERIALIZACAO BINARIA DE IDENTIFICADORES DE LISTA VIA OPERADORES << E >>]
+ * Cabecalho dedicado a serializacao e desserializacao de VehicleListIdentifier para
+ * transporte em comandos de rede (como CmdSendVehicleToDepot e CmdMassStartStopVehicle).
+ * Do ponto de vista de C++ e arquitetura multiplayer:
+ * - Sobrecarga dos operadores inline de fluxo binario operator<< (template sobre o
+ *   container/iterador de escrita EndianBufferWriter<Tcont, Titer>) e operator>>
+ *   (EndianBufferReader), encadeando os campos na mesma ordem exata (type, vtype,
+ *   company, index) para garantir simetria total entre remetente e receptor.
+ * - Manter a serializacao em um header separado (*_cmd.h) evita que arquivos que so
+ *   usam VehicleListIdentifier na GUI precisem incluir a pilha de rede/endian_buffer.
+ */
+
 template <typename Tcont, typename Titer>
 inline EndianBufferWriter<Tcont, Titer> &operator <<(EndianBufferWriter<Tcont, Titer> &buffer, const VehicleListIdentifier &vli)
 {

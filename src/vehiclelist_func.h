@@ -13,6 +13,26 @@
 #include "order_base.h"
 #include "vehicle_base.h"
 
+/* [ESTUDO - FUNCOES DE ORDEM SUPERIOR COM TEMPLATES E OTIMIZACAO DE ORDENS]
+ * `FindVehiclesWithOrder` e uma funcao template de ordem superior: ela recebe
+ * tres "callables" genericos (tipicamente lambdas ou functors):
+ * - `veh_pred`: predicado que decide se um veiculo atende ao filtro;
+ * - `ord_pred`: predicado que testa cada ordem (`Order`) da lista;
+ * - `veh_func`: acao executada para cada veiculo aprovado.
+ *
+ * Por que usar parametros de template em vez de `std::function`?
+ * Como o compilador instancia o codigo diretamente para o tipo exato de cada
+ * lambda passada (zero-overhead abstraction), ele pode fazer `inline` dos
+ * predicados sem alocacao dinamica nem chamadas indiretas. Por ser um template,
+ * sua implementacao precisa ficar visivel no proprio header (`.h`).
+ *
+ * Otimizacao arquitetural: em vez de percorrer todos os veiculos do jogo, o
+ * algoritmo itera pelas `OrderList` (listas de ordens compartilhadas). Se o
+ * primeiro veiculo da lista e uma ordem satisfazem os predicados, todos os
+ * veiculos que compartilham aquela lista (`v->NextShared()`) sao processados
+ * de uma vez, evitando repetir a busca de ordens.
+ */
+
 /**
  * Find vehicles matching an order.
  * This can be used, e.g. to find all vehicles that stop at a particular station.

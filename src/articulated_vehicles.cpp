@@ -21,6 +21,18 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - VEICULOS ARTICULADOS, NEWGRF E STRUCTURED BINDINGS (C++17)]
+ * Veiculos articulados (como onibus biarticulados ou trens com multiplos vagoes
+ * inseparaveis) sao definidos dinamicamente por NewGRFs via callback
+ * `CBID_VEHICLE_ARTIC_ENGINE`, com limite `MAX_ARTICULATED_PARTS` para evitar
+ * loops infinitos causados por scripts defeituosos.
+ * Em `GetNextArticulatedPart`, operacoes bit a bit (`GB`, `HasBit`) decodificam
+ * o ID da proxima parte e o bit de espelhamento conforme a versao do GRF.
+ * Nas funcoes de capacidade e carga, observe recursos modernos do C++17:
+ * `std::pair` retornado com inicializacao por chaves (`{cargo, ...}`) e
+ * `if` com inicializador + structured binding (`if (auto [cargo, cap] = ...; cond)`),
+ * restringindo o escopo das variaveis desempacotadas ao proprio bloco `if`.
+ */
 static const uint MAX_ARTICULATED_PARTS = 100; ///< Maximum of articulated parts per vehicle, i.e. when to abort calling the articulated vehicle callback.
 
 /**

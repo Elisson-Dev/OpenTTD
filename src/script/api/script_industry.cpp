@@ -24,6 +24,22 @@
 
 #include "../../safeguards.h"
 
+/*
+ * [ESTUDO - CONSULTA AO POOL DE INDUSTRIAS, ITERADORES E CONST-CORRECTNESS]
+ * Este arquivo implementa `ScriptIndustry`, expondo dados economicos, geograficos
+ * e de controle de industrias do motor interno (`::Industry`) para scripts.
+ * Conceitos de C++17 e arquitetura em destaque:
+ * 1) Acesso seguro a pools globais: funcoes estaticas usam o operador de escopo
+ *    global (`::Industry::IsValidID`, `GetIfValid`, `Get`) para diferenciar o
+ *    modelo interno da fachada de script e evitar ponteiros nulos.
+ * 2) Iteradores e `std::end`: buscas de carga aceita/produzida usam `auto it`
+ *    comparado a `std::end(...)`, isolando o codigo do container interno usado.
+ * 3) `const`-correctness realista: em `IsCargoAccepted`, o ponteiro `Industry *`
+ *    precisa ser nao-`const` pois callbacks de NewGRF podem atualizar estado
+ *    interno durante a avaliacao; ja mutacoes como `SetText` exigem modo Deity
+ *    (`EnforceDeityMode`) e despacham um `Command` seguro para multiplayer.
+ */
+
 /* static */ SQInteger ScriptIndustry::GetIndustryCount()
 {
 	return ::Industry::GetNumItems();

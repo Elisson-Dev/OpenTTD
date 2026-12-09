@@ -50,6 +50,18 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - VTABLE MANUAL POR TABELA DE DESPACHO E RAII COM UNIQUE_PTR]
+ * Este arquivo implementa a base da paisagem do OpenTTD: despacho polimorfico de tiles,
+ * projecao isometrica, linha de neve e geracao/limpeza de terreno.
+ * Conceitos de C++ e arquitetura em destaque:
+ * 1) Polimorfismo orientado a dados (Data-Driven Dispatch): um mapa pode ter milhoes de tiles,
+ *    entao armazenar um ponteiro `vptr` de heranca virtual em cada tile desperdicaria dezenas
+ *    de megabytes. Em vez disso, cada tile guarda apenas seu `TileType` (alguns bits) e
+ *    `_tile_type_procs` (`EnumIndexArray`) despacha chamadas em O(1) para o `TileTypeProcs`
+ *    correspondente (ferrovia, estrada, agua, industria, etc.).
+ * 2) Propriedade exclusiva (RAII): `static std::unique_ptr<SnowLine> _snow_line` gerencia
+ *    automaticamente a tabela opcional de neve variavel de NewGRFs, sem risco de vazamento.
+ */
 extern const TileTypeProcs
 	_tile_type_clear_procs,
 	_tile_type_rail_procs,
@@ -119,6 +131,13 @@ static std::unique_ptr<SnowLine> _snow_line;
  *
  * @note Inverse of #RemapCoords2 function. Smaller values may get rounded.
  * @see InverseRemapCoords
+ */
+/* [ESTUDO - PROJECAO INVERSA 2D->3D POR ITERACAO DE PONTO FIXO]
+ * `InverseRemapCoords2` converte um clique 2D na tela isometrica em coordenadas 3D do mundo.
+ * Como a altura Z de um tile depende da propria posicao (X, Y) e apresenta descontinuidades
+ * em fundacoes verticais, o algoritmo parte de um plano plano (Z = 0) e refina Z via iteracao
+ * de ponto fixo consultando `GetSlopePixelZ`, aplicando um pequeno recuo inicial (`z-malus`)
+ * para nao pular faces ocultas por encostas ingremes e usando `Clamp` nas bordas do mapa.
  */
 Point InverseRemapCoords2(int x, int y, bool clamp_to_map, bool *clamped)
 {

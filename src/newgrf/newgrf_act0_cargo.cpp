@@ -17,6 +17,20 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - ACTION 0 DE CARGAS E FASE DE RESERVA (RESERVE)]
+ * Diferente da maioria das features, cargas (CargoSpec) sao processadas na fase
+ * Reserve() de GrfChangeInfoHandler<GrfSpecFeature::Cargoes>, e nao em Activation().
+ * Na arquitetura NewGRF, isso garante que todos os tipos de carga e seus rotulos
+ * (CargoLabel) ja existam antes de veiculos, estacoes e industrias referenciarem-nos.
+ * - Lista de fallback: MaybeInstallFallbackCargoLabel() cria e redimensiona uma
+ *   tabela de traducao automatica caso o NewGRF defina cargas sem declarar uma
+ *   tabela explicita.
+ * - Recursos modernos de C++: o atributo [[fallthrough]] (C++17) documenta
+ *   explicitamente a queda intencional no switch; ReadLabel<CargoLabel>() usa
+ *   template de metodo para decodificar rotulos de 4 bytes; e wrappers tipados
+ *   (PixelColour, CargoClasses, CargoCallbackMasks, GRFStringID) protegem os dados.
+ */
+
 /**
  * Install cargo label in a fallback cargo list, if a NewGRF-defined cargo list is not present.
  * This allows this NewGRF to use its self-defined cargo types without needing an explicit translation table.

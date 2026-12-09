@@ -10,6 +10,19 @@
 #ifndef WIDGETS_SIGN_WIDGET_H
 #define WIDGETS_SIGN_WIDGET_H
 
+/* [ESTUDO - WIDGETS DE PLACAS NO MAPA E EDICAO CONTEXTUAL]
+ * Reune os contratos de identificadores de duas janelas ligadas as placas
+ * (anotacoes) do mapa: listagem filtravel (SignListWindow) e edicao rapida
+ * (SignWindow / QueryEditSignWidgets).
+ * - Desambiguacao em enums sem escopo: `SignListWidgets` usa o prefixo
+ *   `WID_SIL_` em vez de `WID_SL_` para evitar colisao global com os
+ *   identificadores de `SaveLoadWidgets`.
+ * - Fluxo de produtividade na UI: alem de texto, localizacao e remocao,
+ *   `QueryEditSignWidgets` inclui botoes `PREVIOUS`/`NEXT` para percorrer
+ *   placas sem reabrir a lista, `MOVE` para reposicionar no mapa e um painel
+ *   condicional (`WID_QES_COLOUR_PANE`) que exibe ou oculta o seletor de cor.
+ */
+
 /** Widgets of the #SignListWindow class. */
 enum SignListWidgets : WidgetID {
 	/* Name starts with SI instead of S, because of collision with SaveLoadWidgets */

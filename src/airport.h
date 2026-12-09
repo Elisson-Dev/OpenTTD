@@ -7,6 +7,24 @@
 
 /** @file airport.h Various declarations for airports. */
 
+/*
+ * [ESTUDO - MÁQUINA DE ESTADOS FINITOS (FSM) DATA-DRIVEN: Aeroportos (`AirportFTAClass`)]
+ * Como 8 aviões pousam, taxiam, estacionam em terminais e decolam ao mesmo tempo
+ * num Aeroporto Intercontinental sem jamais colidir — e sem precisar de código
+ * C++ separado para cada layout de aeroporto?
+ *
+ * O OpenTTD modela cada aeroporto como uma **Máquina de Estados Finitos (FTA)**
+ * puramente orientada a dados (`AirportFTAClass`):
+ * 1. `AirportMovingData`: coordenadas 2D e flags de cada ponto (pista, hangar,
+ *    terminal, padrão de espera no ar);
+ * 2. `AirportFTA`: grafo de transições (`position` -> `next_position` guiado por
+ *    `heading`, com escolhas alternativas encadeadas em `std::unique_ptr<AirportFTA> next`);
+ * 3. `AirportBlocks` (`EnumBitSet<AirportBlock, uint64_t>`): uma máscara de 64
+ *    bits que funciona como **travas de exclusão mútua**! Antes de avançar para
+ *    um estado (ex: entrar na pista `RunwayOut`), o avião testa e reserva os
+ *    bits `blocks` exigidos no aeroporto — exatamente como PBS nos trilhos!
+ */
+
 #ifndef AIRPORT_H
 #define AIRPORT_H
 

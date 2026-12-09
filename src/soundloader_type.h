@@ -13,6 +13,22 @@
 #include "provider_manager.h"
 #include "sound_type.h"
 
+/* [ESTUDO - INTERFACE ABSTRATA, CRTP E REGISTRO RAII DE PROVEDORES]
+ * Este cabecalho define a interface base `SoundLoader` que todo decodificador
+ * de audio (WAV, Opus, Raw, etc.) deve implementar para se conectar ao sistema
+ * de som do OpenTTD sem acoplamento rigido.
+ *
+ * Destaques de C++ e Arquitetura:
+ * - CRTP (`class SoundLoader : public PriorityBaseProvider<SoundLoader>`): a
+ *   classe base parametrizada pela propria derivada fornece ordenacao por
+ *   prioridade e metadados sem sobrecarga extra.
+ * - Registro simetrico via RAII: o construtor chama `Register(*this)` e o
+ *   destrutor virtual (`~SoundLoader() override`) chama `Unregister(*this)`,
+ *   garantindo desregistro seguro quando a instancia estatica e destruida.
+ * - Metodo virtual puro `const` (`virtual bool Load(...) const = 0`): exige
+ *   implementacoes sem estado mutavel compartilhado e permite polimorfismo.
+ */
+
 /** Base interface for a SoundLoader implementation. */
 class SoundLoader : public PriorityBaseProvider<SoundLoader> {
 public:

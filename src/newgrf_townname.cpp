@@ -20,6 +20,16 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - GERACAO RECURSIVA DE NOMES DE CIDADES (ACTION 0F)]
+ * Implementa o registro e a geração determinística de nomes de cidades definidos por
+ * NewGRFs (Action 0F). A partir de uma semente fixa de 32 bits (seed), RandomPart
+ * consome fatias de bits (via GB) para sortear partes com pesos relativos e usa o
+ * bit 7 (HasBit) para decidir entre concatenar texto literal ou descer recursivamente
+ * em outra sublista — garantindo nomes idênticos em todos os clientes multiplayer.
+ * Em C++20, destaca-se std::ranges::find com projeção de ponteiro-para-membro
+ * (&GRFTownName::grfid) para buscar/remover registros sem lambdas verbosos, além de
+ * emplace_back() para construir o novo GRFTownName diretamente na memória do vetor.
+ */
 static std::vector<GRFTownName> _grf_townnames;
 static std::vector<StringID> _grf_townname_names;
 

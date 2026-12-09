@@ -12,6 +12,18 @@
 
 #include "../saveload.h"
 
+/* [ESTUDO - TABELA DE COMPATIBILIDADE POSICIONAL PARA CHUNKS DE IA]
+ * Antes da introdução dos cabeçalhos tabulares autodescritivos (`TableChunks`),
+ * o OpenTTD gravava os campos de cada struct em ordem posicional fixa, sem nomes
+ * ou tipos embutidos no arquivo.
+ * - Este cabeçalho congela a ordem histórica exata de `_ai_company_desc`
+ *   (`name`, `settings`, `version`, `is_random`) usando a macro `SLC_VAR`, para
+ *   que `SlCompatTableHeader` reconheça os campos ao abrir savegames antigos,
+ *   permitindo que a ordem atual no `.cpp` evolua livremente.
+ * - Em C++, variáveis `const` no escopo global possuem ligação interna (internal
+ *   linkage) por padrão, evitando conflitos de símbolo ao incluir este arquivo.
+ */
+
 /** Original field order for _ai_company_desc. */
 const SaveLoadCompat _ai_company_sl_compat[] = {
 	SLC_VAR("name"),

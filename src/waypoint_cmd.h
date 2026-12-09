@@ -15,6 +15,17 @@
 #include "newgrf_roadstop.h"
 #include "newgrf_station.h"
 
+/* [ESTUDO - COMANDOS DE WAYPOINT, STD::TUPLE E CALLBACKS DE REDE]
+ * Declara os comandos deterministicos de criacao, remocao, renomeacao e reposicionamento de
+ * waypoints ferroviarios, rodoviarios e boias maritimas, alem do callback CcMoveWaypointName.
+ * - Retorno multiplo com std::tuple: CmdMoveWaypointName devolve std::tuple<CommandCost, StationID>;
+ *   a infraestrutura de comandos desempacota os valores extras e os entrega ao callback
+ *   CcMoveWaypointName assim que o servidor confirma a execucao em partidas multiplayer.
+ * - Metadados em compilacao (DEF_CMD_TRAIT): usa lista vazia '{}' quando nao ha flags extras,
+ *   distingue construcao no terreno (LandscapeConstruction) de gerenciamento (OtherManagement) e
+ *   marca CmdBuildBuoy com CommandFlag::Auto para limpeza automatica quando necessario.
+ */
+
 CommandCost CmdBuildRailWaypoint(DoCommandFlags flags, TileIndex start_tile, Axis axis, uint8_t width, uint8_t height, StationClassID spec_class, uint16_t spec_index, StationID station_to_join, bool adjacent);
 CommandCost CmdRemoveFromRailWaypoint(DoCommandFlags flags, TileIndex start, TileIndex end, bool keep_rail);
 CommandCost CmdBuildRoadWaypoint(DoCommandFlags flags, TileIndex start_tile, Axis axis, uint8_t width, uint8_t height, RoadStopClassID spec_class, uint16_t spec_index, StationID station_to_join, bool adjacent);

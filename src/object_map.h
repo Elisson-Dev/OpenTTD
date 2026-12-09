@@ -10,6 +10,16 @@
 #ifndef OBJECT_MAP_H
 #define OBJECT_MAP_H
 
+/*
+ * [ESTUDO - ID DE 24 BITS DIVIDIDO EM DOIS CAMPOS DO TILE (`m2` E `m5`)]
+ * Cada tile do mapa tem um orcamento fixo e apertado de bytes (`m1`..`m8`).
+ * Como o jogo suporta ate ~16 milhoes de objetos (`ObjectID` ate `0xFF0000`,
+ * 24 bits) mas `t.m2()` tem apenas 16 bits, `MakeObject` e `GetObjectIndex`
+ * partem o ID em dois pedacos:
+ * - Os 16 bits inferiores vao para `t.m2()`.
+ * - Os 8 bits superiores vao para `t.m5()` (`index.base() >> 16`).
+ * Na leitura, `t.m2() | t.m5() << 16` remonta o numero completo em O(1)!
+ */
 #include "water_map.h"
 #include "object_type.h"
 

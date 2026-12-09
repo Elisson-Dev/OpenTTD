@@ -10,6 +10,20 @@
 #ifndef THREAD_H
 #define THREAD_H
 
+/*
+ * [ESTUDO - CRIACAO SEGURA DE THREADS, PERFECT FORWARDING E BARREIRA DE STARTUP]
+ * Em vez de chamar `std::thread` cru espalhado pelo codigo, o OpenTTD centraliza
+ * tudo em `StartNewThread`, resolvendo 4 problemas reais de multithreading C++:
+ * 1. Templates variadicos com encaminhamento perfeito (`TFn&&`, `TArgs&&...` e
+ *    `std::forward`): aceita qualquer funcao/lambda e argumentos sem copias extras.
+ * 2. Barreira com `std::mutex` (`thread_startup_mutex`): a thread filha trava e
+ *    solta esse mutex antes de comecar, garantindo que a thread mae termine de
+ *    mover ou destacar (`std::move` / `detach`) o objeto `std::thread` primeiro.
+ * 3. Nomeacao no debugger (`SetCurrentThreadName`) e registro no `CrashLog`.
+ * 4. Captura global de excecoes (`try/catch`): uma excecao nao tratada em outra
+ *    thread abortaria o processo abruptamente via `std::terminate`; aqui ela
+ *    vira uma mensagem clara de `FatalError`.
+ */
 #include "debug.h"
 #include "crashlog.h"
 #include "error_func.h"

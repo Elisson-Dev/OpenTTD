@@ -7,6 +7,23 @@
 
 /** @file strings_func.h Functions related to OTTD's strings. */
 
+/*
+ * [ESTUDO - API DE FORMATAÇÃO i18n E DETECÇÃO AUTOMÁTICA DE FONTES]
+ * Este arquivo fornece as funções que o jogo inteiro chama para gerar textos
+ * traduzidos na interface (ex: `GetString(STR_VEHICLE_NAME, v->index)`).
+ *
+ * Destaques didáticos de C++ neste arquivo:
+ * - Manipulação de bits para extrair/montar `StringTab` e `StringIndexInTab`
+ *   dentro de um `StringID` (`>> TAB_SIZE_BITS` e `<< TAB_SIZE_BITS`), além de
+ *   `PackVelocity` empacotando 2 valores em 1 `int64_t`;
+ * - **Templates Variádicos + `std::array` na Stack (`MakeParameters` / `GetString`)**:
+ *   formata qualquer número de argumentos com ZERO alocação dinâmica para o array
+ *   de parâmetros;
+ * - **Detecção de Glifos Ausentes (`MissingGlyphSearcher`)**: garante que idiomas
+ *   como Japonês, Chinês, Russo ou Árabe carreguem automaticamente uma fonte do
+ *   sistema caso a fonte bitmap clássica não possua aqueles caracteres.
+ */
+
 #ifndef STRINGS_FUNC_H
 #define STRINGS_FUNC_H
 
@@ -98,6 +115,17 @@ std::string_view GetCurrentLanguageIsoCode();
 std::string_view GetListSeparator();
 std::string_view GetEllipsis();
 
+/*
+ * [ESTUDO - C++ MODERNO: Templates Variádicos + `sizeof...(args)` na Stack!]
+ * Veja a elegância de `MakeParameters` e `GetString`:
+ * Quando você escreve `GetString(STR_EXAMPLE, 42, "São Paulo", company_id)`:
+ * 1. `template <typename... Args>` aceita 1, 2, 5 ou 10 argumentos de tipos mistos;
+ * 2. `sizeof...(args)` descobre EM TEMPO DE COMPILAÇÃO quantos argumentos foram
+ *    passados (neste exemplo, `3`) e cria um `std::array<StringParameter, 3>`
+ *    diretamente na **pilha (stack)** — muito mais rápido que um `std::vector` na heap!
+ * 3. `GetStringWithArgs` recebe esse array implicitamente como `std::span<StringParameter>`
+ *    (C++20), sem precisar ser template — evitando duplicar código compilado!
+ */
 /**
  * Helper to create the StringParameters with its own buffer with the given
  * parameter values.
@@ -151,6 +179,15 @@ EncodedString GetEncodedString(StringID string, const Args&... args)
 	return GetEncodedStringWithArgs(string, params);
 }
 
+/*
+ * [ESTUDO - OOP & UNICODE: Busca Polimórfica de Glifos Faltantes (`MissingGlyphSearcher`)]
+ * Quando o jogador troca o idioma para Chinês, Coreano ou Árabe, a fonte pixelada
+ * original não tem os desenhos (*glifos*) desses alfabetos.
+ * `MissingGlyphSearcher` define a interface abstrata, e `BaseStringMissingGlyphSearcher`
+ * aplica o padrão **Template Method** (métodos virtuais `NextString()`, `DefaultSize()`,
+ * `Reset()`): percorre todas as traduções acumulando em `std::set<char32_t>` quais
+ * caracteres estão faltando para carregar automaticamente uma fonte TrueType do SO!
+ */
 /**
  * A searcher for missing glyphs.
  */

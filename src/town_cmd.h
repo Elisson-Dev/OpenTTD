@@ -7,6 +7,19 @@
 
 /** @file town_cmd.h Command definitions related to towns. */
 
+/* [ESTUDO - COMANDOS DE CIDADES, RETORNOS EM STD::TUPLE E FLAGS DE PERMISSÃO]
+ * Este cabeçalho define a API de comandos determinísticos para fundar, expandir,
+ * renomear, remover cidades e posicionar casas (tanto por jogadores quanto por Game
+ * Scripts e pelo Editor de Cenários).
+ * - Retorno composto: CmdFoundTown retorna std::tuple<CommandCost, Money, TownID>
+ *   para entregar simultaneamente o resultado/custo, o valor efetivo e o ID criado,
+ *   recebidos depois pelo callback assíncrono CcFoundRandomTown.
+ * - CommandFlags em DEF_CMD_TRAIT controlam quem e quando pode executar cada ação:
+ *   CommandFlag::Deity (Game Script/editor), Server (somente servidor), Offline
+ *   (editor local) e NoTest (quando a execução aleatória só pode falhar no exec).
+ * - Forward declaration de enum class TownAcceptanceEffect evita acoplamento extra.
+ */
+
 #ifndef TOWN_CMD_H
 #define TOWN_CMD_H
 

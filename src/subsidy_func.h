@@ -15,6 +15,17 @@
 #include "company_type.h"
 #include "cargo_type.h"
 
+/* [ESTUDO - INTERFACE FUNCIONAL LEVE DO SUBSISTEMA DE SUBSIDIOS]
+ * Seguindo a convencao modular do OpenTTD (*_type.h, *_func.h, *_base.h), este
+ * header expoe apenas as funcoes livres essenciais para outros subsistemas
+ * interagirem com subsidios sem incluir toda a definicao da classe Subsidy.
+ * DeleteSubsidyWith mantem a integridade referencial quando uma industria ou
+ * cidade e removida; CheckSubsidised consulta rapidamente se uma entrega de
+ * carga em uma estacao rende bonus a uma companhia; e
+ * RebuildSubsidisedSourceAndDestinationCache reconstroi os caches de origens e
+ * destinos subsidiados (por exemplo, apos carregar um jogo salvo), evitando
+ * varreduras custosas a cada entrega na simulacao.
+ */
 void DeleteSubsidyWith(Source src);
 bool CheckSubsidised(CargoType cargo_type, CompanyID company, Source src, const Station *st);
 void RebuildSubsidisedSourceAndDestinationCache();

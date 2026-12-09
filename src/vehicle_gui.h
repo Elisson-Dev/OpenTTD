@@ -19,6 +19,20 @@
 #include "engine_type.h"
 #include "company_type.h"
 
+/* [ESTUDO - FACHADA DE GUI DE VEICULOS, SOBRECARGA E PROTOCOLO DE INVALIDACAO]
+ * Cabecalho de fachada que centraliza as funcoes e structs publicas das interfaces
+ * graficas de veiculos (compra, refit, visualizacao, listas e desenho de sprites).
+ * Padroes de C++ e design de API presentes neste arquivo:
+ * - Sobrecarga de funcoes (overloading) em ShowVehicleListWindow(...) e VehicleClicked(...):
+ *   o mesmo nome semantico aceita empresa, estacao, deposito, veiculo individual ou
+ *   grupo de veiculos, simplificando o codigo chamador com checagem estatica de tipos.
+ * - Codigos negativos em VehicleInvalidateWindowData (VIWD_*) usados no protocolo
+ *   InvalidateWindowData para notificar janelas abertas sobre eventos de frota (ordens
+ *   alteradas, composicao modificada ou autoreplace) sem acoplamento direto.
+ * - DECLARE_ENUM_AS_ADDABLE(TrainDetailsWindowTabs) habilita aritmetica segura sobre o
+ *   enum de abas, e struct TestedEngineDetails agrupa resultados de simulacao de refit.
+ */
+
 void ShowVehicleRefitWindow(const Vehicle *v, VehicleOrderID order, Window *parent, bool auto_refit = false);
 
 /** The tabs in the train details window */

@@ -12,6 +12,21 @@
 
 #include "base.hpp"
 
+/* [ESTUDO - CLASSE BASE ABSTRATA PARA BLITTERS 8BPP]
+ * Este cabeçalho define `Blitter_8bppBase`, camada intermediária entre a interface abstrata
+ * `Blitter` e os blitters 8bpp concretos (como `8bpp_simple` e `8bpp_optimized`).
+ *
+ * Recursos de C++ e arquitetura em destaque:
+ * 1. Classe abstrata parcial (Template Method / Hierarquia em camadas): implementa todas
+ *    as primitivas de framebuffer 8bpp (`MoveTo`, `SetPixel`, `DrawLine`, `DrawRect`,
+ *    `Copy*`, `ScrollBuffer`, `BufferSize`, `DrawColourMappingRect`) mas deixa `Draw()`,
+ *    `Encode()` e `GetName()` puramente virtuais para as subclasses concretas.
+ * 2. Profundidade de cor (`GetScreenDepth() override { return 8; }`): informa ao motor
+ *    gráfico e ao driver de vídeo que cada pixel ocupa 8 bits (1 byte indexado).
+ * 3. Simetria arquitetural com `Blitter_32bppBase`: ambas compartilham a mesma interface
+ *    `Blitter`, permitindo ao OpenTTD alternar entre modos 8bpp e 32bpp transparentemente.
+ */
+
 /** Base for all 8bpp blitters. */
 class Blitter_8bppBase : public Blitter {
 public:

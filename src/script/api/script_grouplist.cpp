@@ -14,6 +14,19 @@
 
 #include "../../safeguards.h"
 
+/*
+ * [ESTUDO - PREENCHIMENTO GENERICO DE LISTAS COM TEMPLATES E LAMBDA]
+ * Este arquivo implementa `ScriptGroupList`, construindo para a VM Squirrel uma
+ * colecao contendo apenas os grupos pertencentes a empresa ativa do script.
+ * Conceitos de C++ e arquitetura demonstrados:
+ * 1) Template parametrizado por entidade: `ScriptList::FillList<Group>(vm, this, ...)`
+ *    percorre o pool de `Group` do OpenTTD de forma generica, eliminando codigo
+ *    repetitivo de iteracao entre todas as classes `*List` da API.
+ * 2) Expressao lambda como predicado: `[owner](const Group *g) { ... }` captura
+ *    o `CompanyID` por valor e filtra cada grupo em tempo de construcao, alem de
+ *    repassar filtros opcionais vindos da pilha da VM (`HSQUIRRELVM`).
+ */
+
 ScriptGroupList::ScriptGroupList(HSQUIRRELVM vm)
 {
 	EnforceCompanyModeValid_Void();

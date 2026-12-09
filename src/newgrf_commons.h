@@ -18,6 +18,21 @@
 #include "cargo_type.h"
 #include "core/bitmath_func.hpp"
 
+/* [ESTUDO - LAYOUTS DINAMICOS DE SPRITES, UNION E PRE-PROCESSAMENTO NEWGRF]
+ * Este header concentra infraestrutura compartilhada por varias features NewGRF (estacoes,
+ * casas, industrias, objetos): contextos de tile, modificadores por registradores de layout
+ * de sprites e o gerenciador base de overrides/mapeamento de entidades.
+ *
+ * Conceitos de C++ e arquitetura em destaque:
+ * 1. Bitmask enum + DECLARE_ENUM_AS_BIT_SET(TileLayoutFlags): habilita operadores bitwise
+ *    tipados (|, &, ~) para compor flags que indicam quais registradores alteram o desenho.
+ * 2. union anonima em TileLayoutRegisters (parent[3] vs child[2]): economiza memoria quando
+ *    um sprite pai usa deslocamento 3D de bounding box (X,Y,Z) e um sprite filho usa 2D (X,Y).
+ * 3. Separacao entre dado estatico (NewGRFSpriteLayout) e estado efemero de avaliacao
+ *    (SpriteLayoutProcessor): permite reutilizar o layout imutavel entre varios tiles e
+ *    pre-processar deslocamentos de registradores apenas quando NeedsPreprocessing() for true.
+ */
+
 /** Context for tile accesses */
 enum class TileContext : uint8_t {
 	Normal, ///< Nothing special.

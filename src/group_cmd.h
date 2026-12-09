@@ -16,6 +16,20 @@
 #include "vehiclelist.h"
 #include "vehiclelist_cmd.h"
 
+/* [ESTUDO - FORWARD DECLARATION DE ENUM CLASS, COMMAND TRAITS E CALLBACKS]
+ * Declara os comandos de gerenciamento de grupos de veiculos (criacao,
+ * renomeacao, hierarquia, cores/liveries e inclusao de veiculos). Destaques:
+ * - Forward declaration de enum class com tipo subjacente fixo (Colours e
+ *   GroupFlag : uint8_t): recurso de C++11 que permite referenciar enumeracoes
+ *   em assinaturas sem incluir seus cabecalhos completos.
+ * - Metaprogramacao com DEF_CMD_TRAIT: registra cada comando no sistema de
+ *   rede/execucao, associando-o a CommandType::RouteManagement ou
+ *   OtherManagement e suportando retornos compostos (std::tuple<CommandCost, GroupID>).
+ * - Callbacks de comando (CcCreateGroup, CcAddVehicleNewGroup): funcoes
+ *   chamadas de forma assincrona na GUI apos o servidor confirmar a execucao
+ *   do comando em rede, recebendo o GroupID recem-alocado.
+ */
+
 enum class Colours : uint8_t;
 enum class GroupFlag : uint8_t;
 

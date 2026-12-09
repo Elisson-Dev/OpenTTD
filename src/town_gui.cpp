@@ -7,6 +7,18 @@
 
 /** @file town_gui.cpp GUI for towns. */
 
+/* [ESTUDO - JANELAS DECLARATIVAS, BITSETS DE AÇÕES E K-D TREE DE GUI]
+ * Este arquivo reúne as interfaces gráficas de cidades: visão de cidade, diretório
+ * filtrável/ordenável (GUITownList), fundação de cidades e autoridade local.
+ * - Layout declarativo em tempo de compilação: _nested_town_authority_widgets usa
+ *   static constexpr std::initializer_list<NWidgetPart> para descrever a árvore de
+ *   widgets com redimensionamento automático (SetMinimalSize, SetResize, SetFill).
+ * - Máscaras tipadas (TownActions) e std::array<StringID, to_underlying(...)>:
+ *   evitam números mágicos e sincronizam a interface detectando mudanças entre
+ *   repinturas em OnPaint() (comparando available_actions com o estado anterior).
+ * - _town_local_authority_kdtree acelera o desenho das zonas de influência no mapa.
+ */
+
 #include "stdafx.h"
 #include "town.h"
 #include "viewport_func.h"

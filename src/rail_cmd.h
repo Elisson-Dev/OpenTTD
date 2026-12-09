@@ -16,6 +16,20 @@
 #include "rail_type.h"
 #include "signal_type.h"
 
+/* [ESTUDO - PADRAO COMMAND, TRAITS EM TEMPO DE COMPILACAO E CALLBACKS]
+ * Declara os comandos deterministicos de construcao/remocao ferroviaria e seus
+ * metadados estaticos, espinha dorsal da arquitetura multiplayer do OpenTTD.
+ * - Padrao Command deterministico: cada acao do jogador (CmdBuildSingleRail,
+ *   CmdBuildSignalTrack, CmdConvertRail etc.) retorna CommandCost e recebe
+ *   DoCommandFlags, permitindo simular custos antes de executar de fato e
+ *   sincronizar acoes pela rede em vez de enviar o estado completo do mapa.
+ * - Traits via macro (DEF_CMD_TRAIT): associa cada valor de Commands::* a sua
+ *   funcao tratadora, flags (ex.: CommandFlag::Auto, CommandFlag::NoWater) e
+ *   categoria (CommandType::LandscapeConstruction) para despacho fortemente tipado.
+ * - Callbacks pos-comando: funcoes Cc* (como CcRailDepot) executam efeitos
+ *   locais de interface/som apenas apos a confirmacao do comando.
+ */
+
 CommandCost CmdBuildRailroadTrack(DoCommandFlags flags, TileIndex end_tile, TileIndex start_tile, RailType railtype, Track track, bool auto_remove_signals, bool fail_on_obstacle);
 CommandCost CmdRemoveRailroadTrack(DoCommandFlags flags, TileIndex end_tile, TileIndex start_tile, Track track);
 CommandCost CmdBuildSingleRail(DoCommandFlags flags, TileIndex tile, RailType railtype, Track track, bool auto_remove_signals);

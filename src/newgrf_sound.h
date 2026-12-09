@@ -10,6 +10,16 @@
 #ifndef NEWGRF_SOUND_H
 #define NEWGRF_SOUND_H
 
+/*
+ * [ESTUDO - AUDIO ORIENTADO A EVENTOS E TRADUCAO DE IDs DE SOM ENTRE MODS]
+ * Em vez de acoplar cada tipo de veiculo a um efeito sonoro fixo, o jogo dispara
+ * eventos semanticos (`enum class VehicleSoundEvent`: partida, entrada em tunel,
+ * quebra, pouso, efeito visual, carga/descarga) via `PlayVehicleSound`.
+ *
+ * Como varios NewGRFs diferentes podem definir seus proprios sons locais
+ * numerados a partir de 0, `GetNewGRFSoundID(file, sound_id)` traduz o ID local
+ * de cada mod para um `SoundID` global unico no pool de sons, evitando colisoes.
+ */
 #include "sound_type.h"
 #include "tile_type.h"
 #include "vehicle_type.h"

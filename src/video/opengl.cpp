@@ -44,6 +44,17 @@
 #include "../safeguards.h"
 
 
+/*
+ * [ESTUDO - CARREGAMENTO DINAMICO DE OPENGL COM decltype E C++ MODERNO]
+ * O backend OpenGL acelera a composicao da tela na GPU usando shaders, VAOs,
+ * buffers mapeaveis e cercas de sincronizacao (glFenceSync). Como os ponteiros
+ * de funcoes OpenGL modernas precisam ser resolvidos em tempo de execucao via
+ * GetOGLProcAddress, a macro GL(function) usa decltype(&function) e concatenacao
+ * de tokens (##) para declarar ponteiros estaticos (_glDrawArrays, etc.) com a
+ * assinatura exata de glext.h sem repetir tipos manualmente. Mais abaixo,
+ * GlGetString encapsula ponteiros nulos da API C em std::optional<std::string_view>
+ * e HasStringInExtensionList percorre extensoes com StringConsumer sem alocar memoria.
+ */
 /* Define function pointers of all OpenGL functions that we load dynamically. */
 
 #define GL(function) static decltype(&function) _ ## function

@@ -14,6 +14,19 @@
 #include "economy_type.h"
 #include "openttd.h"
 
+/* [ESTUDO - REGISTRO DE COMANDOS VIA TRAITS E ENUM CLASS COMPACTO]
+ * Este cabecalho declara os contratos dos comandos miscelaneos e os conecta ao
+ * sistema de despacho tipado do OpenTTD em tempo de compilacao:
+ * 1. enum class LoanCommand : uint8_t: enumeracao fortemente tipada com tamanho
+ *    explicito de 1 byte, evitando conversoes implicitas para int e facilitando a
+ *    serializacao compacta de pacotes de rede e savegames.
+ * 2. Padrao Traits via macro DEF_CMD_TRAIT: especializa metadados de compilacao
+ *    associando cada identificador (ex.: Commands::IncreaseLoan) a sua funcao
+ *    executora (CmdIncreaseLoan), suas flags de autorizacao (Offline, Deity,
+ *    Server, NoEst) e categoria (CommandType), garantindo checagem estatica de
+ *    assinatura de argumentos quando comandos sao disparados via Command<...>::Post.
+ */
+
 /** Different ways to determine the amount to loan/repay. */
 enum class LoanCommand : uint8_t {
 	Interval, ///< Loan/repay LOAN_INTERVAL.

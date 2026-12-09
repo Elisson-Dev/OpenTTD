@@ -48,6 +48,22 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - INTERFACE DE ESTAÇÕES E POLICY-BASED DESIGN]
+ * Este arquivo implementa as janelas e utilitários gráficos ligados a estações:
+ * lista de estações, janela de detalhes/cargas aguardando, visualização de área
+ * de cobertura (catchment) e seletor para unir estações adjacentes ou distantes.
+ * Destaque de C++ e arquitetura:
+ * 1. Policy-Based Design (políticas em tempo de compilação): `StationTypeFilter` e
+ *    o template `GenericWaypointTypeFilter<bool ROAD, TileType TILE_TYPE>` (com
+ *    aliases `RailWaypointTypeFilter` e `RoadWaypointTypeFilter`) encapsulam regras
+ *    de validação com `using StationType` e `static constexpr bool IsWaypoint()`.
+ * 2. Templates genéricos como `FindStationsAroundSelection<T>()` usam essas
+ *    políticas (`typename T::StationType`) para reutilizar a mesma varredura de
+ *    tiles sem herança virtual nem duplicação de código entre estações e waypoints.
+ * 3. `DrawStationCoverageAreaText` consulta produção/aceitação ao redor do cursor
+ *    (`_thd`) e converte contagens em máscara `CargoTypes` para renderização.
+ */
+
 struct StationTypeFilter
 {
 	using StationType = Station;

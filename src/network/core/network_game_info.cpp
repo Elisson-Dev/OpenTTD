@@ -30,6 +30,19 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - METADADOS DE SERVIDOR, VERSAO DE REDE E COMPATIBILIDADE]
+ * Arquitetura: Centraliza a geracao, validacao e serializacao em Packet dos
+ * metadados de uma partida multiplayer (NetworkServerGameInfo / NetworkGameInfo),
+ * usados na listagem de servidores, handshake inicial e integracao NewGRF.
+ * Recursos de C++17/20 e boas praticas:
+ * - std::string_view (incluindo starts_with do C++20) permite inspecionar e
+ *   fatiar strings de revisao/hash Git sem alocar memoria dinamica.
+ * - Variavel static local em GetNetworkRevisionString() implementa cache preguicoso
+ *   (lazy initialization) do identificador de build, formatado com fmt::format.
+ * - Separa dados estaticos do servidor (FillStaticNetworkServerGameInfo) dos
+ *   dinamicos atualizados em tempo real (GetCurrentNetworkServerGameInfo) e valida
+ *   compatibilidade exata de versao e de cada NewGRF (GRFStatus::NotFound).
+ */
 
 /**
  * How many hex digits of the git hash to include in network revision string.

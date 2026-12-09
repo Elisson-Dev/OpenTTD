@@ -7,6 +7,15 @@
 
 /** @file window_gui.h Functions, definitions and such used only by the GUI. */
 
+/*
+ * [ESTUDO - VISÃO GERAL DO ARQUIVO: ARQUITETURA ORIENTADA A EVENTOS DA GUI]
+ * Este cabeçalho define os dois pilares da interface do OpenTTD:
+ * 1. `WindowDesc`: o "molde" (descrição estática) de cada tipo de janela — sua classe, posição
+ *    padrão, atalhos e a receita declarativa da árvore de widgets (`nwid_parts`).
+ * 2. `Window`: a classe base polimórfica de TODAS as janelas abertas na tela. Cada janela concreta
+ *    (ex.: menu inicial, janela de trem, finanças) herda de `Window` e sobrescreve (`override`)
+ *    apenas os eventos que lhe interessam (`OnClick`, `DrawWidget`, `OnKeyPress`, `OnInvalidateData`...).
+ */
 #ifndef WINDOW_GUI_H
 #define WINDOW_GUI_H
 
@@ -133,6 +142,14 @@ inline void DrawFrameRect(const Rect &r, Colours colour, FrameFlags flags)
 
 void DrawCaption(const Rect &r, Colours colour, Owner owner, TextColour text_colour, std::string_view str, Alignment align, FontSize fs);
 
+/*
+ * [ESTUDO - PILHA DE PROFUNDIDADE (Z-ORDER): `_z_windows`]
+ * `_z_windows` é uma `std::list<Window *>` ordenada da janela mais ao FUNDO (mapa principal) até a
+ * janela mais à FRENTE (pop-ups/diálogos).
+ * - Na hora de DESENHAR, percorremos do fundo para a frente (`IterateFromBack` — algoritmo do pintor).
+ * - Na hora de processar CLIQUES, percorremos da frente para o fundo (`IterateFromFront`), para o
+ *   clique acertar a janela visível por cima!
+ */
 /* window.cpp */
 using WindowList = std::list<Window *>;
 extern WindowList _z_windows;
@@ -266,6 +283,15 @@ enum class TooltipCloseCondition : uint8_t {
 	ExitViewport, ///< Close the tooltip when leaving the viewport.
 };
 
+/*
+ * [ESTUDO - DESTRUTOR protected E EXCLUSÃO DIFERIDA (`Close` + `DeleteClosedWindows`)]
+ * Olha que proteção genial contra "use-after-free" (acessar objeto já deletado):
+ * Se um botão "Fechar" fizesse `delete this;` no meio de `OnClick`, o loop que despachou o clique
+ * ou a iteração sobre `_z_windows` poderia quebrar!
+ * Por isso `virtual ~Window();` é `protected:` — o compilador PROÍBE fazer `delete w;` fora da classe!
+ * Para fechar uma janela, chamamos `w->Close()`, que a marca e coloca em `closed_windows`; depois,
+ * fora do despacho de eventos, `Window::DeleteClosedWindows()` executa o `delete` com total segurança.
+ */
 /**
  * Data structure for an opened window
  */
@@ -503,6 +529,11 @@ public:
 
 	void RaiseButtons(bool autoraise = false);
 
+	/*
+	 * [ESTUDO - FOLD EXPRESSION COM VÍRGULA PARA OPERAR EM MÚLTIPLOS WIDGETS]
+	 * `SetWidgetsDisabledState(true, WID_A, WID_B, WID_C)` expande `(SetWidgetDisabledState(widgets, disab_stat), ...);`
+	 * em 3 chamadas sequenciais em tempo de compilação — super prático para ligar/desligar vários botões de uma vez!
+	 */
 	/**
 	 * Sets the enabled/disabled status of a list of widgets.
 	 * By default, widgets are enabled.
@@ -571,6 +602,15 @@ public:
 	void ProcessScheduledInvalidations();
 	void ProcessHighlightedInvalidations();
 
+	/*
+	 * [ESTUDO - CICLO DE VIDA ORIENTADO A EVENTOS (MÉTODOS `virtual On...`)]
+	 * Toda janela do OpenTTD reage a eventos sobrescrevendo (`override`) os métodos `virtual` abaixo:
+	 * - Inicialização/Layout: `OnInit()`, `UpdateWidgetSize()`, `OnInitialPosition()`, `OnResize()`
+	 * - Desenho (somente leitura!): `OnPaint()`, `DrawWidget()`, `GetWidgetString()`
+	 * - Mouse e Teclado: `OnClick()`, `OnRightClick()`, `OnKeyPress()`, `OnHotkey()`, `OnMouseWheel()`
+	 * - Interação com o mapa: `OnPlaceObject()`, `OnPlaceDrag()`, `OnPlaceMouseUp()`
+	 * - Atualização periódica e de dados: `OnGameTick()`, `OnRealtimeTick()`, `OnInvalidateData()`
+	 */
 	/*** Event handling ***/
 
 	/**
@@ -974,6 +1014,14 @@ inline bool AllEqual(It begin, It end, Pred pred)
 	return std::adjacent_find(begin, end, std::not_fn(pred)) == end;
 }
 
+/*
+ * [ESTUDO - dynamic_cast E const_cast EM `Window::GetWidget<NWID>`]
+ * - `dynamic_cast<NWID *>(it->second)`: diferente do `static_cast` (que confia cegamente no programador),
+ *   `dynamic_cast` verifica em tempo de execução se o objeto apontado realmente É um `NWID` (ou subclasse);
+ *   se não for, retorna `nullptr` (e o `assert(nwid != nullptr)` acusa o erro imediatamente!).
+ * - Na sobrecarga `const` logo abaixo, `const_cast<Window *>(this)` remove temporariamente o `const` de `this`
+ *   apenas para reaproveitar a implementação acima sem duplicar código — seguro aqui porque devolve `const NWID *`!
+ */
 /**
  * Get the nested widget with number \a widnum from the nested widget tree.
  * @tparam NWID Type of the nested widget.
@@ -1029,6 +1077,13 @@ public:
 Window *BringWindowToFrontById(WindowClass cls, WindowNumber number);
 Window *FindWindowFromPt(int x, int y);
 
+/*
+ * [ESTUDO - FÁBRICA DE JANELAS ÚNICAS (`AllocateWindowDescFront`)]
+ * Função template usada no projeto inteiro para abrir janelas:
+ * 1. Tenta achar uma janela já aberta com o mesmo `(desc.cls, window_number)` e trazê-la para frente.
+ * 2. Se já existir, evita duplicata (retornando `w` ou `nullptr` conforme `Treturn_existing`).
+ * 3. Se não existir, cria `new Twindow(...)` encaminhando argumentos extras via `std::forward`.
+ */
 /**
  * Open a new window.
  * @tparam Twindow %Window class to use if the window does not exist.

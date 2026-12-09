@@ -20,6 +20,19 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - ENUMBITSET, GEOMETRIA DE TILES E ENUM CLASS SEM CONVERSAO IMPLICITA]
+ * ScriptRoad implementa consultas e construcao de estradas e bondes (RoadTramType).
+ * Destaque para tres tecnicas de C++ moderno aplicadas a geometria do mapa:
+ * 1) Conjuntos de bits fortemente tipados: metodos como .Test(...) e .All({...})
+ *    substituem mascaras bitwise cruas ao verificar RoadBits, RoadTypes e maos unicas
+ *    (DisallowedRoadDirections).
+ * 2) Em AreRoadTilesConnected(), DistanceManhattan(t1, t2) == 1 garante adjacencia
+ *    ortogonal e a operacao XOR (2 ^ to_underlying(dir_1)) calcula a direcao oposta
+ *    no tile vizinho em tempo constante.
+ * 3) O helper interno enum class RoadPartOrientation evita conversoes implicitas
+ *    para inteiro, reduzindo erros de orientacao nas verificacoes de curvas e retas.
+ */
+
 /* static */ ScriptRoad::RoadVehicleType ScriptRoad::GetRoadVehicleTypeForCargo(CargoType cargo_type)
 {
 	return ScriptCargo::HasCargoClass(cargo_type, ScriptCargo::CC_PASSENGERS) ? ROADVEHTYPE_BUS : ROADVEHTYPE_TRUCK;

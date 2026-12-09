@@ -11,6 +11,20 @@
 #include "fileio_type.h"
 #include "debug.h"
 
+/* [ESTUDO - DAEMONIZACAO POSIX, COMPILACAO CONDICIONAL E RAII]
+ * Este arquivo fornece o modo de execução em segundo plano (*fork*) para servidores
+ * dedicados do OpenTTD em sistemas Unix-like, isolado por `#if defined(UNIX)` para
+ * manter portabilidade com Windows e outras plataformas.
+ * Em `DedicatedFork()`, a chamada POSIX `fork()` duplica o processo:
+ * - No processo filho (`pid == 0`), abre-se o arquivo de log e usa-se `dup2()` + `fileno()`
+ *   para redirecionar os descritores padrão `stdout` e `stderr` para esse arquivo.
+ * - No processo pai (`pid > 0`), o PID do filho é registrado via `Debug()` e o pai encerra
+ *   com `exit(0)`, devolvendo o terminal ao usuário.
+ * Note a ponte entre C++ moderno e C/POSIX: `std::optional<FileHandle> _log_fd` substitui
+ * ponteiros crus `FILE*` nulos por semântica explícita de sucesso/falha (`has_value()`)
+ * e gerenciamento RAII do descritor de arquivo.
+ */
+
 std::string _log_file; ///< Filename to reroute output of a forked OpenTTD to
 std::optional<FileHandle> _log_fd; ///< File to reroute output of a forked OpenTTD to
 

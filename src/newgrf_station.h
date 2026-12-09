@@ -24,6 +24,20 @@
 #include "newgrf_spritegroup.h"
 #include "newgrf_town.h"
 
+/* [ESTUDO - MUTABLE CACHE PARA MEMOIZACAO EM CONST E MAPAS DE LAYOUTS]
+ * Este cabecalho define as estruturas NewGRF de estacoes ferroviarias:
+ * - StationScopeResolver ilustra o uso idiomatico de "mutable" em C++:
+ *   "mutable Cache cache" armazena resultados em std::optional<uint32_t> para
+ *   variaveis caras (v40..v49), permitindo memoizacao (lazy caching) dentro do
+ *   metodo const GetVariable() sem violar a constancia logica do objeto.
+ * - StationResolverObject herda de SpecializedResolverObject<StationRandomTriggers>,
+ *   usa std::optional<TownScopeResolver> para o escopo Parent e sobrescreve
+ *   ResolveReal() para escolher sprites conforme a lotacao de carga.
+ * - StationSpec combina bitsets tipados (StationSpecFlags e o aninhado TileFlags),
+ *   vetores por tile e std::unordered_map<uint16_t, std::vector<uint8_t>>
+ *   indexado por chave composta (GetStationLayoutKey: (length << 8U) | platforms).
+ */
+
 /** Scope resolver for stations. */
 struct StationScopeResolver : public ScopeResolver {
 	TileIndex tile;                     ///< %Tile of the station.

@@ -34,6 +34,22 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - JANELA DE GAMESCRIPT, STRUCTURED BINDINGS (C++17) E LAYOUT RTL]
+ * `GSConfigWindow` permite escolher o GameScript ativo e editar diretamente seus
+ * parâmetros na mesma janela redimensionável (usando `WWT_RESIZEBOX` e a chave
+ * persistente `"settings_gs_config"` no `WindowDesc`).
+ * - Layout declarativo em tempo de compilação: `_nested_gs_config_widgets` usa
+ *   `static constexpr std::initializer_list<NWidgetPart>` para definir quadros,
+ *   matrizes roláveis e botões de documentação (`WID_GSC_TEXTFILE + TextfileType`).
+ * - Filtragem dinâmica sem cópia (`RebuildVisibleSettings`): mantém um vetor de
+ *   ponteiros observadores (`std::vector<const ScriptConfigItem *>`) para ocultar
+ *   parâmetros marcados com `ScriptConfigFlag::Developer` fora do modo desenvolvedor.
+ * - C++17 na renderização (`DrawWidget`): usa structured bindings
+ *   (`const auto [first, last] = vscroll->GetVisibleRangeIterators(...)`) para desenhar
+ *   só as linhas visíveis, `if` com inicializador em `GetText` e geometria adaptável a
+ *   idiomas direita-para-esquerda (`TD_RTL`) via `Rect::WithWidth` e `Rect::Indent`.
+ */
+
 
 /** Widgets for the configure GS window. */
 static constexpr std::initializer_list<NWidgetPart> _nested_gs_config_widgets = {

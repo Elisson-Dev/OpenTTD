@@ -12,11 +12,27 @@
 
 #include "squirrel.hpp"
 
+/* [ESTUDO - PROTEÇÃO CONTRA MACROS DE PLATAFORMA (#UNDEF)]
+ * Em sistemas Apple (macOS), cabeçalhos legados do SDK definem uma macro de pré-processador
+ * chamada `require`. Como macros fazem substituição textual cega antes da compilação C++,
+ * essa definição quebraria a assinatura do método `SquirrelStd::require` abaixo. O bloco
+ * `#if defined(__APPLE__)` / `#undef require` neutraliza essa colisão de nomes de forma segura.
+ */
 #if defined(__APPLE__)
 /* Which idiotic system makes 'require' a macro? :s Oh well.... */
 #undef require
 #endif /* __APPLE__ */
 
+/* [ESTUDO - INTERFACE NATIVA C++ -> SQUIRREL E CONVENÇÃO DE PILHA]
+ * `SquirrelStd` agrupa funções estáticas C++ expostas como comandos globais dentro dos scripts
+ * Squirrel (`min`, `max`, `require`, `notifyallexceptions`), garantindo comportamento idêntico
+ * e determinístico em todas as plataformas (essencial para multiplayer sem dessincronização).
+ * Todas seguem a convenção de chamada da VM Squirrel: recebem `HSQUIRRELVM vm`, leem argumentos
+ * da pilha da VM, empilham o resultado e retornam um `SQInteger` indicando quantos valores foram
+ * devolvidos (ou código de erro). As funções livres no final separam o registro completo
+ * (`squirrel_register_std`, durante o jogo) do registro mínimo (`squirrel_register_global_std`,
+ * usado apenas na descoberta inicial de scripts).
+ */
 /**
  * By default we want to give a set of standard commands to a SQ script.
  * Most of them are easy wrappers around internal functions. Of course we

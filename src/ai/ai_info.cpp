@@ -18,6 +18,20 @@
 
 #include "../safeguards.h"
 
+/* [ESTUDO - BINDING C++/SQUIRREL, POSSE DE MEMORIA E C++20 RANGES]
+ * `AIInfo` e `AILibrary` representam os metadados lidos dos arquivos `info.nut` e
+ * `library.nut` pela VM da linguagem de script Squirrel (`HSQUIRRELVM`).
+ * - Ponte C++ <-> Squirrel: a especialização explícita `PushClassName<AIInfo, ...>`
+ *   e o template `DefSQClass<AIInfo, ScriptType::AI>` expõem construtor, métodos
+ *   (`AddSetting`, `AddLabels`) e constantes (`CONFIG_*` e legadas `AICONFIG_*`) à VM.
+ * - Transferência segura de posse (evitando double-free): em `Constructor` e
+ *   `DummyConstructor`, `sq_setinstanceup(vm, 2, nullptr)` desvincula o ponteiro da VM
+ *   antes de entregá-lo ao `ScriptScanner` via `std::unique_ptr<AIInfo>{info}`. Já em
+ *   `AILibrary::Constructor`, `std::make_unique` e `std::move` garantem RAII desde o início.
+ * - C++20: `CheckAPIVersion` usa `std::ranges::find` sobre `AIInfo::ApiVersions`, e
+ *   `DummyConstructor` seleciona a versão mais recente com `std::rbegin`.
+ */
+
 /**
  * Check if the API version provided by the AI is supported.
  * @param api_version The API version as provided by the AI.

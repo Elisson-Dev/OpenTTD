@@ -12,6 +12,12 @@
 
 #include "../script/script_config.hpp"
 
+/* [ESTUDO - SIMETRIA ARQUITETURAL ENTRE GAME SCRIPT E AI]
+ * `GameConfig` espelha o desenho de `AIConfig` herdando da mesma base abstrata `ScriptConfig`.
+ * A diferença arquitetural está na cardinalidade: enquanto existem múltiplas IAs (uma por
+ * `CompanyID`), uma partida do OpenTTD possui no máximo um único GameScript global (responsável
+ * por regras customizadas, metas e histórias); por isso `GetConfig()` não recebe `CompanyID`.
+ */
 /** Game script instantion of script configuration. */
 class GameConfig : public ScriptConfig {
 public:
@@ -47,6 +53,12 @@ public:
 	 */
 	bool ResetInfo(bool force_exact_match);
 
+	/* [ESTUDO - POLIMORFISMO COM OVERRIDE E CICLO DE VIDA DO SCANNER]
+	 * Ao implementar o método virtual puro `FindInfo(...) override`, `GameConfig` conecta o
+	 * comportamento genérico de `ScriptConfig` ao scanner exclusivo de GameScripts. Da mesma
+	 * forma que em `AIConfig`, `ResetInfo()` atualiza a referência interna para `GameInfo *`
+	 * sempre que os scripts forem reescaneados, garantindo segurança de memória.
+	 */
 protected:
 	ScriptInfo *FindInfo(const std::string &name, int version, bool force_exact_match) override;
 };

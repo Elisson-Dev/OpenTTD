@@ -14,6 +14,20 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - C++20 RANGES, C++23 STD::BYTESWAP E FILTRAGEM DE NEWGRFS]
+ * Implementa ScriptNewGRFList e ScriptNewGRF, expondo aos scripts os pacotes
+ * NewGRF ativos no jogo sem vazar GRFs estaticos (puramente cosmeticos e
+ * locais ao cliente, o que quebraria o determinismo em multiplayer).
+ * - C++23 std::byteswap: converte a ordem de bytes (endianness) do GRFID de
+ *   32 bits entre a representacao interna (GrfID) e o inteiro visto pelos
+ *   scripts (FlattenNewGRFLabel / UnflattenNewGRFLabel<GrfID>).
+ * - C++20 Ranges + lambdas genericas: std::ranges::any_of e std::ranges::find_if
+ *   buscam sobre o container global _grfconfig com predicados inline
+ *   ([id](const auto &c) { ... }), eliminando loops manuais propensos a erro.
+ * - C++17 std::optional: GetName() retorna std::optional<std::string>
+ *   (std::nullopt se o GRFID nao existir), traduzido para null no Squirrel.
+ */
+
 ScriptNewGRFList::ScriptNewGRFList()
 {
 	for (const auto &c : _grfconfig) {

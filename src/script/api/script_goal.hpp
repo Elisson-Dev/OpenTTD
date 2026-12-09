@@ -14,6 +14,20 @@
 #include "script_company.hpp"
 #include "../../goal_type.h"
 
+/* [ESTUDO - CONSTANTES CONSTEXPR, BITSETS DE BOTOES E ENCAPSULAMENTO PROTECTED]
+ * ScriptGoal define o contrato da API de metas e perguntas interativas para Game
+ * Scripts (@api game), cujo estado persiste em savegames.
+ * Recursos de C++ moderno destacados neste cabecalho:
+ * - static constexpr GoalID GOAL_INVALID: constante sentinela avaliada em tempo
+ *   de compilacao preservando tipagem forte de GoalID.
+ * - enum GoalType : uint8_t: especifica o tipo inteiro subjacente (1 byte) e
+ *   espelha o enum interno ::GoalType com to_underlying().
+ * - enum QuestionButton: extrai mascaras de bits em tempo de compilacao via
+ *   ::GoalQuestionButtons{...}.base(), permitindo combinar ate 3 botoes.
+ * - protected static DoQuestion(): centraliza a validacao comum de Question() e
+ *   QuestionClient() sem expor esse auxiliar diretamente aos scripts.
+ */
+
 /**
  * Class that handles some goal related functions.
  *

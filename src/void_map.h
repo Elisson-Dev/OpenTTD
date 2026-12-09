@@ -10,6 +10,13 @@
 #ifndef VOID_MAP_H
 #define VOID_MAP_H
 
+/*
+ * [ESTUDO - TILES SENTINELA DE BORDA (`TileType::Void`)]
+ * Para evitar que algoritmos de pathfinding, terraplanagem ou desenho leiam
+ * memoria fora do array do mapa, o OpenTTD preenche as bordas externas do mapa
+ * com tiles especiais `TileType::Void` (um "anel sentinela"). `MakeVoid(Tile t)`
+ * zera todos os 8 campos de dados do tile (`m1`..`m8`) e sua altura.
+ */
 #include "tile_map.h"
 
 /**

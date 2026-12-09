@@ -7,6 +7,23 @@
 
 /** @file flatset_type.hpp Flat set container implementation. */
 
+/*
+ * [ESTUDO - ESTRUTURA DE DADOS AMIGA DO CACHE: `FlatSet` (Prévia do C++23)]
+ * Por que o OpenTTD (e o padrão C++23 com `std::flat_set`) usa um `std::vector`
+ * ordenado em vez de `std::set`?
+ * - `std::set` é uma árvore rubro-negra onde cada elemento exige uma alocação
+ *   separada na heap e ponteiros espalhados pela RAM (*cache misses* na CPU);
+ * - `FlatSet` guarda tudo contíguo em `std::vector<Tkey> data`! Para conjuntos
+ *   pequenos ou lidos com muito mais frequência do que alterados:
+ *     * Busca (`contains`): O(log N) via `std::ranges::binary_search` em memória
+ *       contígua — frequentemente 5x a 10x mais rápido na prática!
+ *     * Inserção/Remoção: encontra o ponto via `std::ranges::lower_bound` e
+ *       insere com `emplace` (custo O(N) para deslocar elementos, mas em arrays
+ *       pequenos a cópia contígua no cache L1 ganha das alocações da árvore!).
+ *
+ * Note ainda `std::less<>` (comparador transparente) e `operator<=> = default`.
+ */
+
 #ifndef FLATSET_TYPE_HPP
 #define FLATSET_TYPE_HPP
 

@@ -10,6 +10,22 @@
 #ifndef WIDGETS_TREE_WIDGET_H
 #define WIDGETS_TREE_WIDGET_H
 
+/* [ESTUDO - CONTRATO DE WIDGETS DE ARVORES E IDS DINAMICOS]
+ * Este cabecalho define o contrato de identificadores da janela BuildTreesWindow,
+ * separando a enumeracao de widgets da implementacao da GUI em tree_gui.cpp.
+ *
+ * Recursos de C++ e Arquitetura de UI:
+ * - Enum com tipo subjacente fixo (`enum ... : WidgetID`, C++11): garante que
+ *   todos os identificadores compartilhem a mesma largura binaria esperada pela
+ *   arvore de layout (NWidget) e pelas tabelas de atalhos (hotkeys).
+ * - Painel condicional (`WID_BT_SE_PANE`): permite alternar em tempo de execucao
+ *   a visibilidade das ferramentas exclusivas do Editor de Cenarios sem recriar
+ *   a janela inteira.
+ * - ID sentinela extensivel (`WID_BT_TYPE_BUTTON_FIRST`): por estar garantidamente
+ *   por ultimo no enum, atua como deslocamento base (offset) para gerar IDs
+ *   dinamicos (BASE + indice) para cada especie de arvore disponivel no clima.
+ */
+
 /** Widgets of the #BuildTreesWindow class. */
 enum BuildTreesWidgets : WidgetID {
 	WID_BT_TYPE_RANDOM,     ///< Button to build random type of tree.

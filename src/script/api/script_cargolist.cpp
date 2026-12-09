@@ -17,6 +17,19 @@
 
 #include "../../safeguards.h"
 
+/* [ESTUDO - RANGE-BASED FOR, ITERADORES DE POOL E BITSET TIPADO]
+ * Este arquivo implementa quatro listas de cargas derivadas de `ScriptList`, mostrando
+ * diferentes formas idiomaticas de iteracao em C++ moderno no OpenTTD:
+ * - `CargoSpec::Iterate()` em `ScriptCargoList`: retorna um adaptador de intervalo que
+ *   percorre apenas especificacoes de carga validas, evitando checagens manuais de indice.
+ * - `for (const auto &a : ind->accepted)` e `ind->produced`: deducao de tipo com
+ *   referencia constante evita copias desnecessarias ao inspecionar slots de industrias.
+ * - `EnumRange(NUM_CARGO)` em `ScriptCargoList_StationAccepting`: gera um intervalo seguro
+ *   de `CargoType` para consultar `st->goods[cargo].status.Test(GoodsEntry::State::Acceptance)`,
+ *   usando um bitset fortemente tipado em vez de mascaras bitwise manuais (`&`).
+ * - Validacao defensiva no inicio dos construtores retorna uma lista vazia para IDs invalidos.
+ */
+
 ScriptCargoList::ScriptCargoList()
 {
 	for (const CargoSpec *cs : CargoSpec::Iterate()) {

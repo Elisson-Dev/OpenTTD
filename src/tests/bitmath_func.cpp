@@ -15,6 +15,20 @@
 
 #include "../safeguards.h"
 
+/*
+ * [ESTUDO - TESTES UNITÁRIOS + C++14: Lambda Genérica (`auto input`) e Casos de Borda]
+ * `TEST_CASE("...")` declara um teste no Catch2 e `CHECK(expr)` verifica se a
+ * expressão é verdadeira (se falhar, relata e continua testando os próximos!).
+ *
+ * Destaques didáticos neste teste de `SetBitIterator` (iterador de bits ligados):
+ * 1. **Lambda Genérica (C++14)**: `auto test_case = [&](auto input, ...)` usa
+ *    `auto` no parâmetro da lambda — o compilador gera versões diferentes dela
+ *    automaticamente para `int`, `uint32_t` e `int64_t`!
+ * 2. **Análise de Valores Limite (*Boundary-Value Analysis*)**: bons testes não
+ *    testam só o caso comum (`42` = `0b101010` -> bits 1, 3, 5); testam também
+ *    o caso vazio (`0`), o menor caso (`1`) e os extremos com bit de sinal ligado
+ *    (`INT32_MIN` = só bit 31; `INT64_MIN` = só bit 63)!
+ */
 TEST_CASE("SetBitIterator tests")
 {
 	auto test_case = [&](auto input, std::initializer_list<uint> expected) {

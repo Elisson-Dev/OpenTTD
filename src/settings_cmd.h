@@ -12,6 +12,20 @@
 
 #include "command_type.h"
 
+/* [ESTUDO - COMANDOS DE CONFIGURACAO E DETERMINISMO EM REDE]
+ * Este cabecalho declara os comandos que alteram configuracoes globais do servidor
+ * e configuracoes individuais de companhias durante uma partida em andamento.
+ *
+ * Conceitos de C++ e arquitetura no OpenTTD:
+ * - Padrao Command (Comando): em vez de modificar variaveis globais diretamente na
+ *   interface, a alteracao e encapsulada em `CmdChangeSetting` e `CmdChangeCompanySetting`
+ *   e enviada pela fila de comandos de rede, garantindo determinismo entre todos os clientes.
+ * - `DEF_CMD_TRAIT`: macro de metaprogramacao que registra traits em tempo de compilacao
+ *   ligando o enumerador (`Commands::...`), a funcao manipuladora, as flags (`CommandFlag::Server`
+ *   restringe ao servidor; `CommandFlag::NoEst` dispensa estimativa de custo) e a categoria.
+ * - `const std::string &name`: passagem por referencia constante evita copia desnecessaria.
+ */
+
 CommandCost CmdChangeSetting(DoCommandFlags flags, const std::string &name, int32_t value);
 CommandCost CmdChangeCompanySetting(DoCommandFlags flags, const std::string &name, int32_t value);
 

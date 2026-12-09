@@ -23,6 +23,18 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - JANELA DE SUBSIDIOS, SCROLL VIRTUAL E LAYOUT RTL]
+ * SubsidyListWindow herda de Window e ilustra a arquitetura de GUI do OpenTTD:
+ * construcao declarativa via arvore de widgets (CreateNestedTree e
+ * FinishInitNested) e sobrescrita de callbacks virtuais (OnInit, OnClick,
+ * UpdateWidgetSize, DrawWidget) com [[maybe_unused]] do C++17 para silenciar
+ * avisos de parametros nao usados. A listagem percorre o pool Subsidy::Iterate()
+ * separando ofertas em aberto e contratos ativos, enquanto a barra de rolagem
+ * (Scrollbar) virtualiza o desenho usando IsInsideMM(pos, 0, cap) para renderizar
+ * apenas as linhas visiveis. Repare tambem no suporte a idiomas RTL
+ * (_current_text_dir == TD_RTL via Rect::WithWidth/Indent) e na interacao com
+ * Ctrl para abrir viewports extras nos tiles de origem e destino.
+ */
 struct SubsidyListWindow : Window {
 	Scrollbar *vscroll = nullptr;
 	Dimension cargo_icon_size{};

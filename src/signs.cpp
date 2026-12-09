@@ -20,6 +20,21 @@
 
 #include "safeguards.h"
 
+/* [ESTUDO - OBJECT POOL, DESTRUTOR RAII E INDICE ESPACIAL K-D TREE]
+ * Este arquivo implementa o ciclo de vida das placas no mapa (`Sign`), sua indexacao
+ * espacial na viewport e a regra de permissao de edicao por companhia.
+ *
+ * Conceitos de C++ e estruturas de dados em destaque:
+ * - Object Pool (`SignPool _sign_pool` + `INSTANTIATE_POOL_METHODS(Sign)`): gerencia
+ *   todas as placas em um pool indexado por ID compacto, evitando fragmentacao do heap.
+ * - Destrutor `Sign::~Sign()` com guarda `CleaningPool()`: ao destruir uma placa durante
+ *   o jogo fecha a janela de edicao associada; ao descarregar o mapa inteiro, pula esse
+ *   trabalho para acelerar a limpeza.
+ * - Arvore k-d (`_viewport_sign_kdtree`): `UpdateVirtCoord()` projeta coordenadas 3D do
+ *   mapa em coordenadas 2D de tela (`RemapCoords`) e reindexa a placa na k-d tree para
+ *   desenhar apenas placas visiveis na camera em tempo sublinear.
+ */
+
 /** Initialize the sign-pool */
 SignPool _sign_pool("Sign");
 INSTANTIATE_POOL_METHODS(Sign)

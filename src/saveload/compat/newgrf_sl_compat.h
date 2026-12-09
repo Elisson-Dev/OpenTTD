@@ -12,6 +12,19 @@
 
 #include "../saveload.h"
 
+/*
+ * [ESTUDO - IDENTIDADE CRIPTOGRAFICA E INDIRECAO DE ENTIDADES NEWGRF]
+ * O ecossistema de extensoes NewGRF permite adicionar estacoes, casas, industrias, aeroportos e
+ * objetos customizados. Este arquivo cobre a compatibilidade posicional de dois metadados-chave:
+ * 1. `_newgrf_mapping_sl_compat`: mapeamento generico `(grfid, entity_id, substitute_id)` que
+ *    traduz IDs internos do savegame para definicoes de NewGRF e informa um `substitute_id`
+ *    padrao caso o tipo original precise de fallback.
+ * 2. `_grfconfig_sl_compat`: persiste a lista de NewGRFs ativos com `ident.grfid` e
+ *    `ident.md5sum` (hash MD5 para validar integridade exata do arquivo em disco e no multiplayer),
+ *    alem da versao, paleta de cores e o vetor de parametros (`param` + `num_params`).
+ * - O uso de `std::string_view` dentro de `SaveLoadCompat` evita qualquer alocacao na carga
+ *   estatica dessas tabelas de compatibilidade.
+ */
 /** Original field order for _newgrf_mapping_desc. */
 const SaveLoadCompat _newgrf_mapping_sl_compat[] = {
 	SLC_VAR("grfid"),

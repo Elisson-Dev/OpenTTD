@@ -13,6 +13,18 @@
 #include "timer/timer_game_economy.h"
 #include "window_type.h"
 
+/* [ESTUDO - INTERFACE MINIMA, STD::FUNCTION E TYPE ERASURE]
+ * Este cabeçalho adota o princípio de encapsulamento de interface: toda a classe
+ * `SetDateWindow` e sua árvore de widgets ficam ocultas em `date_gui.cpp`, expondo
+ * apenas a função fábrica `ShowSetDateWindow()` e o tipo do callback de retorno.
+ * Em C++ moderno, `using SetDateCallback = std::function<...>` aplica o padrão de
+ * *type erasure* (apagamento de tipo), permitindo que o chamador forneça lambdas com
+ * captura, funções livres ou functors sob uma única assinatura. Receber o callback
+ * como referência rvalue (`SetDateCallback &&`) sinaliza transferência explícita de
+ * posse (move semantics), enquanto `TimerGameEconomy::Date` e `Year` reforçam a
+ * segurança de tipos evitando confusão com inteiros brutos.
+ */
+
 /**
  * Callback for when a date has been chosen
  * @param w the window that sends the callback
